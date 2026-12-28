@@ -95,7 +95,7 @@ impl Main {
                 ))
             })
             .child(div().flex_1().h_full().min_w(px(40.)).window_control_area(WindowControlArea::Drag))
-            .child(div().px(px(6.)).child(small_icon("settings", "gear", &c).on_click(|_, _, cx| crate::windows::settings(cx))))
+            .child(div().px(px(6.)).child(small_icon("settings", "cog", &c).on_click(|_, _, cx| crate::windows::settings(cx))))
             .child(control("min", WindowControlArea::Min, &c))
             .child(control(if window.is_maximized() { "restore" } else { "max" }, WindowControlArea::Max, &c))
             .child(control("x", WindowControlArea::Close, &c))

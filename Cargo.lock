@@ -6896,7 +6896,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vibebird"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "alacritty_terminal",
  "dirs",
@@ -6917,7 +6917,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-link"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hyper-util",
  "prost",
@@ -6930,7 +6930,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-remote"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dirs",
  "getrandom 0.4.4",
@@ -6954,12 +6954,13 @@ dependencies = [
  "socket2",
  "tokio",
  "unsafe-libopus",
+ "vibebird-remote",
  "windows 0.62.2",
 ]
 
 [[package]]
 name = "vibebird-server"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "tokio",
  "vibebird-remote",
@@ -6967,7 +6968,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-service"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "windows 0.62.2",
@@ -6976,7 +6977,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-setup"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "windows 0.62.2",

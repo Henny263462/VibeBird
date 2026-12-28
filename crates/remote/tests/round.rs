@@ -91,7 +91,15 @@ async fn cancelled_copy_leaves_nothing() {
     let target = format!("/{}/b.bin", folder.path().to_string_lossy().replace('\\', "/"));
     let result = copy(&Place::Here, &source.to_string_lossy(), &there, &target, &progress).await;
     assert!(matches!(result, Err(Error::Cancelled)));
-    assert_eq!(there.list(&there.start().await.unwrap()).await.is_ok(), true);
+    assert!(there.list(&there.start().await.unwrap()).await.is_ok());
     let left: Vec<_> = std::fs::read_dir(folder.path()).unwrap().map(|item| item.unwrap().file_name()).collect();
     assert!(!left.iter().any(|name| name.to_string_lossy().starts_with("b.bin")), "{left:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn missing_screen_is_reported_as_old() {
+    let folder = tempfile::tempdir().unwrap();
+    let session = join(folder.path(), guest()).await.unwrap();
+    let answer = timeout(Duration::from_secs(10), session.screen()).await.unwrap();
+    assert!(matches!(answer.err(), Some(Error::Old)));
 }

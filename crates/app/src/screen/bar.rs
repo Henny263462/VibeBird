@@ -116,7 +116,7 @@ impl Render for Screen {
             (State::Live, Some(trouble)) => self.message(trouble.clone(), false, &c, cx),
             (State::Live, None) => self.picture(full),
         };
-        let bar = !full || self.edge || self.options || !self.is_live();
+        let bar = if self.is_live() { !full || self.edge || self.options } else { self.alone || full };
         div()
             .size_full()
             .flex()

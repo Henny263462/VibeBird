@@ -28,7 +28,7 @@ pub enum Page {
 }
 
 const PAGES: [(Page, &str, &str); 7] = [
-    (Page::General, "gear", "Allgemein"),
+    (Page::General, "cog", "Allgemein"),
     (Page::Internet, "globe", "Internet"),
     (Page::Network, "wire", "Verbindung"),
     (Page::Safety, "shield", "Sicherheit"),

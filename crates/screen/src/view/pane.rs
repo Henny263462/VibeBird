@@ -23,6 +23,7 @@ struct State {
     buttons: Cell<u8>,
     last: Cell<(i32, i32)>,
     seat: Cell<Option<[i32; 5]>>,
+    eager: Cell<bool>,
 }
 
 pub struct Pane {
@@ -46,6 +47,7 @@ impl Pane {
             buttons: Cell::default(),
             last: Cell::new((-1, -1)),
             seat: Cell::default(),
+            eager: Cell::new(true),
         };
         unsafe {
             let program: HINSTANCE = GetModuleHandleW(None).ok()?.into();
@@ -80,11 +82,15 @@ impl Pane {
         drop(place);
         let flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW;
         let _ = unsafe { SetWindowPos(self.window, None, left, top, width, height, flags) };
+        if state.eager.replace(false) {
+            self.focus();
+        }
     }
 
     pub fn hide(&self) {
         unsafe {
             (*self.state).seat.set(None);
+            (*self.state).eager.set(false);
             if GetFocus() == self.window {
                 let _ = SetFocus(GetParent(self.window).ok());
             }
@@ -93,7 +99,13 @@ impl Pane {
     }
 
     pub fn focus(&self) {
-        let _ = unsafe { SetFocus(Some(self.window)) };
+        unsafe {
+            if !IsWindowVisible(self.window).as_bool() {
+                (*self.state).eager.set(true);
+            } else if GetForegroundWindow() == GetAncestor(self.window, GA_ROOT) {
+                let _ = SetFocus(Some(self.window));
+            }
+        }
     }
 }
 

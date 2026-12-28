@@ -1,7 +1,10 @@
 [package]
 name = "vibebird"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
+
+[features]
+mirror = []
 
 [dependencies]
 alacritty_terminal = "0.26"

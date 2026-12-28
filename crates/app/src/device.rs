@@ -75,6 +75,13 @@ impl Seen {
     }
 }
 
+pub fn all(devices: Vec<Device>) -> Vec<Device> {
+    #[cfg(feature = "mirror")]
+    let devices =
+        [devices.clone(), vec![Device { address: "127.0.0.1".into(), name: "spiegel".into(), linked: true, ..devices[0].clone() }]].concat();
+    devices
+}
+
 pub fn items(devices: &[Device], seen: &HashMap<String, Seen>) -> Vec<Item> {
     let mut items: Vec<Item> = devices.iter().map(|device| item(device, seen.get(&device.address))).collect();
     items.sort_by_key(|item| (!item.online, item.target.name.to_lowercase()));

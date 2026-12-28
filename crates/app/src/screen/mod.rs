@@ -96,6 +96,7 @@ impl Screen {
                 Ok((viewer, events)) => {
                     let live = this.update_in(cx, |screen, window, cx| {
                         viewer.grab_keys(screen.view.grab);
+                        viewer.watch_only(screen.view.watch);
                         screen.frame.attach(&viewer, window);
                         screen.viewer = Some(viewer);
                         screen.state = State::Live;

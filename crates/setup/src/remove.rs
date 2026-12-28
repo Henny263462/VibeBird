@@ -16,7 +16,7 @@ pub fn run(quiet: bool) {
         }
         forget = answer == IDYES;
     }
-    stop();
+    let _ = stop();
     std::thread::sleep(Duration::from_millis(500));
     if !quiet && raise::installed().exists() {
         raise::run("remove");

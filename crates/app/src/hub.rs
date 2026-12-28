@@ -166,8 +166,9 @@ impl Hub {
         if self.phase != Phase::Ready {
             return false;
         }
-        self.seen.retain(|address, _| now.devices.iter().any(|device| device.address == *address));
-        let found = items(&now.devices, &self.seen);
+        let devices = crate::device::all(now.devices);
+        self.seen.retain(|address, _| devices.iter().any(|device| device.address == *address));
+        let found = items(&devices, &self.seen);
         if self.items != found || self.own_address != now.address || self.own_name != now.name {
             self.items = found;
             self.own_address = now.address;

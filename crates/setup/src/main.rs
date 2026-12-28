@@ -33,12 +33,12 @@ fn ask(text: &str, style: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
     unsafe { MessageBoxW(None, &HSTRING::from(text), &HSTRING::from("VibeBird"), style) }
 }
 
-fn quiet(program: &str, arguments: &[&str]) {
-    let _ = Command::new(program).args(arguments).creation_flags(NO_WINDOW).output();
+fn quiet(program: &str, arguments: &[&str]) -> bool {
+    Command::new(program).args(arguments).creation_flags(NO_WINDOW).output().is_ok_and(|done| done.status.success())
 }
 
-fn stop() {
-    quiet("taskkill", &["/F", "/IM", PROGRAM]);
+fn stop() -> bool {
+    quiet("taskkill", &["/F", "/IM", PROGRAM])
 }
 
 fn unpack(data: &[u8], target: &Path) -> Result<()> {
@@ -58,15 +58,16 @@ fn unpack(data: &[u8], target: &Path) -> Result<()> {
     last
 }
 
-fn install() -> Result<()> {
+fn install() -> Result<bool> {
     let folder = folder();
     std::fs::create_dir_all(&folder)?;
-    stop();
+    let ran = stop();
     unpack(APP, &folder.join(PROGRAM))?;
     unpack(SERVICE, &folder.join(HELPER))?;
     let _ = std::fs::remove_file(folder.join(LIBRARY));
     std::fs::copy(std::env::current_exe()?, folder.join(REMOVER))?;
-    entries::create(&folder).map_err(|error| Error::other(error.message()))
+    entries::create(&folder).map_err(|error| Error::other(error.message()))?;
+    Ok(ran)
 }
 
 fn main() {
@@ -77,8 +78,12 @@ fn main() {
         return;
     }
     match install() {
-        Ok(()) if has("--quiet") => {}
-        Ok(()) => {
+        Ok(ran) if has("--quiet") => {
+            if ran {
+                let _ = Command::new(folder().join(PROGRAM)).arg("--hidden").spawn();
+            }
+        }
+        Ok(_) => {
             let _ = Command::new(folder().join(PROGRAM)).spawn();
             raise::service();
         }
