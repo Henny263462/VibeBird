@@ -1,5 +1,6 @@
 use crate::host_files::Shelf;
 use crate::host_shell::Terminal;
+use crate::roster::{Peer, tell};
 use crate::{HOST_USER, Result};
 use russh::keys::ssh_key::rand_core::UnwrapErr;
 use russh::keys::{Algorithm, PrivateKey, load_secret_key};
@@ -23,16 +24,21 @@ pub struct Meeting {
 pub struct Extra {
     show: Option<Arc<dyn Fn(Meeting) + Send + Sync>>,
     only_screen: bool,
+    roster: Option<Arc<dyn Fn() -> Vec<Peer> + Send + Sync>>,
     visits: Arc<AtomicUsize>,
 }
 
 impl Extra {
     pub fn new(show: impl Fn(Meeting) + Send + Sync + 'static) -> Self {
-        Self { show: Some(Arc::new(show)), only_screen: false, visits: Arc::default() }
+        Self { show: Some(Arc::new(show)), ..Default::default() }
     }
 
     pub fn only_screen(self) -> Self {
         Self { only_screen: true, ..self }
+    }
+
+    pub fn roster(self, list: impl Fn() -> Vec<Peer> + Send + Sync + 'static) -> Self {
+        Self { roster: Some(Arc::new(list)), ..self }
     }
 
     pub fn is_busy(&self) -> bool {
@@ -58,12 +64,16 @@ pub struct HostKey(Arc<Config>);
 
 impl HostKey {
     pub fn load(path: &Path) -> Result<Self> {
+        Self::load_as(path, crate::about::greeting())
+    }
+
+    pub fn load_as(path: &Path, greeting: &str) -> Result<Self> {
         let key = match load_secret_key(path, None) {
             Ok(key) => key,
             Err(_) => create(path)?,
         };
         let mut config = Config::default();
-        config.server_id = SshId::Standard(crate::about::greeting().into());
+        config.server_id = SshId::Standard(greeting.to_string().into());
         config.methods = MethodSet::from(&[MethodKind::None][..]);
         config.keys = vec![key];
         config.window_size = 8 * 1024 * 1024;
@@ -164,6 +174,15 @@ impl Handler for Guest {
                     Ok(())
                 }
                 _ => session.channel_failure(channel),
+            },
+            Some(open) if name == "roster" => match self.extra.roster.clone() {
+                Some(list) => {
+                    session.channel_success(channel)?;
+                    let asking = tokio::task::spawn_blocking(move || list());
+                    tokio::spawn(async move { tell(open.into_stream(), asking.await.unwrap_or_default()).await });
+                    Ok(())
+                }
+                None => session.channel_failure(channel),
             },
             Some(open) if name == "sftp" && !self.extra.only_screen => {
                 session.channel_success(channel)?;

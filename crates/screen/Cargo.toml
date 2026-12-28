@@ -15,6 +15,8 @@ serde = { version = "1", features = ["derive"] }
 socket2 = "0.6"
 tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }
 unsafe-libopus = "0.2"
+
+[target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Direct3D",
@@ -42,6 +44,9 @@ windows = { version = "0.62", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 vibebird-remote = { path = "../remote" }

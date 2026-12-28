@@ -177,7 +177,7 @@ mod tests {
     fn systems_and_last_visits_are_remembered() {
         let mut seen = Seen::new();
         assert_eq!(seen.learned(&Met::default()), None);
-        seen.answered(Kind::Server, Kind::Silent, About { system: "Ubuntu 24.04".into(), version: "1.0".into() });
+        seen.answered(Kind::Server, Kind::Silent, About { system: "Ubuntu 24.04".into(), version: "1.0".into(), ..Default::default() });
         let met = seen.learned(&Met::default()).unwrap();
         assert_eq!((met.system.as_str(), met.version.as_str(), met.last > 0), ("Ubuntu 24.04", "1.0", true));
         assert_eq!(seen.learned(&met), None);

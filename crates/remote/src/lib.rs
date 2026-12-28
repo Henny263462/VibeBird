@@ -2,17 +2,27 @@ mod about;
 mod copy;
 mod door;
 mod files;
+#[cfg(not(target_os = "ios"))]
 mod host;
+#[cfg(not(target_os = "ios"))]
+mod host_door;
+#[cfg(not(target_os = "ios"))]
 mod host_files;
+#[cfg(not(target_os = "ios"))]
 mod host_shell;
+mod roster;
 mod session;
 mod shell;
 
 pub use about::About;
 pub use copy::{Progress, copy};
-pub use door::{Kind, answer, knock};
+pub use door::{Kind, knock};
 pub use files::{Entry, Place};
+#[cfg(not(target_os = "ios"))]
 pub use host::{Extra, HostKey, Meeting, serve};
+#[cfg(not(target_os = "ios"))]
+pub use host_door::answer;
+pub use roster::Peer;
 pub use session::{Access, Session};
 pub use shell::Shell;
 

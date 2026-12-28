@@ -1,0 +1,46 @@
+name: iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, iphone]
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+            iphone/bau/pakete
+          key: iphone-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'iphone/project.yml') }}
+      - name: Tools
+        run: |
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          brew install xcodegen
+          xcodebuild -downloadComponent MetalToolchain || true
+          xcodebuild -version
+      - name: Core
+        run: sh iphone/kern.sh
+      - name: App
+        run: sh iphone/bau.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VibeBird-ipa
+          path: iphone/bau/VibeBird.ipa
+      - name: Try it in the simulator
+        run: sh iphone/probe.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder
+          path: |
+            iphone/bau/bilder
+            iphone/bau/*.log

@@ -1,7 +1,9 @@
 use crate::words::{Act, Monitor};
 use std::collections::BTreeSet;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
-use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetSystemMetrics, GetWindowThreadProcessId, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+};
 
 pub const MARK: usize = 0x5642;
 const EXTENDED: u16 = 0xe000;
@@ -43,8 +45,19 @@ impl Press {
                 key(code, down);
             }
             Act::Release => self.release(),
+            Act::Type(letter) => self.write(letter),
             Act::Skip => {}
         }
+    }
+
+    fn write(&mut self, letter: char) {
+        let commands = [0x1d, 0x1d | EXTENDED, 0x38, 0x5b | EXTENDED, 0x5c | EXTENDED];
+        if !commands.iter().any(|code| self.keys.contains(code)) {
+            return letter.encode_utf16(&mut [0; 2]).iter().for_each(|unit| [false, true].into_iter().for_each(|up| spell(*unit, up)));
+        }
+        let Some(code) = scan(letter) else { return };
+        self.act(Act::Key { code, down: true }, &Monitor::default());
+        self.act(Act::Key { code, down: false }, &Monitor::default());
     }
 
     pub fn forget(&mut self) {
@@ -97,6 +110,24 @@ fn button(which: u8, down: bool) {
         _ => return,
     };
     mouse(0, 0, data, if down { press } else { lift });
+}
+
+fn scan(letter: char) -> Option<u16> {
+    let letter = u16::try_from(u32::from(letter)).ok()?;
+    unsafe {
+        let keyboard = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), None));
+        let found = VkKeyScanExW(letter, keyboard);
+        if found == -1 {
+            return None;
+        }
+        Some(MapVirtualKeyExW(u32::from(found as u16 & 0xff), MAPVK_VK_TO_VSC, Some(keyboard)) as u16).filter(|code| *code != 0)
+    }
+}
+
+fn spell(unit: u16, up: bool) {
+    let flags = if up { KEYEVENTF_UNICODE | KEYEVENTF_KEYUP } else { KEYEVENTF_UNICODE };
+    let ki = KEYBDINPUT { wVk: VIRTUAL_KEY(0), wScan: unit, dwFlags: flags, time: 0, dwExtraInfo: MARK };
+    send(INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } });
 }
 
 fn key(code: u16, down: bool) {

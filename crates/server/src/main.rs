@@ -1,6 +1,8 @@
 #[cfg(unix)]
 mod renew;
 #[cfg(unix)]
+mod roster;
+#[cfg(unix)]
 mod setup;
 #[cfg(unix)]
 mod update;

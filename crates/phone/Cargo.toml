@@ -1,0 +1,30 @@
+[package]
+name = "vibebird-phone"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+
+[lib]
+crate-type = ["lib", "staticlib"]
+name = "vibebird_phone"
+
+[[bin]]
+name = "bindings"
+path = "src/bin/bindings.rs"
+required-features = ["bindings"]
+
+[features]
+bindings = ["uniffi/cli"]
+
+[dependencies]
+if-addrs = "0.15"
+tokio = { version = "1", features = ["net", "rt-multi-thread", "sync", "time"] }
+thiserror = "2"
+uniffi = { version = "0.33", features = ["tokio"] }
+vibebird-remote = { path = "../remote" }
+vibebird-screen = { path = "../screen" }
+
+[dev-dependencies]
+anyhow = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["macros"] }

@@ -9,13 +9,8 @@ use anyhow::Result;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
-use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
 
 pub static DECODE: AtomicU32 = AtomicU32::new(0);
-
-pub enum Word {
-    Frame(Whole),
-}
 
 struct Show {
     gpu: Gpu,
@@ -24,8 +19,8 @@ struct Show {
     last: Option<Picture>,
 }
 
-pub fn run(shared: &Shared, words: &Receiver<Word>) {
-    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
+pub fn run(shared: &Shared, frames: &Receiver<Whole>) {
+    super::ears::hurry();
     let opened = codec::begin().and_then(|()| Gpu::on(None));
     let mut show = match opened {
         Ok(gpu) => Show { gpu, decoder: None, canvas: None, last: None },
@@ -33,16 +28,13 @@ pub fn run(shared: &Shared, words: &Receiver<Word>) {
     };
     let mut waiting = 0;
     while !shared.stopped() {
-        let word = match words.recv_timeout(Duration::from_millis(8)) {
-            Ok(word) => Some(word),
+        let first = match frames.recv_timeout(Duration::from_millis(8)) {
+            Ok(whole) => Some(whole),
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return,
         };
-        let more: Vec<Word> = words.try_iter().collect();
-        let frames: Vec<Word> = word.into_iter().chain(more).collect();
-        let count = frames.len();
         let mut fresh = false;
-        for Word::Frame(whole) in frames {
+        for whole in first.into_iter().chain(frames.try_iter()) {
             let begun = Instant::now();
             match show.decode(&whole, shared) {
                 Ok(true) => fresh = true,
@@ -60,7 +52,7 @@ pub fn run(shared: &Shared, words: &Receiver<Word>) {
             waiting = 0;
             DECODE.store(begun.elapsed().as_micros() as u32, Ordering::Relaxed);
         }
-        if show.present(shared, fresh && count > 0).is_err() {
+        if show.present(shared, fresh).is_err() {
             show.canvas = None;
         }
     }

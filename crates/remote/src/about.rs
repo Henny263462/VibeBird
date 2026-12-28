@@ -1,4 +1,5 @@
 use std::sync::OnceLock;
+use std::time::Duration;
 
 const START: &str = "SSH-2.0-VibeBird_";
 const LONGEST: usize = 200;
@@ -7,6 +8,7 @@ const LONGEST: usize = 200;
 pub struct About {
     pub system: String,
     pub version: String,
+    pub trip: Duration,
 }
 
 pub fn greeting() -> &'static str {
@@ -22,7 +24,7 @@ pub fn read(line: &str) -> Option<(bool, About)> {
     let words = line.trim_end().strip_prefix(START)?;
     let (kind, rest) = words.split_once(' ').unwrap_or((words, ""));
     let (version, system) = rest.split_once(';').unwrap_or((rest, ""));
-    Some((kind == "desktop", About { system: system.into(), version: version.into() }))
+    Some((kind == "desktop", About { system: system.into(), version: version.into(), trip: Duration::ZERO }))
 }
 
 #[cfg(windows)]

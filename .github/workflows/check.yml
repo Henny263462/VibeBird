@@ -24,6 +24,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rules for the code
         run: |
-          ! find crates -name '*.rs' -print0 | xargs -0 wc -l | awk '$2 != "total" && $1 > 300' | grep .
-          ! grep -rnE '^\s*//' crates --include='*.rs'
-      - run: cargo test --locked -p vibebird-server -p vibebird-remote -p vibebird-update
+          ! find crates iphone \( -name '*.rs' -o -name '*.swift' \) -print0 | xargs -0 wc -l | awk '$2 != "total" && $1 > 300' | grep .
+          ! grep -rnE '^\s*//' crates iphone --include='*.rs' --include='*.swift'
+      - run: cargo test --locked -p vibebird-server -p vibebird-remote -p vibebird-update -p vibebird-screen -p vibebird-phone

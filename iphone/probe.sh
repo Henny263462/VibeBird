@@ -1,0 +1,33 @@
+#!/bin/sh
+set -e
+cd "$(dirname "$0")"
+mkdir -p bau/bilder bau/buehne
+rm -rf bau/ergebnis*
+cargo build --locked --release -p vibebird-phone --example stage
+home="$PWD/bau/buehne/heim"
+mkdir -p "$home/Bilder" "$home/Dokumente" "$home/Downloads"
+printf 'Milch\nBrot\nKaffee\n' > "$home/Notizen.txt"
+printf 'fn main() {}\n' > "$home/main.rs"
+printf 'a' > "$home/Rechnung.pdf"
+HOME="$home" SHELL=/bin/bash ../target/release/examples/stage buehne/arbeitsplatz.film bau/buehne > bau/buehne.log 2>&1 &
+stage=$!
+trap 'kill $stage' EXIT
+phone="${PHONE:-iPhone 17}"
+xcrun simctl boot "$phone" 2>/dev/null || true
+xcrun simctl bootstatus "$phone" -b > /dev/null
+xcrun simctl status_bar "$phone" override --time 09:41 --batteryState charged --batteryLevel 100 --wifiBars 3
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+failed=0
+for look in light dark; do
+  xcrun simctl ui "$phone" appearance "$look"
+  name=$([ "$look" = light ] && echo hell || echo dunkel)
+  TEST_RUNNER_LOOK="$name" xcodebuild -project VibeBird.xcodeproj -scheme VibeBird -destination "platform=iOS Simulator,name=$phone" \
+    -derivedDataPath bau/daten -clonedSourcePackagesDirPath bau/pakete -skipPackagePluginValidation -skipMacroValidation \
+    -resultBundlePath "bau/ergebnis-$name.xcresult" test > "bau/probe-$name.log" 2>&1 || failed=1
+  grep -E "error:|Test Case.*(passed|failed)" "bau/probe-$name.log" | sort -u | head -60 || true
+  xcrun xcresulttool export attachments --path "bau/ergebnis-$name.xcresult" --output-path "bau/roh-$name" || true
+  python3 bilder.py "bau/roh-$name" bau/bilder || true
+done
+echo "Was am Geraet ankam:"
+sort bau/buehne.log | uniq -c | sort -rn | head -40
+exit $failed

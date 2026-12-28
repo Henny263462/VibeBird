@@ -1,6 +1,6 @@
 use crate::{Error, Result};
 use russh::client::{self, AuthResult, Handle, KeyboardInteractiveAuthResponse};
-use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate, load_secret_key};
+use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate, decode_secret_key, load_secret_key};
 use russh::{Channel, ChannelMsg, ChannelStream, Disconnect};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -16,6 +16,7 @@ pub struct Access {
     pub user: String,
     pub password: Option<String>,
     pub known: Option<String>,
+    pub key: Option<String>,
 }
 
 #[derive(Default)]
@@ -83,8 +84,12 @@ impl Session {
     }
 
     pub async fn screen(&self) -> Result<ChannelStream<client::Msg>> {
+        self.subsystem("screen").await
+    }
+
+    pub(crate) async fn subsystem(&self, name: &str) -> Result<ChannelStream<client::Msg>> {
         let mut channel = self.channel().await?;
-        channel.request_subsystem(true, "screen").await?;
+        channel.request_subsystem(true, name).await?;
         match timeout(PATIENCE, channel.wait()).await {
             Ok(Some(ChannelMsg::Success)) => Ok(channel.into_stream()),
             _ => Err(Error::Old),
@@ -107,8 +112,8 @@ async fn sign_in(handle: &mut Handle<Watch>, access: &Access) -> Result<bool> {
     if matches!(handle.authenticate_none(&access.user).await?, AuthResult::Success) {
         return Ok(true);
     }
-    for path in key_files() {
-        let Ok(key) = load_secret_key(&path, None) else { continue };
+    let own = access.key.iter().filter_map(|text| decode_secret_key(text, None).ok());
+    for key in own.chain(key_files().iter().filter_map(|path| load_secret_key(path, None).ok())) {
         let hash = handle.best_supported_rsa_hash().await?.flatten();
         let key = PrivateKeyWithHashAlg::new(Arc::new(key), hash);
         if matches!(handle.authenticate_publickey(&access.user, key).await?, AuthResult::Success) {

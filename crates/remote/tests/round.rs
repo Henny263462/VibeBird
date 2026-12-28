@@ -1,7 +1,7 @@
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 use tokio::time::timeout;
-use vibebird_remote::{Access, Error, Extra, HOST_USER, HostKey, Place, Progress, Session, Shell, copy, serve};
+use vibebird_remote::{Access, Error, Extra, HOST_USER, HostKey, Peer, Place, Progress, Session, Shell, copy, serve};
 
 async fn join(folder: &std::path::Path, access: Access) -> Result<Session, Error> {
     let key = HostKey::load(&folder.join("host.key")).unwrap();
@@ -69,7 +69,7 @@ async fn host_knows_when_guests_are_gone() {
 #[tokio::test(flavor = "multi_thread")]
 async fn wrong_user_and_changed_identity_are_refused() {
     let folder = tempfile::tempdir().unwrap();
-    let other = Access { user: "jemand".into(), password: Some("falsch".into()), known: None };
+    let other = Access { user: "jemand".into(), password: Some("falsch".into()), ..Default::default() };
     assert!(matches!(join(folder.path(), other).await, Err(Error::Denied)));
     let first = join(folder.path(), guest()).await.unwrap().identity;
     let same = Access { known: Some(first.clone()), ..guest() };
@@ -127,4 +127,18 @@ async fn missing_screen_is_reported_as_old() {
     let session = join(folder.path(), guest()).await.unwrap();
     let answer = timeout(Duration::from_secs(10), session.screen()).await.unwrap();
     assert!(matches!(answer.err(), Some(Error::Old)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn guests_get_the_list_of_devices_only_where_there_is_one() {
+    let folder = tempfile::tempdir().unwrap();
+    let session = join(folder.path(), guest()).await.unwrap();
+    assert!(matches!(session.roster().await, Err(Error::Old)));
+    let key = HostKey::load(&folder.path().join("host.key")).unwrap();
+    let (near, far) = tokio::io::duplex(256 * 1024);
+    let list = vec![Peer { name: "büro".into(), address: "100.64.0.2".into(), linked: true, own: false }; 3000];
+    let told = list.clone();
+    tokio::spawn(async move { serve(far, &key, None, Extra::default().roster(move || told.clone())).await });
+    let session = Session::open(near, &guest()).await.unwrap();
+    assert_eq!(session.roster().await.unwrap(), list);
 }

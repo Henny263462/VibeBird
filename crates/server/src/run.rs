@@ -34,8 +34,9 @@ pub fn run(from: &str) -> Result<(), String> {
             };
             println!("Erreichbar unter {own}:{HOST_PORT}");
             let allowed = guests.clone();
+            let extra = Extra::default().roster(crate::roster::peers);
             tokio::select! {
-                () = answer(SocketAddr::new(own, HOST_PORT), key.clone(), move |from| allowed.contains(&from), Extra::default()) => {}
+                () = answer(SocketAddr::new(own, HOST_PORT), key.clone(), move |from| allowed.contains(&from), extra) => {}
                 () = moved(own) => {}
             }
         }

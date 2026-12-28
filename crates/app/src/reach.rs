@@ -5,13 +5,14 @@ use std::collections::HashSet;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, RwLock};
 use tokio::task::AbortHandle;
-use vibebird_remote::{Extra, HOST_PORT, HostKey, Meeting, answer};
+use vibebird_remote::{Extra, HOST_PORT, HostKey, Meeting, Peer, answer};
 
 #[derive(Default)]
 pub struct Reach {
     open: Option<(String, AbortHandle)>,
     welcome: Arc<RwLock<HashSet<IpAddr>>>,
     guests: Extra,
+    roster: Arc<RwLock<Vec<Peer>>>,
     pub problem: Option<String>,
 }
 
@@ -70,6 +71,14 @@ impl Reach {
             return;
         }
         *hub.reach.welcome.write().unwrap() = hub.items.iter().filter_map(|item| item.target.address.parse().ok()).collect();
+        let others = hub.items.iter().map(|item| Peer {
+            name: item.target.name.clone(),
+            address: item.target.address.clone(),
+            linked: item.linked,
+            own: false,
+        });
+        let own = Peer { name: hub.own_name.clone(), address: hub.own_address.clone(), linked: true, own: true };
+        *hub.reach.roster.write().unwrap() = std::iter::once(own).chain(others).collect();
         if hub.reach.open.as_ref().is_some_and(|(address, _)| *address == hub.own_address) {
             return;
         }
@@ -79,6 +88,8 @@ impl Reach {
             Ok(key) => {
                 let welcome = hub.reach.welcome.clone();
                 let extra = Extra::new(|Meeting { stream, own, peer }| drop(tokio::spawn(vibebird_screen::host::serve(stream, own, peer))));
+                let roster = hub.reach.roster.clone();
+                let extra = extra.roster(move || roster.read().unwrap().clone());
                 let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from), extra.clone());
                 hub.reach.guests = extra;
                 hub.reach.open = Some((hub.own_address.clone(), hub.runtime.spawn(answering).abort_handle()));

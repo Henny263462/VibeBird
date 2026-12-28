@@ -44,7 +44,7 @@ impl Wish {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Monitor {
     pub name: String,
     pub left: i32,
@@ -91,6 +91,7 @@ pub enum Act {
     Key { code: u16, down: bool },
     Release,
     Skip,
+    Type(char),
 }
 
 pub fn mark(codec: Codec, (width, height): (u32, u32)) -> [u8; 5] {

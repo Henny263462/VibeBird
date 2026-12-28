@@ -1,0 +1,80 @@
+name: VibeBird
+options:
+  bundleIdPrefix: dev.henny
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    exactVersion: 1.21.0
+settings:
+  base:
+    SWIFT_VERSION: "5"
+    MARKETING_VERSION: "0.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  VibeBird:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: Core/vibebird_phone.swift
+        optional: true
+    dependencies:
+      - package: SwiftTerm
+      - framework: Core/VibeBirdCore.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.henny.vibebird
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: "NO"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: VibeBird
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: de
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes: [netbird]
+        LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
+        UILaunchScreen: {}
+        NSLocalNetworkUsageDescription: VibeBird verbindet sich mit deinen eigenen Geräten.
+        NSFaceIDUsageDescription: Damit nur du an deine Geräte kommst.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+  VibeBirdTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: VibeBird
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.henny.vibebird.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+schemes:
+  VibeBird:
+    build:
+      targets:
+        VibeBird: all
+        VibeBirdTests: [test]
+    test:
+      targets: [VibeBirdTests]

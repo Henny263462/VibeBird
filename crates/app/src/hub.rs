@@ -244,7 +244,7 @@ impl Hub {
         };
         let same_side = (known.user == HOST_USER) == target.vibebird;
         let identity = trusted.or(Some(known.identity).filter(|identity| same_side && !identity.is_empty()));
-        let access = Access { user: user.clone(), password, known: identity };
+        let access = Access { user: user.clone(), password, known: identity, ..Default::default() };
         let opening = self.runtime.spawn(connect::open(target, access));
         cx.spawn(async move |this, cx| {
             let session = opening.await.map_err(|error| Trouble::Failed(error.to_string()))??;

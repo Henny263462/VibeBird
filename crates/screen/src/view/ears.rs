@@ -1,12 +1,9 @@
-use super::{Event, Shared, Stats, show::Word};
-use crate::net::join::{Join, Need};
+use super::wire::{Event, Stats, Wire};
+use crate::net::join::{Join, Need, Whole};
 use crate::net::packet::{self, Packet, Report};
-use crate::sound::play::Player;
 use std::collections::VecDeque;
 use std::io::ErrorKind;
-use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
-use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
 
 const REPORT: Duration = Duration::from_millis(50);
 const STATS: Duration = Duration::from_millis(500);
@@ -31,17 +28,37 @@ impl Queue {
     }
 }
 
-pub fn run(shared: &Shared, frames: &Sender<Word>) {
+pub trait Eyes {
+    fn frame(&mut self, whole: Whole);
+    fn sound(&mut self, number: u32, body: &[u8]);
+    fn decode(&self) -> f32;
+}
+
+#[cfg(windows)]
+pub fn hurry() {
+    use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
     let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
+}
+
+#[cfg(target_vendor = "apple")]
+pub fn hurry() {
+    unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_USER_INTERACTIVE, 0) };
+}
+
+#[cfg(not(any(windows, target_vendor = "apple")))]
+pub fn hurry() {}
+
+pub fn run(wire: &Wire, eyes: &mut impl Eyes) {
+    hurry();
     let epoch = Instant::now();
     let clock = |now: Instant| now.duration_since(epoch).as_micros() as i64 / 100;
     let (mut join, mut queue, mut stats) = (Join::new(), Queue::default(), Stats::default());
-    let (mut player, mut buffer) = (Player::new().ok(), [0u8; 2048]);
+    let mut buffer = [0u8; 2048];
     let (mut bytes, mut shown_bytes, mut count, mut loss) = (0usize, 0usize, 0u32, 0f32);
     let mut trip = Duration::from_millis(40);
     let (mut reported, mut told, mut begged) = (epoch - REPORT, epoch, epoch - STATS);
-    while !shared.stopped() {
-        match shared.socket.recv(&mut buffer) {
+    while !wire.stopped() {
+        match wire.socket.recv(&mut buffer) {
             Ok(length) => {
                 let now = Instant::now();
                 bytes += length;
@@ -54,14 +71,10 @@ pub fn run(shared: &Shared, frames: &Sender<Word>) {
                         join.put(head, piece, now);
                         while let Some(whole) = join.take() {
                             count += 1;
-                            let _ = frames.send(Word::Frame(whole));
+                            eyes.frame(whole);
                         }
                     }
-                    Some(Packet::Sound(number, body)) => {
-                        if let Some(player) = &mut player {
-                            player.hear(number, body);
-                        }
-                    }
+                    Some(Packet::Sound(number, body)) => eyes.sound(number, body),
                     Some(Packet::Pong(pong)) => {
                         if pong.stamp > 0 {
                             let took = Duration::from_micros((clock(now) - i64::from(pong.stamp)).max(0) as u64 * 100);
@@ -69,7 +82,7 @@ pub fn run(shared: &Shared, frames: &Sender<Word>) {
                         }
                         stats.encode = f32::from(pong.encode) / 10.;
                         join.reach(pong.newest, now);
-                        shared.acts.lock().unwrap().arrived(pong.done);
+                        wire.acts.lock().unwrap().arrived(pong.done);
                     }
                     _ => {}
                 }
@@ -80,15 +93,15 @@ pub fn run(shared: &Shared, frames: &Sender<Word>) {
         let now = Instant::now();
         for need in join.needs(trip, now) {
             if let Need::Pieces(frame, pieces) = need {
-                let _ = shared.socket.send(&packet::miss(frame, &pieces));
+                let _ = wire.socket.send(&packet::miss(frame, &pieces));
             }
         }
         if join.is_blind() && now.duration_since(begged) > (trip * 2).max(Duration::from_millis(200)) {
             begged = now;
-            let _ = shared.socket.send(&packet::fresh());
+            let _ = wire.socket.send(&packet::fresh());
         }
-        if let Some(packet) = shared.acts.lock().unwrap().again(trip + Duration::from_millis(10)) {
-            let _ = shared.socket.send(&packet);
+        if let Some(packet) = wire.acts.lock().unwrap().again(trip + Duration::from_millis(10)) {
+            let _ = wire.socket.send(&packet);
         }
         let since = now.duration_since(reported);
         if since >= REPORT {
@@ -100,7 +113,7 @@ pub fn run(shared: &Shared, frames: &Sender<Word>) {
             let kilobits = (std::mem::take(&mut bytes) * 8) as f32 / since.as_millis().max(1) as f32;
             let report =
                 Report { stamp: clock(now).max(1) as u32, loss: (part * 1000.) as u16, queue: stats.queue as u16, kilobits: kilobits as u32 };
-            let _ = shared.socket.send(&packet::report(&report));
+            let _ = wire.socket.send(&packet::report(&report));
         }
         let since = now.duration_since(told);
         if since >= STATS {
@@ -109,8 +122,8 @@ pub fn run(shared: &Shared, frames: &Sender<Word>) {
             stats.megabits = (std::mem::take(&mut shown_bytes) * 8) as f32 / since.as_micros() as f32;
             stats.trip = trip.as_secs_f32() * 1000.;
             stats.loss = loss * 100.;
-            stats.decode = super::show::DECODE.load(std::sync::atomic::Ordering::Relaxed) as f32 / 1000.;
-            shared.event(Event::Stats(stats.clone()));
+            stats.decode = eyes.decode();
+            wire.event(Event::Stats(stats.clone()));
         }
     }
 }
