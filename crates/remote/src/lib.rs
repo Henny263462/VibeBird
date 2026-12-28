@@ -1,16 +1,16 @@
 mod copy;
+mod door;
 mod files;
 mod host;
 mod host_files;
 mod host_shell;
-mod pipe;
 mod session;
 mod shell;
 
 pub use copy::{Progress, copy};
+pub use door::{Kind, answer, knock};
 pub use files::{Entry, Place};
 pub use host::{HostKey, serve};
-pub use pipe::pipe;
 pub use session::{Access, Session};
 pub use shell::Shell;
 

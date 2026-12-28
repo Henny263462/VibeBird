@@ -6,7 +6,7 @@ use std::path::PathBuf;
 fn main() {
     let target = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../target");
     let output = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    for (source, name) in [("release/vibebird.exe", "app"), ("vibebird_net.dll", "net")] {
+    for (source, name) in [("release/vibebird.exe", "app"), ("release/vibebird-service.exe", "service")] {
         let path = target.join(source);
         println!("cargo:rerun-if-changed={}", path.display());
         let data = std::fs::read(&path).unwrap_or_default();

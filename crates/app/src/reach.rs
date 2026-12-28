@@ -1,26 +1,22 @@
-use crate::hub::Hub;
+use crate::hub::{Hub, Phase};
 use crate::saved;
 use gpui::Context;
-use std::sync::{Arc, Mutex};
-use tokio::sync::watch;
-use vibebird_link::Stream;
-use vibebird_remote::{HOST_PORT, HostKey, pipe, serve};
-
-type Door = Arc<Mutex<Option<watch::Sender<()>>>>;
+use std::collections::HashSet;
+use std::net::{IpAddr, SocketAddr};
+use std::sync::{Arc, RwLock};
+use tokio::task::AbortHandle;
+use vibebird_remote::{HOST_PORT, HostKey, answer};
 
 #[derive(Default)]
 pub struct Reach {
-    listener: Option<Stream>,
-    door: Door,
+    open: Option<(String, AbortHandle)>,
+    welcome: Arc<RwLock<HashSet<IpAddr>>>,
     pub problem: Option<String>,
 }
 
 impl Drop for Reach {
     fn drop(&mut self) {
-        self.door.lock().unwrap().take();
-        if let Some(listener) = &self.listener {
-            listener.close();
-        }
+        self.close();
     }
 }
 
@@ -29,55 +25,35 @@ impl Reach {
         hub.saved.reachable = on;
         hub.saved.store();
         hub.reach.problem = None;
-        if on {
-            Self::open(hub, cx);
-        } else {
-            hub.reach.door.lock().unwrap().take();
-        }
+        Self::keep(hub);
         cx.notify();
     }
 
-    pub fn open(hub: &mut Hub, cx: &mut Context<Hub>) {
-        hub.reach.door.lock().unwrap().get_or_insert_with(|| watch::channel(()).0);
-        if hub.reach.listener.is_some() {
+    pub fn keep(hub: &mut Hub) {
+        let wanted = hub.saved.reachable && hub.phase == Phase::Ready && !hub.own_address.is_empty();
+        if !wanted {
+            hub.reach.close();
             return;
         }
-        let opening = hub.blocking(|net| net.listen("tcp", &format!(":{HOST_PORT}")));
-        cx.spawn(async move |this, cx| {
-            let opened = opening.await;
-            let _ = this.update(cx, |hub, cx| {
-                match opened {
-                    Ok(listener) if hub.reach.listener.is_none() && hub.saved.signed_in => {
-                        Self::answer(hub, listener.clone());
-                        hub.reach.listener = Some(listener);
-                    }
-                    Ok(listener) => listener.close(),
-                    Err(problem) => hub.reach.problem = Some(problem),
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        *hub.reach.welcome.write().unwrap() = hub.items.iter().filter_map(|item| item.target.address.parse().ok()).collect();
+        if hub.reach.open.as_ref().is_some_and(|(address, _)| *address == hub.own_address) {
+            return;
+        }
+        hub.reach.close();
+        let Ok(own) = hub.own_address.parse::<IpAddr>() else { return };
+        match HostKey::load(&saved::folder().join("host.key")) {
+            Ok(key) => {
+                let welcome = hub.reach.welcome.clone();
+                let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from));
+                hub.reach.open = Some((hub.own_address.clone(), hub.runtime.spawn(answering).abort_handle()));
+            }
+            Err(error) => hub.reach.problem = Some(error.to_string()),
+        }
     }
 
-    fn answer(hub: &Hub, listener: Stream) {
-        let Some(net) = hub.net.clone() else { return };
-        let (runtime, door) = (hub.runtime.clone(), hub.reach.door.clone());
-        std::thread::spawn(move || {
-            let Ok(key) = HostKey::load(&saved::folder().join("host.key")) else { return };
-            while let Ok((stream, _)) = net.accept(&listener) {
-                let Some(mut leave) = door.lock().unwrap().as_ref().map(watch::Sender::subscribe) else {
-                    stream.close();
-                    continue;
-                };
-                let (key, line) = (key.clone(), stream.clone());
-                runtime.spawn(async move {
-                    tokio::select! {
-                        _ = serve(pipe(stream), &key) => {}
-                        _ = leave.changed() => line.close(),
-                    }
-                });
-            }
-        });
+    fn close(&mut self) {
+        if let Some((_, answering)) = self.open.take() {
+            answering.abort();
+        }
     }
 }

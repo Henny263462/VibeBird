@@ -22,8 +22,6 @@ pub struct Known {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Saved {
-    pub server: String,
-    pub signed_in: bool,
     pub look: Look,
     pub reachable: bool,
     pub known: BTreeMap<String, Known>,

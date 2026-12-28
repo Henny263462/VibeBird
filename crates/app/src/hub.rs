@@ -1,21 +1,26 @@
 use crate::connect::{self, Trouble};
-use crate::device::{Item, Target, items};
-use crate::saved::{self, Known, Saved};
+use crate::device::{Item, Seen, Target, items};
+use crate::saved::{Known, Saved};
 use crate::{reach::Reach, secrets};
 use gpui::{App, AppContext, AsyncApp, Context, Entity, Global, Task, WeakEntity};
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::runtime::Handle;
-use vibebird_link::{Login, NetBird, Options};
+use tokio::task::JoinHandle;
+use vibebird_link::{Error, Exit, Login, NetBird, Overview, State};
 use vibebird_remote::{Access, HOST_USER, Session};
 
-#[derive(Clone)]
+const PULSE: Duration = Duration::from_millis(1500);
+const GRACE: Duration = Duration::from_secs(25);
+
+#[derive(Clone, PartialEq)]
 pub enum Phase {
+    Missing,
     SignedOut,
     Asking,
     Browser(Login),
     Starting,
-    Offline,
+    Off,
     Ready,
 }
 
@@ -26,16 +31,23 @@ pub struct Given {
 }
 
 pub struct Hub {
-    pub net: Option<NetBird>,
+    pub net: NetBird,
     pub runtime: Handle,
     pub saved: Saved,
     pub phase: Phase,
     pub problem: Option<String>,
+    pub server: String,
+    pub version: String,
+    pub own_name: String,
     pub own_address: String,
     pub items: Vec<Item>,
+    pub exits: Vec<Exit>,
     pub reach: Reach,
+    pub(crate) flow: Option<Task<()>>,
+    pub(crate) seen: HashMap<String, Seen>,
+    networks: Option<u64>,
+    lost: Option<Instant>,
     sessions: HashMap<String, Session>,
-    attempt: u64,
 }
 
 struct Shared(Entity<Hub>);
@@ -46,198 +58,139 @@ pub fn hub(cx: &App) -> Entity<Hub> {
     cx.global::<Shared>().0.clone()
 }
 
+struct Job<T>(JoinHandle<T>);
+
+impl<T> Drop for Job<T> {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 impl Hub {
-    pub fn install(net: Result<NetBird, String>, runtime: Handle, cx: &mut App) {
-        let saved = Saved::load();
-        let (net, problem) = match net {
-            Ok(net) => (Some(net), None),
-            Err(error) => (None, Some(format!("Der NetBird-Teil fehlt: {error}"))),
+    pub fn install(runtime: Handle, cx: &mut App) {
+        let net = {
+            let _inside = runtime.enter();
+            NetBird::new()
         };
-        let hub = cx.new(|_| Self {
-            net,
-            runtime,
-            saved,
-            phase: Phase::SignedOut,
-            problem,
-            own_address: String::new(),
-            items: Vec::new(),
-            reach: Reach::default(),
-            sessions: HashMap::new(),
-            attempt: 0,
-        });
-        cx.set_global(Shared(hub.clone()));
-        hub.update(cx, |hub, cx| {
-            hub.watch(cx);
-            if hub.saved.signed_in {
-                hub.resume(cx);
+        let hub = cx.new(|cx| {
+            Self::watch(cx);
+            Self {
+                net,
+                runtime,
+                saved: Saved::load(),
+                phase: Phase::Starting,
+                problem: None,
+                server: String::new(),
+                version: String::new(),
+                own_name: String::new(),
+                own_address: String::new(),
+                items: Vec::new(),
+                exits: Vec::new(),
+                reach: Reach::default(),
+                flow: None,
+                seen: HashMap::new(),
+                networks: None,
+                lost: None,
+                sessions: HashMap::new(),
             }
         });
+        cx.set_global(Shared(hub));
     }
 
-    pub fn blocking<T, F>(&self, work: F) -> impl Future<Output = Result<T, String>> + Send + use<T, F>
+    pub fn ask<T, F, R>(&self, work: F) -> impl Future<Output = Result<T, Error>> + use<T, F, R>
     where
         T: Send + 'static,
-        F: FnOnce(NetBird) -> vibebird_link::Result<T> + Send + 'static,
+        F: FnOnce(NetBird) -> R,
+        R: Future<Output = Result<T, Error>> + Send + 'static,
     {
-        let job = self.net.clone().map(|net| self.runtime.spawn_blocking(move || work(net)));
-        async move {
-            match job {
-                Some(job) => job.await.map_err(|error| error.to_string())?.map_err(|error| error.to_string()),
-                None => Err("Der NetBird-Teil fehlt.".into()),
+        let mut job = Job(self.runtime.spawn(work(self.net.clone())));
+        async move { (&mut job.0).await.unwrap_or_else(|error| Err(Error::NetBird(error.to_string()))) }
+    }
+
+    fn watch(cx: &mut Context<Self>) {
+        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            loop {
+                let Ok(asking) = this.update(cx, |hub, _| hub.ask(|net| async move { net.overview().await })) else { return };
+                let found = asking.await;
+                let changed = this.update(cx, |hub, cx| {
+                    let visible = !cx.windows().is_empty();
+                    let changed = hub.take(found, cx);
+                    Reach::keep(hub);
+                    if visible && hub.phase == Phase::Ready {
+                        hub.scout(cx);
+                    }
+                    changed.then(|| hub.ask(|net| async move { net.exits().await }))
+                });
+                let Ok(changed) = changed else { return };
+                if let Some(asking) = changed {
+                    let exits = asking.await.unwrap_or_default();
+                    let _ = this.update(cx, |hub, cx| {
+                        hub.exits = exits;
+                        cx.notify();
+                    });
+                }
+                cx.background_executor().timer(PULSE).await;
             }
+        })
+        .detach();
+    }
+
+    fn take(&mut self, found: Result<Overview, Error>, cx: &mut Context<Self>) -> bool {
+        let now = match found {
+            Ok(now) => now,
+            Err(Error::Missing) => {
+                self.lose(Phase::Missing, cx);
+                return false;
+            }
+            Err(_) => return false,
+        };
+        let works = now.state == State::Connected || (now.state == State::Connecting && now.devices.iter().any(|device| device.linked));
+        match now.state {
+            _ if works => {
+                self.lost = None;
+                self.enter(Phase::Ready, cx);
+            }
+            State::SignedOut => self.enter(Phase::SignedOut, cx),
+            State::Off => self.enter(Phase::Off, cx),
+            _ => self.lose(Phase::Starting, cx),
+        }
+        self.version = now.version;
+        if !now.server.is_empty() {
+            self.server = now.server;
+        }
+        if self.phase != Phase::Ready {
+            return false;
+        }
+        self.seen.retain(|address, _| now.devices.iter().any(|device| device.address == *address));
+        let found = items(&now.devices, &self.seen);
+        if self.items != found || self.own_address != now.address || self.own_name != now.name {
+            self.items = found;
+            self.own_address = now.address;
+            self.own_name = now.name;
+            cx.notify();
+        }
+        self.networks.replace(now.networks) != Some(now.networks)
+    }
+
+    fn lose(&mut self, phase: Phase, cx: &mut Context<Self>) {
+        let since = *self.lost.get_or_insert_with(Instant::now);
+        if self.phase != Phase::Ready || since.elapsed() > GRACE {
+            self.enter(phase, cx);
         }
     }
 
-    pub fn sign_in(&mut self, server: &str, cx: &mut Context<Self>) {
-        let attempt = self.begin(server, Phase::Asking, cx);
-        let server = self.saved.server.clone();
-        let asking = self.blocking(move |net| net.begin_login(&server));
-        cx.spawn(async move |this, cx| {
-            let login = asking.await;
-            let waiting = this.update(cx, |hub, cx| {
-                if hub.attempt != attempt {
-                    return None;
-                }
-                match login {
-                    Ok(login) => {
-                        cx.open_url(&login.link);
-                        hub.phase = Phase::Browser(login);
-                        cx.notify();
-                        Some(hub.blocking(|net| net.wait_login()))
-                    }
-                    Err(error) => {
-                        hub.fail(&error, cx);
-                        None
-                    }
-                }
-            });
-            let Ok(Some(waiting)) = waiting else { return };
-            let token = waiting.await;
-            let _ = this.update(cx, |hub, cx| match token {
-                _ if hub.attempt != attempt => {}
-                Ok(token) => hub.start(token, String::new(), cx),
-                Err(error) => hub.fail(&error, cx),
-            });
-        })
-        .detach();
-    }
-
-    pub fn use_key(&mut self, server: &str, key: &str, cx: &mut Context<Self>) {
-        self.begin(server, Phase::Starting, cx);
-        self.start(String::new(), key.trim().to_string(), cx);
-    }
-
-    pub fn resume(&mut self, cx: &mut Context<Self>) {
-        self.start(String::new(), String::new(), cx);
-    }
-
-    pub fn cancel(&mut self, cx: &mut Context<Self>) {
-        self.attempt += 1;
-        self.phase = Phase::SignedOut;
-        cx.notify();
-    }
-
-    fn begin(&mut self, server: &str, phase: Phase, cx: &mut Context<Self>) -> u64 {
-        let server = server.trim().trim_end_matches('/');
-        self.saved.server = if server.contains("://") { server.into() } else { format!("https://{server}") };
-        self.problem = None;
+    fn enter(&mut self, phase: Phase, cx: &mut Context<Self>) {
+        if self.flow.is_some() || self.phase == phase {
+            return;
+        }
+        if phase == Phase::Ready {
+            self.problem = None;
+        } else {
+            self.sessions.clear();
+            self.networks = None;
+        }
         self.phase = phase;
-        self.attempt += 1;
         cx.notify();
-        self.attempt
-    }
-
-    fn fail(&mut self, error: &str, cx: &mut Context<Self>) {
-        self.problem = Some(readable(error));
-        self.phase = if self.saved.signed_in { Phase::Offline } else { Phase::SignedOut };
-        cx.notify();
-    }
-
-    fn start(&mut self, token: String, setup_key: String, cx: &mut Context<Self>) {
-        self.attempt += 1;
-        let attempt = self.attempt;
-        self.phase = Phase::Starting;
-        self.problem = None;
-        cx.notify();
-        let folder = saved::folder();
-        let options = Options {
-            server: self.saved.server.clone(),
-            name: format!("{}{}", computer().to_lowercase(), crate::device::SUFFIX),
-            token,
-            setup_key,
-            config: folder.join("netbird.json").to_string_lossy().into_owned(),
-            state: folder.join("netbird-state.json").to_string_lossy().into_owned(),
-        };
-        let starting = self.blocking(move |net| {
-            let _ = std::fs::create_dir_all(folder);
-            net.start(&options)
-        });
-        cx.spawn(async move |this, cx| {
-            let started = starting.await;
-            let _ = this.update(cx, |hub, cx| {
-                if hub.attempt != attempt {
-                    return;
-                }
-                match started {
-                    Ok(()) => {
-                        hub.phase = Phase::Ready;
-                        hub.saved.signed_in = true;
-                        hub.saved.store();
-                        if hub.saved.reachable {
-                            Reach::open(hub, cx);
-                        }
-                        cx.notify();
-                    }
-                    Err(error) => hub.fail(&error, cx),
-                }
-            });
-        })
-        .detach();
-    }
-
-    pub fn sign_out(&mut self, cx: &mut Context<Self>) {
-        self.attempt += 1;
-        self.reach = Reach::default();
-        self.sessions.clear();
-        self.items.clear();
-        self.phase = Phase::SignedOut;
-        self.saved.signed_in = false;
-        self.saved.store();
-        let folder = saved::folder();
-        let stopping = self.blocking(move |net| {
-            let stopped = net.stop();
-            let _ = std::fs::remove_file(folder.join("netbird.json"));
-            let _ = std::fs::remove_file(folder.join("netbird-state.json"));
-            stopped
-        });
-        cx.background_spawn(stopping).detach();
-        cx.notify();
-    }
-
-    fn watch(&mut self, cx: &mut Context<Self>) {
-        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            loop {
-                let asking = this.update(cx, |hub, _| match hub.phase {
-                    Phase::Ready => Some(hub.blocking(|net| net.overview())),
-                    _ => None,
-                });
-                let Ok(asking) = asking else { return };
-                if let Some(asking) = asking
-                    && let Ok(overview) = asking.await
-                {
-                    let _ = this.update(cx, |hub, cx| {
-                        let found = items(&overview.devices);
-                        if matches!(hub.phase, Phase::Ready) && (hub.items != found || hub.own_address != overview.address) {
-                            hub.items = found;
-                            hub.own_address = overview.address;
-                            cx.notify();
-                        }
-                    });
-                }
-                cx.background_executor().timer(Duration::from_millis(1500)).await;
-            }
-        })
-        .detach();
     }
 
     pub fn connect(&mut self, target: Target, given: Option<Given>, trusted: Option<String>, cx: &mut Context<Self>) -> Task<Result<Session, Trouble>> {
@@ -249,13 +202,13 @@ impl Hub {
         let (user, password) = match (&given, target.vibebird) {
             (_, true) => (HOST_USER.to_string(), None),
             (Some(given), _) => (given.user.trim().to_string(), Some(given.password.clone()).filter(|password| !password.is_empty())),
-            (None, _) if known.user.is_empty() => return Task::ready(Err(Trouble::Access(None))),
-            (None, _) => (known.user, secrets::read(&address)),
+            (None, _) if known.user.is_empty() || known.user == HOST_USER => return Task::ready(Err(Trouble::Access(None))),
+            (None, _) => (known.user.clone(), secrets::read(&address)),
         };
-        let identity = trusted.or(Some(known.identity).filter(|identity| !identity.is_empty()));
+        let same_side = (known.user == HOST_USER) == target.vibebird;
+        let identity = trusted.or(Some(known.identity).filter(|identity| same_side && !identity.is_empty()));
         let access = Access { user: user.clone(), password, known: identity };
-        let Some(net) = self.net.clone() else { return Task::ready(Err(Trouble::Failed("Der NetBird-Teil fehlt.".into()))) };
-        let opening = self.runtime.spawn(connect::open(net, target, access));
+        let opening = self.runtime.spawn(connect::open(target, access));
         cx.spawn(async move |this, cx| {
             let session = opening.await.map_err(|error| Trouble::Failed(error.to_string()))??;
             let _ = this.update(cx, |hub, cx| {
@@ -274,22 +227,5 @@ impl Hub {
             });
             Ok(session)
         })
-    }
-}
-
-fn computer() -> String {
-    std::env::var("VIBEBIRD_NAME").or_else(|_| std::env::var("COMPUTERNAME")).unwrap_or_else(|_| "pc".into())
-}
-
-fn readable(error: &str) -> String {
-    let lower = error.to_lowercase();
-    if lower.contains("setup key") || lower.contains("setupkey") {
-        "Der Setup-Schlüssel ist ungültig oder abgelaufen.".into()
-    } else if lower.contains("no such host") || lower.contains("deadline") || lower.contains("unavailable") || lower.contains("refused") {
-        "Der NetBird-Server ist nicht erreichbar.".into()
-    } else if lower.contains("expired") || lower.contains("login") || lower.contains("permission") {
-        "Die Anmeldung gilt nicht mehr. Bitte melde dich neu an.".into()
-    } else {
-        error.to_string()
     }
 }

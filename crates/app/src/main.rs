@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account;
 mod assets;
 mod connect;
 mod device;
@@ -7,6 +8,7 @@ mod files;
 mod hub;
 mod reach;
 mod saved;
+mod scout;
 mod secrets;
 mod system;
 mod terminal;
@@ -17,17 +19,8 @@ mod ui;
 use gpui::{App, AppContext, Bounds, QuitMode, TitlebarOptions, WindowBounds, WindowOptions, px, size};
 use gpui_component::Root;
 use hub::{Hub, hub};
-use std::path::PathBuf;
 use tray::Call;
 use ui::window::Main;
-use vibebird_link::NetBird;
-
-fn library() -> PathBuf {
-    match std::env::var_os("VIBEBIRD_NET") {
-        Some(path) => path.into(),
-        None => std::env::current_exe().unwrap_or_default().with_file_name("vibebird_net.dll"),
-    }
-}
 
 fn show(cx: &mut App) {
     if let Some(window) = cx.windows().first() {
@@ -71,7 +64,7 @@ fn main() {
         gpui_component::init(cx);
         assets::load_fonts(cx);
         cx.set_quit_mode(QuitMode::Explicit);
-        Hub::install(NetBird::load(library()).map_err(|error| error.to_string()), handle, cx);
+        Hub::install(handle, cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() && !hub(cx).read(cx).saved.reachable {
                 cx.quit();
@@ -80,7 +73,7 @@ fn main() {
         .detach();
         std::mem::forget(tray::install(calls));
         listen(called, cx);
-        if !hidden || !hub(cx).read(cx).saved.signed_in {
+        if !hidden {
             show(cx);
         }
     });

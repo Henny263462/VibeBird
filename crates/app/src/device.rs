@@ -1,12 +1,14 @@
+use std::collections::HashMap;
+use std::time::Instant;
 use vibebird_link::Device;
-
-pub const SUFFIX: &str = "-vibebird";
+use vibebird_remote::Kind;
 
 #[derive(Clone, PartialEq)]
 pub struct Target {
     pub name: String,
     pub address: String,
     pub vibebird: bool,
+    pub desktop: bool,
 }
 
 #[derive(Clone, PartialEq)]
@@ -25,7 +27,7 @@ impl Target {
     }
 
     pub fn icon(&self) -> &'static str {
-        match (self.is_phone(), self.vibebird) {
+        match (self.is_phone(), self.desktop) {
             (true, _) => "phone",
             (_, true) => "mon",
             _ => "server",
@@ -54,24 +56,42 @@ impl Item {
     }
 }
 
-pub fn items(devices: &[Device]) -> Vec<Item> {
-    let mut items: Vec<Item> = devices.iter().map(item).collect();
-    let twins: Vec<String> = items.iter().filter(|item| item.target.vibebird).map(|item| item.target.name.clone()).collect();
-    items.retain(|item| item.target.vibebird || !twins.contains(&item.target.name));
-    items.sort_by(|left, right| {
-        right.online.cmp(&left.online).then_with(|| left.target.name.to_lowercase().cmp(&right.target.name.to_lowercase()))
-    });
+pub struct Seen {
+    pub asked: Instant,
+    kind: Option<Kind>,
+    alive: bool,
+}
+
+impl Seen {
+    pub fn new() -> Self {
+        Self { asked: Instant::now(), kind: None, alive: false }
+    }
+
+    pub fn answered(&mut self, kind: Kind) {
+        self.alive = kind != Kind::Silent;
+        if self.alive {
+            self.kind = Some(kind);
+        }
+    }
+}
+
+pub fn items(devices: &[Device], seen: &HashMap<String, Seen>) -> Vec<Item> {
+    let mut items: Vec<Item> = devices.iter().map(|device| item(device, seen.get(&device.address))).collect();
+    items.sort_by_key(|item| (!item.online, item.target.name.to_lowercase()));
     items
 }
 
-fn item(device: &Device) -> Item {
-    let (name, vibebird) = match device.name.split_once(SUFFIX) {
-        Some((name, _)) => (name.to_string(), true),
-        None => (device.name.clone(), false),
+fn item(device: &Device, seen: Option<&Seen>) -> Item {
+    let kind = seen.and_then(|seen| seen.kind);
+    let target = Target {
+        name: device.name.clone(),
+        address: device.address.clone(),
+        vibebird: matches!(kind, Some(Kind::Desktop | Kind::Server)),
+        desktop: kind == Some(Kind::Desktop),
     };
     Item {
-        target: Target { name, address: device.address.clone(), vibebird },
-        online: device.online,
+        target,
+        online: device.linked || seen.is_some_and(|seen| seen.alive),
         linked: device.linked,
         relayed: device.relayed,
         latency: device.latency_ms,
@@ -82,14 +102,22 @@ fn item(device: &Device) -> Item {
 mod tests {
     use super::*;
 
-    fn device(name: &str, online: bool) -> Device {
-        Device { name: name.into(), address: "100.64.0.1".into(), online, linked: false, relayed: false, latency_ms: 0.0 }
+    fn device(name: &str, address: &str, linked: bool) -> Device {
+        Device { name: name.into(), address: address.into(), linked, relayed: false, latency_ms: 0.0 }
+    }
+
+    fn seen(kinds: &[Kind]) -> Seen {
+        let mut seen = Seen::new();
+        kinds.iter().for_each(|kind| seen.answered(*kind));
+        seen
     }
 
     #[test]
-    fn vibebird_replaces_its_twin_and_online_comes_first() {
-        let found = items(&[device("zug", true), device("alt", false), device("laptop", true), device("laptop-vibebird", true)]);
-        let names: Vec<_> = found.iter().map(|item| (item.target.name.as_str(), item.target.vibebird)).collect();
-        assert_eq!(names, [("laptop", true), ("zug", false), ("alt", false)]);
+    fn online_devices_come_first_and_silence_keeps_what_was_learned() {
+        let devices = [device("Zug", "1", true), device("alt", "2", false), device("Bus", "3", false), device("pc", "4", false)];
+        let known = HashMap::from([("3".to_string(), seen(&[Kind::Server])), ("4".to_string(), seen(&[Kind::Desktop, Kind::Silent]))]);
+        let found = items(&devices, &known);
+        let names: Vec<_> = found.iter().map(|item| (item.target.name.as_str(), item.online, item.target.vibebird, item.target.desktop)).collect();
+        assert_eq!(names, [("Bus", true, true, false), ("Zug", true, false, false), ("alt", false, false, false), ("pc", false, true, true)]);
     }
 }

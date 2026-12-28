@@ -15,15 +15,23 @@ pub struct Login {
 impl Login {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hub = hub(cx);
-        let saved = hub.read(cx).saved.server.trim_start_matches("https://").to_string();
+        let saved = hub.read(cx).server.trim_start_matches("https://").to_string();
         let server = cx.new(|cx| InputState::new(window, cx).placeholder("netbird.example.com").default_value(saved));
         let key = cx.new(|cx| InputState::new(window, cx).placeholder("XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"));
         let watch = vec![
-            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe_in(&hub, window, Self::follow),
             cx.subscribe(&server, Self::typed),
             cx.subscribe(&key, Self::typed),
         ];
         Self { hub, server, key, with_key: false, _watch: watch }
+    }
+
+    fn follow(&mut self, hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) {
+        let known = hub.read(cx).server.trim_start_matches("https://").to_string();
+        if self.server.read(cx).value().is_empty() && !known.is_empty() && !known.contains("netbird.io") {
+            self.server.update(cx, |input, cx| input.set_value(known, window, cx));
+        }
+        cx.notify();
     }
 
     fn typed(&mut self, _: Entity<InputState>, event: &InputEvent, cx: &mut Context<Self>) {
@@ -37,8 +45,8 @@ impl Login {
         if server.trim().is_empty() || (self.with_key && key.trim().is_empty()) {
             return;
         }
-        let with_key = self.with_key;
-        self.hub.update(cx, |hub, cx| if with_key { hub.use_key(&server, &key, cx) } else { hub.sign_in(&server, cx) });
+        let key = if self.with_key { key } else { Default::default() };
+        self.hub.update(cx, |hub, cx| hub.sign_in(&server, &key, cx));
     }
 
     fn form(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -108,7 +116,7 @@ impl Login {
         link("cancel", "Abbrechen", &c).on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.cancel(cx))))
     }
 
-    fn offline(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn off(&self, cx: &mut Context<Self>) -> AnyElement {
         let c = colors(cx);
         div()
             .w(px(340.))
@@ -116,21 +124,29 @@ impl Login {
             .flex_col()
             .items_center()
             .gap(px(18.))
+            .child(div().text_color(c.mid).child("Dieses Gerät ist gerade von NetBird getrennt."))
             .children(self.hub.read(cx).problem.clone().map(|text| problem(text, &c).text_center()))
             .child(
-                main_button("retry", "Erneut versuchen", &c)
+                main_button("up", "Verbinden", &c)
                     .w_full()
-                    .on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.resume(cx)))),
+                    .on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.power(true, cx)))),
             )
-            .child(
-                link("fresh", "Neu anmelden", &c).on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.sign_out(cx)))),
-            )
+            .into_any_element()
+    }
+
+    fn missing(&self, cx: &mut Context<Self>) -> AnyElement {
+        let c = colors(cx);
+        div()
+            .w(px(380.))
+            .text_center()
+            .text_color(c.mid)
+            .child("Der NetBird-Dienst läuft noch nicht. Falls das Setup gerade arbeitet, warte einen Moment. Sonst starte es noch einmal, es richtet ihn ein.")
             .into_any_element()
     }
 
     fn waiting(&self, text: &'static str, cx: &mut Context<Self>) -> AnyElement {
         let c = colors(cx);
-        div().flex().flex_col().items_center().gap(px(16.)).child(div().text_color(c.mid).child(text)).child(self.cancel(cx)).into_any_element()
+        div().flex().flex_col().items_center().gap(px(16.)).child(div().text_color(c.mid).child(text)).into_any_element()
     }
 }
 
@@ -143,7 +159,8 @@ impl Render for Login {
             Phase::Browser(login) => self.browser(login.code, login.link, cx),
             Phase::Asking => self.waiting("Der Server wird gefragt …", cx),
             Phase::Starting => self.waiting("Verbinde mit deinem NetBird …", cx),
-            Phase::Offline => self.offline(cx),
+            Phase::Off => self.off(cx),
+            Phase::Missing => self.missing(cx),
             _ => self.form(cx),
         };
         div()

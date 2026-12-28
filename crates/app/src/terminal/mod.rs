@@ -178,7 +178,7 @@ impl Console {
     }
 
     fn foot(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let latency = hub(cx).read(cx).items.iter().find(|item| item.target == self.target).map(|item| item.state());
+        let latency = hub(cx).read(cx).items.iter().find(|item| item.target.address == self.target.address).map(|item| item.state());
         let live = self.is_live();
         let text = match (live, self.target.vibebird) {
             (false, _) => "Getrennt. Eingabetaste verbindet neu.".into(),

@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod entries;
+mod raise;
 mod remove;
 
 use flate2::read::DeflateDecoder;
@@ -13,9 +14,10 @@ use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MESSAGEBOX_RESULT, M
 use windows::core::HSTRING;
 
 const APP: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/app"));
-const NET: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/net"));
+const SERVICE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/service"));
 const NO_WINDOW: u32 = 0x0800_0000;
 const PROGRAM: &str = "vibebird.exe";
+const HELPER: &str = "vibebird-service.exe";
 const LIBRARY: &str = "vibebird_net.dll";
 const REMOVER: &str = "deinstallieren.exe";
 
@@ -61,7 +63,8 @@ fn install() -> Result<()> {
     std::fs::create_dir_all(&folder)?;
     stop();
     unpack(APP, &folder.join(PROGRAM))?;
-    unpack(NET, &folder.join(LIBRARY))?;
+    unpack(SERVICE, &folder.join(HELPER))?;
+    let _ = std::fs::remove_file(folder.join(LIBRARY));
     std::fs::copy(std::env::current_exe()?, folder.join(REMOVER))?;
     entries::create(&folder).map_err(|error| Error::other(error.message()))
 }
@@ -77,6 +80,7 @@ fn main() {
         Ok(()) if has("--quiet") => {}
         Ok(()) => {
             let _ = Command::new(folder().join(PROGRAM)).spawn();
+            raise::service();
         }
         Err(error) => {
             ask(&format!("VibeBird konnte nicht installiert werden.\n\n{error}"), MB_ICONERROR);

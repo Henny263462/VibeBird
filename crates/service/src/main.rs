@@ -1,0 +1,35 @@
+#![windows_subsystem = "windows"]
+
+#[cfg(windows)]
+mod fetch;
+#[cfg(windows)]
+mod install;
+#[cfg(windows)]
+mod old;
+#[cfg(windows)]
+mod place;
+#[cfg(windows)]
+mod signature;
+#[cfg(windows)]
+mod update;
+#[cfg(windows)]
+mod watch;
+
+#[cfg(windows)]
+fn main() {
+    let given: Vec<String> = std::env::args().skip(1).collect();
+    let done = match given.first().map(String::as_str) {
+        Some("install") => install::install(given.get(1).map(String::as_str)),
+        Some("remove") => install::remove(),
+        Some("run") => watch::run(),
+        Some("fetch") => fetch::fetch(std::path::Path::new(&given[1])).map(|_| ()),
+        _ => Err("install, remove oder run".into()),
+    };
+    if let Err(problem) = done {
+        place::note(&problem);
+        std::process::exit(1);
+    }
+}
+
+#[cfg(not(windows))]
+fn main() {}

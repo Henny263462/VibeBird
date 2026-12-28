@@ -4,7 +4,7 @@ use crate::{HOST_USER, Result};
 use russh::keys::ssh_key::rand_core::UnwrapErr;
 use russh::keys::{Algorithm, PrivateKey, load_secret_key};
 use russh::server::{Auth, ChannelOpenHandle, Config, Handler, Msg, Session};
-use russh::{Channel, ChannelId, MethodKind, MethodSet, Pty};
+use russh::{Channel, ChannelId, MethodKind, MethodSet, Pty, SshId};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -21,6 +21,7 @@ impl HostKey {
             Err(_) => create(path)?,
         };
         let mut config = Config::default();
+        config.server_id = SshId::Standard(crate::door::GREETING.into());
         config.methods = MethodSet::from(&[MethodKind::None][..]);
         config.keys = vec![key];
         config.window_size = 8 * 1024 * 1024;
@@ -37,7 +38,11 @@ fn create(path: &Path) -> Result<PrivateKey> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    std::fs::write(path, key.to_openssh(Default::default()).map_err(failed)?.as_bytes())?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    std::io::Write::write_all(&mut options.open(path)?, key.to_openssh(Default::default()).map_err(failed)?.as_bytes())?;
     Ok(key)
 }
 

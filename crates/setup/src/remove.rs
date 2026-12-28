@@ -1,4 +1,4 @@
-use crate::{LIBRARY, NO_WINDOW, PROGRAM, REMOVER, ask, entries, folder, local, stop};
+use crate::{HELPER, LIBRARY, NO_WINDOW, PROGRAM, REMOVER, ask, entries, folder, local, raise, stop};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::time::Duration;
@@ -7,7 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::{IDCANCEL, IDYES, MB_ICONQUESTION, 
 pub fn run(quiet: bool) {
     let mut forget = false;
     if !quiet {
-        let answer = ask("VibeBird wird entfernt.\n\nSollen auch deine Anmeldung und Einstellungen gelöscht werden?", MB_ICONQUESTION | MB_YESNOCANCEL);
+        let answer = ask("VibeBird wird entfernt, zusammen mit der NetBird-Verbindung dieses PCs.\n\nSollen auch deine Einstellungen gelöscht werden?", MB_ICONQUESTION | MB_YESNOCANCEL);
         if answer == IDCANCEL {
             return;
         }
@@ -15,9 +15,12 @@ pub fn run(quiet: bool) {
     }
     stop();
     std::thread::sleep(Duration::from_millis(500));
+    if !quiet && raise::installed().exists() {
+        raise::run("remove");
+    }
     entries::delete();
     let folder = folder();
-    for name in [PROGRAM, LIBRARY] {
+    for name in [PROGRAM, HELPER, LIBRARY] {
         let _ = std::fs::remove_file(folder.join(name));
     }
     if forget {

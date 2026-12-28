@@ -36,7 +36,7 @@ impl Tab {
     pub fn shows(&self, target: &Target, kind: Kind, cx: &Context<Main>) -> bool {
         match self {
             Self::Console(..) => false,
-            Self::Files(files) => kind == Kind::Files && files.read(cx).target == *target,
+            Self::Files(files) => kind == Kind::Files && files.read(cx).target.address == target.address,
         }
     }
 
