@@ -1,0 +1,68 @@
+name: Service
+on:
+  workflow_dispatch:
+  push:
+    branches: ["versuch/**"]
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --profile quick -p vibebird-service --features trial
+      - run: cargo build --profile quick -p vibebird-screen --example peek
+      - name: Lock screen and admin prompt
+        shell: pwsh
+        run: |
+          query session
+          $home2 = "$env:ProgramFiles\VibeBird"
+          mkdir $home2, bilder | Out-Null
+          copy target\quick\vibebird-service.exe $home2
+          New-Item "$home2\bildschirm.an" | Out-Null
+          sc.exe create VibeBird binPath= "\`"$home2\vibebird-service.exe\`" run" start= demand
+          sc.exe start VibeBird
+          Start-Sleep 8
+          Get-Process vibebird-service | Format-Table Id, SessionId
+          $peek = "target\quick\examples\peek.exe"
+          & $peek bilder\offen.bmp 8
+          rundll32.exe user32.dll,LockWorkStation
+          Start-Sleep 4
+          & $peek bilder\gesperrt.bmp 8
+          & $peek bilder\getippt.bmp 12 39 1e 30 2e
+          Get-Content "$home2\service.log" -ErrorAction SilentlyContinue
+          sc.exe stop VibeBird
+          Start-Sleep 4
+          "Nach dem Stopp: " + @(Get-Process vibebird-service -ErrorAction SilentlyContinue).Count
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder
+          path: bilder
+  renew:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build an old version
+        shell: bash
+        run: |
+          sed -i 's/^version = .*/version = "0.3.9"/' Cargo.toml
+          cargo build --profile quick -p vibebird-service
+      - name: The service replaces itself
+        shell: pwsh
+        run: |
+          $program = "$env:ProgramFiles\VibeBird\vibebird-service.exe"
+          $fresh = Start-Process target\quick\vibebird-service.exe install -Wait -PassThru
+          "Einrichten: $($fresh.ExitCode)"
+          "Vorher: " + (& $program version | Out-String)
+          foreach ($i in 1..24) {
+            Start-Sleep 10
+            $now = (& $program version | Out-String).Trim()
+            $state = (Get-Service VibeBird).Status
+            "$($i * 10) s: $now $state"
+            if ($now -ne "0.3.9" -and $state -eq "Running") { break }
+          }
+          Get-Content "$env:ProgramFiles\VibeBird\service.log"
+          Get-Service Netbird
+          if ($now -eq "0.3.9" -or $state -ne "Running") { exit 1 }

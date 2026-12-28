@@ -7074,6 +7074,10 @@ name = "vibebird-service"
 version = "0.4.0"
 dependencies = [
  "serde_json",
+ "tokio",
+ "vibebird-link",
+ "vibebird-remote",
+ "vibebird-screen",
  "vibebird-update",
  "windows 0.62.2",
  "winresource",

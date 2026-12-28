@@ -1,7 +1,7 @@
 use crate::place::{Done, Explain, note};
 use crate::renew::renew;
-use crate::{launch, stage};
 use crate::update::update;
+use crate::{launch, stage};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
