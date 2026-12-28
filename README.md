@@ -20,6 +20,7 @@ VibeBird is written from scratch in Rust, without a web view. The interface is i
 ## What it does
 
 - **Screen:** several monitors, sound, clipboard and full screen. One mode for sharp text, one for games.
+- **Admin prompts and lock screen:** see and use them on Windows from afar, even before anyone signs in.
 - **Console:** SSH terminal, without a password between devices with VibeBird, with your SSH keys everywhere else.
 - **Files:** two sides, copy files and folders in both directions.
 - **NetBird built in:** sign in, pick an exit node, change every setting of the client.
@@ -43,6 +44,8 @@ sudo ./vibebird-server install --user NAME --from ADDRESS,ADDRESS
 ## Access
 
 A device lets others in only after you switch on "Für deine Geräte erreichbar". From then on every device in your NetBird network that you can see may open its screen, console and files without asking. VibeBird listens only on the NetBird address, never on the local network or the internet.
+
+Admin prompts and the lock screen come from the Windows service, because ordinary programs cannot reach them. The setup installs it, and "Admin-Abfragen und Sperrbildschirm" switches it off. It runs with system rights but only hands out the screen, no console and no files.
 
 ## Updates
 

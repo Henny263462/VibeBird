@@ -20,6 +20,7 @@ VibeBird ist von null an in Rust geschrieben, ohne eingebauten Browser.
 ## Was es kann
 
 - **Bildschirm:** mehrere Monitore, Ton, Zwischenablage und Vollbild. Ein Modus für scharfe Schrift, einer für Spiele.
+- **Admin-Abfragen und Sperrbildschirm:** auf Windows auch aus der Ferne sehen und bedienen, sogar vor der Anmeldung.
 - **Konsole:** SSH-Terminal, zwischen Geräten mit VibeBird ohne Passwort, sonst mit deinen SSH-Schlüsseln.
 - **Dateien:** zwei Seiten, Dateien und Ordner in beide Richtungen kopieren.
 - **NetBird eingebaut:** anmelden, Exit Node wählen, alle Einstellungen des Clients ändern.
@@ -43,6 +44,8 @@ Als `NAME` öffnen sich Konsole und Dateien. `--from` nennt die NetBird-Adressen
 ## Wer hereindarf
 
 Ein Gerät lässt andere erst herein, wenn du „Für deine Geräte erreichbar“ einschaltest. Dann darf jedes Gerät, das du in deinem NetBird siehst, dort Bildschirm, Konsole und Dateien öffnen, ohne zu fragen. VibeBird lauscht nur auf der NetBird-Adresse, nie im lokalen Netz oder im Internet.
+
+Admin-Abfragen und den Sperrbildschirm zeigt der Windows-Dienst, weil normale Programme dort nicht hinkommen. Das Setup richtet ihn ein, ausschalten kannst du ihn mit „Admin-Abfragen und Sperrbildschirm“. Er läuft mit Systemrechten, gibt aber nur den Bildschirm heraus, keine Konsole und keine Dateien.
 
 ## Updates
 
