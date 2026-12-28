@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/app", "crates/link", "crates/remote", "crates/server", "crates/service", "crates/setup"]
+members = ["crates/app", "crates/link", "crates/remote", "crates/screen", "crates/server", "crates/service", "crates/setup"]
 resolver = "3"
 
 [profile.dev.package."*"]

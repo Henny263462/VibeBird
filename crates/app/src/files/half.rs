@@ -1,7 +1,9 @@
 use super::edit::Edit;
 use super::text;
 use crate::hub::hub;
-use gpui::{ClickEvent, Context, Entity, EventEmitter, ExternalPaths, FocusHandle, KeyDownEvent, Render, SharedString, Subscription, Window, prelude::*};
+use gpui::{
+    ClickEvent, Context, Entity, EventEmitter, ExternalPaths, FocusHandle, KeyDownEvent, Render, SharedString, Subscription, Window, prelude::*,
+};
 use gpui_component::input::InputState;
 use std::collections::BTreeSet;
 use vibebird_remote::{Entry, Place};

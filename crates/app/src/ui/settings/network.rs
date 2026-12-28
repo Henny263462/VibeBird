@@ -45,7 +45,13 @@ impl Settings {
                 c,
                 cx,
             ))
-            .child(self.toggle(("IPv6", "Zusätzliche IPv6-Adresse in deinem NetBird."), !config.no_ipv6, move |on| Change { no_ipv6: Some(!on), ..new() }, c, cx))
+            .child(self.toggle(
+                ("IPv6", "Zusätzliche IPv6-Adresse in deinem NetBird."),
+                !config.no_ipv6,
+                move |on| Change { no_ipv6: Some(!on), ..new() },
+                c,
+                cx,
+            ))
             .child(title("Erweitert", c))
             .child(self.entry(
                 ("Server", "Die Adresse deines eigenen NetBird-Servers."),

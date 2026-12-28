@@ -163,12 +163,12 @@ impl Render for Moves {
             return self.progress(active, &c, cx);
         }
         match self.problem.clone() {
-            Some(problem) => bar(&c).child(div().flex_1().min_w_0().text_color(c.danger).child(problem)).child(small_icon("close", "x", &c).on_click(
-                cx.listener(|moves, _, _, cx| {
+            Some(problem) => bar(&c).child(div().flex_1().min_w_0().text_color(c.danger).child(problem)).child(
+                small_icon("close", "x", &c).on_click(cx.listener(|moves, _, _, cx| {
                     moves.problem = None;
                     cx.notify();
-                }),
-            )),
+                })),
+            ),
             None => div(),
         }
     }

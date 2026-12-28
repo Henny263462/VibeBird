@@ -16,13 +16,12 @@ impl Settings {
         let rows = std::iter::once((None, "Direkt".to_string(), "Ganz normal, ohne Umweg.", direct)).chain(rows);
         let ways = rows.map(|(id, label, about, on)| {
             let button = radio(SharedString::from(format!("way-{label}")), on, c);
-            line(label, about, button, c)
-                .id(SharedString::from(id.clone().unwrap_or_default()))
-                .cursor_pointer()
-                .on_click(cx.listener(move |settings, _, _, cx| {
+            line(label, about, button, c).id(SharedString::from(id.clone().unwrap_or_default())).cursor_pointer().on_click(cx.listener(
+                move |settings, _, _, cx| {
                     let id = id.clone();
                     settings.hub.update(cx, |hub, cx| hub.choose_exit(id, cx));
-                }))
+                },
+            ))
         });
         let ways: Vec<_> = ways.collect();
         let networks: Vec<_> = self.networks.iter().filter(|network| !network.is_exit()).cloned().collect();

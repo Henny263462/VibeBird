@@ -13,9 +13,7 @@ use crate::ui::devices::{Kind, Open};
 use crate::ui::gate::{Gate, Opened};
 use crate::ui::widgets::{dot, icon};
 use alacritty_terminal::event::Event;
-use gpui::{
-    Bounds, ClipboardItem, Context, Div, Entity, EventEmitter, FocusHandle, MouseButton, Pixels, Subscription, Window, div, prelude::*, px,
-};
+use gpui::{Bounds, ClipboardItem, Context, Div, Entity, EventEmitter, FocusHandle, MouseButton, Pixels, Subscription, Window, div, prelude::*, px};
 use screen::{Screen, Size};
 use std::time::Duration;
 use tokio::sync::mpsc::Receiver;

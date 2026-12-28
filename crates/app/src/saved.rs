@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use vibebird_screen::words::Wish;
 
 const RECENT: usize = 12;
 
@@ -19,9 +20,26 @@ pub struct Known {
     pub identity: String,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct View {
+    pub wish: Wish,
+    pub grab: bool,
+    pub stats: bool,
+    #[serde(skip)]
+    pub watch: bool,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        Self { wish: Wish::default(), grab: true, stats: true, watch: false }
+    }
+}
+
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Saved {
+    pub views: BTreeMap<String, View>,
     pub look: Look,
     pub reachable: bool,
     pub drop_on_quit: bool,

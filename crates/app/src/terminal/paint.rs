@@ -59,7 +59,15 @@ impl Element for Grid {
         (window.request_layout(style, [], cx), ())
     }
 
-    fn prepaint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, bounds: Bounds<Pixels>, _: &mut (), window: &mut Window, cx: &mut App) -> Picture {
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Picture {
         let text = window.text_system().clone();
         let cell = text.ch_advance(text.resolve_font(&mono()), TEXT).unwrap_or(px(8.1));
         let fits = Size { columns: ((bounds.size.width / cell) as usize).max(4), rows: ((bounds.size.height / ROW) as usize).max(2) };
@@ -68,7 +76,16 @@ impl Element for Grid {
         draw(self.0.read(cx), bounds, cell, focused, &c, window)
     }
 
-    fn paint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, bounds: Bounds<Pixels>, _: &mut (), picture: &mut Picture, window: &mut Window, cx: &mut App) {
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        picture: &mut Picture,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let focus = self.0.read(cx).focus.clone();
         window.handle_input(&focus, ElementInputHandler::new(bounds, self.0.clone()), cx);
         let place = |column: usize, row: usize| point(bounds.origin.x + picture.cell * column as f32, bounds.origin.y + ROW * row as f32);
@@ -144,7 +161,9 @@ fn draw(console: &Console, bounds: Bounds<Pixels>, cell: Pixels, focused: bool, 
         let look = Look { color: front, flags: flags & (Flags::BOLD_ITALIC | Flags::ALL_UNDERLINES | Flags::STRIKEOUT) };
         let special = wide || !item.c.is_ascii() || item.zerowidth().is_some();
         match pieces.last_mut() {
-            Some(last) if !special && !last.wide && last.row == row && last.look == look && last.column + last.text.len() == column => last.text.push(item.c),
+            Some(last) if !special && !last.wide && last.row == row && last.look == look && last.column + last.text.len() == column => {
+                last.text.push(item.c)
+            }
             _ => {
                 let mut text = String::from(item.c);
                 text.extend(item.zerowidth().into_iter().flatten());
@@ -152,7 +171,8 @@ fn draw(console: &Console, bounds: Bounds<Pixels>, cell: Pixels, focused: bool, 
             }
         }
     }
-    picture.lines = pieces.into_iter().map(|piece| (shape(piece.text, piece.look, (!piece.wide).then_some(cell), window), piece.column, piece.row)).collect();
+    picture.lines =
+        pieces.into_iter().map(|piece| (shape(piece.text, piece.look, (!piece.wide).then_some(cell), window), piece.column, piece.row)).collect();
     let row = content.cursor.point.line.0 + offset;
     let visible = content.mode.contains(TermMode::SHOW_CURSOR) && content.cursor.shape != CursorShape::Hidden;
     if visible && console.is_live() && (0..console.screen.size.rows as i32).contains(&row) {

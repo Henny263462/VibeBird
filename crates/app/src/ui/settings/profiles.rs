@@ -4,7 +4,8 @@ use crate::theme::Colors;
 use crate::ui::widgets::quiet_button;
 use gpui::{AnyElement, Context, SharedString, div, prelude::*, px};
 
-const ABOUT: &str = "Jedes Profil hat seine eigene Anmeldung und eigene Einstellungen, zum Beispiel für ein zweites NetBird. Aktiv ist immer nur eins.";
+const ABOUT: &str =
+    "Jedes Profil hat seine eigene Anmeldung und eigene Einstellungen, zum Beispiel für ein zweites NetBird. Aktiv ist immer nur eins.";
 
 impl Settings {
     pub(super) fn profiles(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {

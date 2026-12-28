@@ -69,12 +69,7 @@ impl Place {
                     {
                         about = target;
                     }
-                    entries.push(Entry {
-                        name,
-                        folder: about.file_type().is_dir(),
-                        size: about.len(),
-                        changed: about.modified().ok(),
-                    });
+                    entries.push(Entry { name, folder: about.file_type().is_dir(), size: about.len(), changed: about.modified().ok() });
                 }
             }
         }
@@ -131,7 +126,11 @@ impl Place {
 
 fn order(left: &Entry, right: &Entry) -> Ordering {
     let hidden = |entry: &Entry| entry.name.starts_with('.');
-    right.folder.cmp(&left.folder).then_with(|| hidden(left).cmp(&hidden(right))).then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
+    right
+        .folder
+        .cmp(&left.folder)
+        .then_with(|| hidden(left).cmp(&hidden(right)))
+        .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
 }
 
 fn drives() -> Vec<Entry> {

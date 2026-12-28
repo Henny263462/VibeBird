@@ -4,12 +4,28 @@ use crate::{HOST_USER, Result};
 use russh::keys::ssh_key::rand_core::UnwrapErr;
 use russh::keys::{Algorithm, PrivateKey, load_secret_key};
 use russh::server::{Auth, ChannelOpenHandle, Config, Handler, Msg, Session};
-use russh::{Channel, ChannelId, MethodKind, MethodSet, Pty, SshId};
+use russh::{Channel, ChannelId, ChannelStream, MethodKind, MethodSet, Pty, SshId};
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
+
+pub struct Meeting {
+    pub stream: ChannelStream<Msg>,
+    pub own: IpAddr,
+    pub peer: IpAddr,
+}
+
+#[derive(Clone, Default)]
+pub struct Extra(Option<Arc<dyn Fn(Meeting) + Send + Sync>>);
+
+impl Extra {
+    pub fn new(show: impl Fn(Meeting) + Send + Sync + 'static) -> Self {
+        Self(Some(Arc::new(show)))
+    }
+}
 
 #[derive(Clone)]
 pub struct HostKey(Arc<Config>);
@@ -46,11 +62,11 @@ fn create(path: &Path) -> Result<PrivateKey> {
     Ok(key)
 }
 
-pub async fn serve<S>(stream: S, key: &HostKey) -> Result<()>
+pub async fn serve<S>(stream: S, key: &HostKey, ends: Option<(IpAddr, IpAddr)>, extra: Extra) -> Result<()>
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let running = russh::server::run_stream(key.0.clone(), stream, Guest::default()).await?;
+    let running = russh::server::run_stream(key.0.clone(), stream, Guest { ends, extra, ..Default::default() }).await?;
     running.await?;
     Ok(())
 }
@@ -60,6 +76,8 @@ struct Guest {
     channels: HashMap<ChannelId, Channel<Msg>>,
     sizes: HashMap<ChannelId, (u16, u16)>,
     terminals: HashMap<ChannelId, Terminal>,
+    ends: Option<(IpAddr, IpAddr)>,
+    extra: Extra,
 }
 
 impl Handler for Guest {
@@ -69,7 +87,12 @@ impl Handler for Guest {
         Ok(if user == HOST_USER { Auth::Accept } else { Auth::reject() })
     }
 
-    async fn channel_open_session(&mut self, channel: Channel<Msg>, reply: ChannelOpenHandle, _: &mut Session) -> std::result::Result<(), Self::Error> {
+    async fn channel_open_session(
+        &mut self,
+        channel: Channel<Msg>,
+        reply: ChannelOpenHandle,
+        _: &mut Session,
+    ) -> std::result::Result<(), Self::Error> {
         self.channels.insert(channel.id(), channel);
         reply.accept().await;
         Ok(())
@@ -103,6 +126,14 @@ impl Handler for Guest {
 
     async fn subsystem_request(&mut self, channel: ChannelId, name: &str, session: &mut Session) -> std::result::Result<(), Self::Error> {
         match self.channels.remove(&channel) {
+            Some(open) if name == "screen" => match (&self.extra.0, self.ends) {
+                (Some(show), Some((own, peer))) => {
+                    session.channel_success(channel)?;
+                    show(Meeting { stream: open.into_stream(), own, peer });
+                    Ok(())
+                }
+                _ => session.channel_failure(channel),
+            },
             Some(open) if name == "sftp" => {
                 session.channel_success(channel)?;
                 tokio::spawn(russh_sftp::server::run(open.into_stream(), Shelf::default()));

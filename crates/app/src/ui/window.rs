@@ -52,6 +52,11 @@ impl Main {
     }
 
     pub fn show(&mut self, index: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        if self.active != index
+            && let Some(old) = self.active.and_then(|index| self.tabs.get(index))
+        {
+            old.leave(cx);
+        }
         self.active = index;
         if let Some(tab) = index.and_then(|index| self.tabs.get(index)) {
             tab.focus(window, cx);
@@ -95,6 +100,7 @@ impl Main {
 impl Render for Main {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = colors(cx);
+        let full = window.is_fullscreen() && self.active.and_then(|index| self.tabs.get(index)).is_some_and(|tab| tab.fills(cx));
         let content = match self.active.and_then(|index| self.tabs.get(index)) {
             _ if !self.signed_in => self.login.clone().into_any_element(),
             Some(tab) => tab.view(),
@@ -110,7 +116,7 @@ impl Render for Main {
             .text_size(px(14.))
             .line_height(px(20.))
             .on_key_down(cx.listener(Self::key))
-            .child(self.header(window, cx))
+            .when(!full, |page| page.child(self.header(window, cx)))
             .child(div().flex_1().min_h_0().child(content))
     }
 }

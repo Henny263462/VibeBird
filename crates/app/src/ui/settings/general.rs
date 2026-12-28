@@ -1,11 +1,11 @@
 use super::Settings;
-use super::parts::{choice, choices, line, title};
+use super::parts::{line, title};
 use crate::hub::Phase;
 use crate::reach::Reach;
 use crate::saved::Look;
 use crate::system;
 use crate::theme::{self, Colors, colors};
-use crate::ui::widgets::{quiet_button, switch};
+use crate::ui::widgets::{choice, choices, quiet_button, switch};
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
 use vibebird_link::Change;
 

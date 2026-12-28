@@ -60,11 +60,7 @@ async fn plan(from: &Place, source: &str, to: &Place, target: &str, progress: &P
                 if !entry.folder {
                     progress.total.fetch_add(entry.size, Relaxed);
                 }
-                jobs.push(Job {
-                    from: from.join(&from_folder, &entry.name),
-                    to: to.join(&to_folder, &entry.name),
-                    folder: entry.folder,
-                });
+                jobs.push(Job { from: from.join(&from_folder, &entry.name), to: to.join(&to_folder, &entry.name), folder: entry.folder });
             }
         }
         if progress.cancelled.load(Relaxed) {
@@ -75,11 +71,7 @@ async fn plan(from: &Place, source: &str, to: &Place, target: &str, progress: &P
     Ok(jobs)
 }
 
-async fn transfer(
-    reader: &mut (dyn AsyncRead + Send + Unpin),
-    writer: &mut (dyn AsyncWrite + Send + Unpin),
-    progress: &Progress,
-) -> Result<()> {
+async fn transfer(reader: &mut (dyn AsyncRead + Send + Unpin), writer: &mut (dyn AsyncWrite + Send + Unpin), progress: &Progress) -> Result<()> {
     let mut data = vec![0u8; CHUNK];
     loop {
         if progress.cancelled.load(Relaxed) {

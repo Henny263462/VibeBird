@@ -10,6 +10,7 @@ mod notice;
 mod reach;
 mod saved;
 mod scout;
+mod screen;
 mod secrets;
 mod system;
 mod terminal;

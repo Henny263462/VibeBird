@@ -1,31 +1,9 @@
 use super::Settings;
 use crate::theme::Colors;
 use crate::ui::widgets::{quiet_button, switch};
-use gpui::{AnyElement, Context, Div, Entity, FontWeight, SharedString, Stateful, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, Entity, FontWeight, SharedString, div, prelude::*, px};
 use gpui_component::input::{Input, InputState};
 use vibebird_link::Change;
-
-pub fn choices(c: &Colors) -> Div {
-    div().flex().flex_none().p(px(3.)).rounded(px(10.)).bg(c.hover)
-}
-
-pub fn choice(label: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
-    let label = label.into();
-    div()
-        .id(label.clone())
-        .h(px(30.))
-        .px(px(13.))
-        .flex()
-        .flex_none()
-        .items_center()
-        .rounded(px(7.))
-        .text_size(px(13.))
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(if on { c.text } else { c.mid })
-        .when(on, |button| button.bg(c.panel).shadow_sm())
-        .cursor_pointer()
-        .child(label)
-}
 
 pub fn line(title: impl Into<SharedString>, about: impl Into<SharedString>, control: impl IntoElement, c: &Colors) -> Div {
     let about = about.into();
@@ -77,12 +55,9 @@ impl Settings {
                 None => settings.complain("Dieser Wert passt hier nicht.", cx),
             }
         });
-        let control = div()
-            .flex()
-            .flex_none()
-            .gap(px(8.))
-            .child(boxed(state, 190., c))
-            .child(quiet_button(SharedString::from(format!("save-{label}")), "Speichern", c).h(px(36.)).px(px(13.)).text_size(px(13.)).on_click(save));
+        let control = div().flex().flex_none().gap(px(8.)).child(boxed(state, 190., c)).child(
+            quiet_button(SharedString::from(format!("save-{label}")), "Speichern", c).h(px(36.)).px(px(13.)).text_size(px(13.)).on_click(save),
+        );
         line(label, about, control, c)
     }
 }

@@ -1,5 +1,5 @@
 use crate::theme::{Colors, colors};
-use gpui::{App, Div, ElementId, Entity, Hsla, SharedString, Stateful, Svg, div, prelude::*, px, svg};
+use gpui::{App, Div, ElementId, Entity, FontWeight, Hsla, SharedString, Stateful, Svg, div, prelude::*, px, svg};
 use gpui_component::input::{Input, InputState};
 
 pub fn icon(name: &str, size: f32, color: impl Into<Hsla>) -> Svg {
@@ -34,7 +34,7 @@ fn plate(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<D
         .justify_center()
         .rounded(px(10.))
         .text_size(px(14.))
-        .font_weight(gpui::FontWeight::SEMIBOLD)
+        .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
         .child(label.into())
 }
@@ -96,25 +96,42 @@ pub fn check(id: impl Into<ElementId>, on: bool, label: impl Into<SharedString>,
 }
 
 pub fn field(label: impl Into<SharedString>, state: &Entity<InputState>, c: &Colors) -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(7.))
-        .child(div().text_size(px(13.)).font_weight(gpui::FontWeight::MEDIUM).text_color(c.text).child(label.into()))
-        .child(
-            div()
-                .h(px(44.))
-                .px(px(6.))
-                .flex()
-                .items_center()
-                .rounded(px(10.))
-                .border_1()
-                .border_color(c.track)
-                .bg(c.panel)
-                .child(Input::new(state).appearance(false).bordered(false).focus_bordered(false)),
-        )
+    div().flex().flex_col().gap(px(7.)).child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).text_color(c.text).child(label.into())).child(
+        div()
+            .h(px(44.))
+            .px(px(6.))
+            .flex()
+            .items_center()
+            .rounded(px(10.))
+            .border_1()
+            .border_color(c.track)
+            .bg(c.panel)
+            .child(Input::new(state).appearance(false).bordered(false).focus_bordered(false)),
+    )
 }
 
 pub fn problem(text: impl Into<SharedString>, c: &Colors) -> Div {
     div().text_size(px(13.)).text_color(c.danger).child(text.into())
+}
+
+pub fn choices(c: &Colors) -> Div {
+    div().flex().flex_none().p(px(3.)).rounded(px(10.)).bg(c.hover)
+}
+
+pub fn choice(label: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
+    let label = label.into();
+    div()
+        .id(label.clone())
+        .h(px(30.))
+        .px(px(13.))
+        .flex()
+        .flex_none()
+        .items_center()
+        .rounded(px(7.))
+        .text_size(px(13.))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(if on { c.text } else { c.mid })
+        .when(on, |button| button.bg(c.panel).shadow_sm())
+        .cursor_pointer()
+        .child(label)
 }

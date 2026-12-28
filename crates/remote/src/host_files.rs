@@ -1,4 +1,6 @@
-use russh_sftp::protocol::{Attrs, Data, File as Listed, FileAttributes, Handle, Name, OpenFlags, SftpHandle, SftpString, Status, StatusCode, Version};
+use russh_sftp::protocol::{
+    Attrs, Data, File as Listed, FileAttributes, Handle, Name, OpenFlags, SftpHandle, SftpString, Status, StatusCode, Version,
+};
 use russh_sftp::server::Handler;
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
@@ -157,11 +159,7 @@ impl Handler for Shelf {
 
     async fn realpath(&mut self, id: u32, path: SftpString) -> Answer<Name> {
         let text = path.to_string_lossy();
-        let full = if text == "." || text.is_empty() {
-            shown(&dirs::home_dir().ok_or(StatusCode::NoSuchFile)?)
-        } else {
-            text.into_owned()
-        };
+        let full = if text == "." || text.is_empty() { shown(&dirs::home_dir().ok_or(StatusCode::NoSuchFile)?) } else { text.into_owned() };
         Ok(Name { id, files: vec![Listed::dummy(full)] })
     }
 }

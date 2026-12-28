@@ -18,11 +18,7 @@ impl Login {
         let saved = hub.read(cx).server.trim_start_matches("https://").to_string();
         let server = cx.new(|cx| InputState::new(window, cx).placeholder("netbird.example.com").default_value(saved));
         let key = cx.new(|cx| InputState::new(window, cx).placeholder("XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"));
-        let watch = vec![
-            cx.observe_in(&hub, window, Self::follow),
-            cx.subscribe(&server, Self::typed),
-            cx.subscribe(&key, Self::typed),
-        ];
+        let watch = vec![cx.observe_in(&hub, window, Self::follow), cx.subscribe(&server, Self::typed), cx.subscribe(&key, Self::typed)];
         Self { hub, server, key, with_key: false, _watch: watch }
     }
 
@@ -65,11 +61,12 @@ impl Login {
                     .on_click(cx.listener(|login, _, _, cx| login.go(cx))),
             )
             .child(div().flex().justify_center().pt(px(4.)).child(
-                link("other", if with_key { "Lieber im Browser anmelden" } else { "Stattdessen einen Setup-Schlüssel eingeben" }, &c)
-                    .on_click(cx.listener(|login, _, _, cx| {
+                link("other", if with_key { "Lieber im Browser anmelden" } else { "Stattdessen einen Setup-Schlüssel eingeben" }, &c).on_click(
+                    cx.listener(|login, _, _, cx| {
                         login.with_key = !login.with_key;
                         cx.notify();
-                    })),
+                    }),
+                ),
             ))
             .into_any_element()
     }
@@ -97,16 +94,9 @@ impl Login {
                     .font_family(crate::theme::MONO)
                     .child(code),
             )
-            .child(
-                div()
-                    .flex()
-                    .gap(px(8.))
-                    .child(quiet_button("again", "Browser öffnen", &c).on_click(move |_, _, cx| cx.open_url(&address)))
-                    .child(
-                        quiet_button("copy", "Link kopieren", &c)
-                            .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()))),
-                    ),
-            )
+            .child(div().flex().gap(px(8.)).child(quiet_button("again", "Browser öffnen", &c).on_click(move |_, _, cx| cx.open_url(&address))).child(
+                quiet_button("copy", "Link kopieren", &c).on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()))),
+            ))
             .child(self.cancel(cx))
             .into_any_element()
     }
@@ -172,9 +162,13 @@ impl Render for Login {
             .pb(px(40.))
             .child(logo(58., cx))
             .child(div().mt(px(22.)).text_size(px(25.)).font_weight(FontWeight::SEMIBOLD).child("Willkommen bei VibeBird"))
-            .child(div().mt(px(6.)).mb(px(26.)).text_color(c.mid).when(first, |line| {
-                line.child("Melde dich mit deinem NetBird an, dann siehst du alle deine Geräte.")
-            }))
+            .child(
+                div()
+                    .mt(px(6.))
+                    .mb(px(26.))
+                    .text_color(c.mid)
+                    .when(first, |line| line.child("Melde dich mit deinem NetBird an, dann siehst du alle deine Geräte.")),
+            )
             .child(content)
     }
 }

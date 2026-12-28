@@ -199,7 +199,13 @@ impl Hub {
         cx.notify();
     }
 
-    pub fn connect(&mut self, target: Target, given: Option<Given>, trusted: Option<String>, cx: &mut Context<Self>) -> Task<Result<Session, Trouble>> {
+    pub fn connect(
+        &mut self,
+        target: Target,
+        given: Option<Given>,
+        trusted: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<Session, Trouble>> {
         let address = target.address.clone();
         if let Some(session) = self.sessions.get(&address).filter(|session| !session.is_closed()) {
             return Task::ready(Ok(session.clone()));

@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, RwLock};
 use tokio::task::AbortHandle;
-use vibebird_remote::{HOST_PORT, HostKey, answer};
+use vibebird_remote::{Extra, HOST_PORT, HostKey, Meeting, answer};
 
 #[derive(Default)]
 pub struct Reach {
@@ -44,7 +44,8 @@ impl Reach {
         match HostKey::load(&saved::folder().join("host.key")) {
             Ok(key) => {
                 let welcome = hub.reach.welcome.clone();
-                let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from));
+                let extra = Extra::new(|Meeting { stream, own, peer }| drop(tokio::spawn(vibebird_screen::host::serve(stream, own, peer))));
+                let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from), extra);
                 hub.reach.open = Some((hub.own_address.clone(), hub.runtime.spawn(answering).abort_handle()));
             }
             Err(error) => hub.reach.problem = Some(error.to_string()),

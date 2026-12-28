@@ -2,7 +2,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
-use vibebird_remote::{HOST_PORT, HostKey, answer};
+use vibebird_remote::{Extra, HOST_PORT, HostKey, answer};
 
 pub fn guests(from: &str) -> Result<Vec<IpAddr>, String> {
     let read = |word: &str| word.trim().parse::<IpAddr>().ok().filter(inside).ok_or(format!("{word} ist keine NetBird-Adresse."));
@@ -16,7 +16,8 @@ fn inside(address: &IpAddr) -> bool {
 fn own_address() -> Option<IpAddr> {
     let output = Command::new("ip").args(["-4", "-o", "addr", "show"]).output().ok()?;
     let text = String::from_utf8_lossy(&output.stdout).into_owned();
-    let addresses = text.lines().filter(|line| line.contains(" wt")).filter_map(|line| line.split_whitespace().nth(3)?.split('/').next()?.parse().ok());
+    let addresses =
+        text.lines().filter(|line| line.contains(" wt")).filter_map(|line| line.split_whitespace().nth(3)?.split('/').next()?.parse().ok());
     addresses.into_iter().find(inside)
 }
 
@@ -34,7 +35,7 @@ pub fn run(from: &str) -> Result<(), String> {
             println!("Erreichbar unter {own}:{HOST_PORT}");
             let allowed = guests.clone();
             tokio::select! {
-                () = answer(SocketAddr::new(own, HOST_PORT), key.clone(), move |from| allowed.contains(&from)) => {}
+                () = answer(SocketAddr::new(own, HOST_PORT), key.clone(), move |from| allowed.contains(&from), Extra::default()) => {}
                 () = moved(own) => {}
             }
         }

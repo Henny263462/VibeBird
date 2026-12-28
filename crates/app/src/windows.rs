@@ -1,4 +1,6 @@
+use crate::device::Target;
 use crate::hub::hub;
+use crate::screen::Screen;
 use crate::theme;
 use crate::ui::settings::Settings;
 use crate::ui::window::Main;
@@ -48,6 +50,11 @@ pub fn main(cx: &mut App) {
     if !raise(cx.default_global::<Open>().main, cx) {
         open("VibeBird", (1060., 720.), Main::new, |handle, cx| cx.global_mut::<Open>().main = Some(handle), cx);
     }
+}
+
+pub fn screen(target: Target, monitor: u32, cx: &mut App) {
+    let title = format!("VibeBird: {}", target.name);
+    open(&title, (1280., 780.), move |window, cx| Screen::new(target, monitor, true, window, cx), |_, _| {}, cx);
 }
 
 pub fn settings(cx: &mut App) {

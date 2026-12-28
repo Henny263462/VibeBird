@@ -7,6 +7,7 @@ use gpui_component::input::{Input, InputEvent, InputState};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Kind {
+    Screen,
     Terminal,
     Files,
 }
@@ -119,6 +120,7 @@ impl Devices {
                         .flex()
                         .gap(px(4.))
                         .when(!chosen, |tools| tools.invisible().group_hover("device", |style| style.visible()))
+                        .when(target.desktop, |tools| tools.child(self.tool(index, "mon", &target, Kind::Screen, &c, cx)))
                         .child(self.tool(index, "term", &target, Kind::Terminal, &c, cx))
                         .child(self.tool(index, "folder", &target, Kind::Files, &c, cx)),
                 )
@@ -127,7 +129,7 @@ impl Devices {
             .on_click(cx.listener(move |devices, event: &ClickEvent, _, cx| {
                 devices.chosen = Some(address.clone());
                 if event.click_count() == 2 && usable {
-                    cx.emit(Open(target.clone(), Kind::Terminal));
+                    cx.emit(Open(target.clone(), if target.desktop { Kind::Screen } else { Kind::Terminal }));
                 }
                 cx.notify();
             }))

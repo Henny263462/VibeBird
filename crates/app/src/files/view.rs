@@ -55,7 +55,9 @@ impl Half {
                     .into_any_element(),
             })
             .when(!self.chosen.is_empty(), |head| {
-                head.child(small_icon("send", if self.symbol == "home" { "send" } else { "back" }, c).on_click(cx.listener(|half, _, _, cx| half.send(cx))))
+                head.child(
+                    small_icon("send", if self.symbol == "home" { "send" } else { "back" }, c).on_click(cx.listener(|half, _, _, cx| half.send(cx))),
+                )
             })
             .children(single.map(|name| {
                 small_icon("rename", "pen", c).on_click(cx.listener(move |half, _, window, cx| half.start_edit(Some(name.clone()), window, cx)))
@@ -153,18 +155,12 @@ impl Render for Half {
             .on_drop(cx.listener(|half, paths: &ExternalPaths, _, cx| half.drop_outside(paths, None, cx)))
             .child(self.head(&c, cx))
             .children(self.problem.clone().map(|problem| {
-                div()
-                    .id("problem")
-                    .px(px(20.))
-                    .py(px(10.))
-                    .text_size(px(13.))
-                    .text_color(c.danger)
-                    .cursor_pointer()
-                    .child(problem)
-                    .on_click(cx.listener(|half, _, _, cx| {
+                div().id("problem").px(px(20.)).py(px(10.)).text_size(px(13.)).text_color(c.danger).cursor_pointer().child(problem).on_click(
+                    cx.listener(|half, _, _, cx| {
                         half.problem = None;
                         cx.notify();
-                    }))
+                    }),
+                )
             }))
             .children(creating.map(|input| {
                 div()

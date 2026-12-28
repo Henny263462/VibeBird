@@ -10,7 +10,7 @@ mod shell;
 pub use copy::{Progress, copy};
 pub use door::{Kind, answer, knock};
 pub use files::{Entry, Place};
-pub use host::{HostKey, serve};
+pub use host::{Extra, HostKey, Meeting, serve};
 pub use session::{Access, Session};
 pub use shell::Shell;
 
@@ -31,6 +31,8 @@ pub enum Error {
     Changed { found: String },
     #[error("Das Gerät antwortet nicht.")]
     Silent,
+    #[error("Auf dem anderen Gerät läuft eine ältere Version von VibeBird. Installiere dort die neue.")]
+    Old,
     #[error("Abgebrochen.")]
     Cancelled,
 }

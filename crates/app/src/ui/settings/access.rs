@@ -12,12 +12,30 @@ impl Settings {
         div()
             .child(div().mt(px(8.)).text_size(px(13.)).line_height(px(19.)).text_color(c.mid).child(ABOUT))
             .child(title("SSH", c))
-            .child(self.toggle(("SSH-Server", "Der SSH-Server von NetBird auf diesem PC."), config.ssh, move |on| Change { ssh: Some(on), ..new() }, c, cx))
+            .child(self.toggle(
+                ("SSH-Server", "Der SSH-Server von NetBird auf diesem PC."),
+                config.ssh,
+                move |on| Change { ssh: Some(on), ..new() },
+                c,
+                cx,
+            ))
             .when(config.ssh, |page| {
                 page.child(self.toggle(("Anmeldung als Administrator", ""), config.ssh_root, move |on| Change { ssh_root: Some(on), ..new() }, c, cx))
                     .child(self.toggle(("Dateien über SFTP", ""), config.ssh_files, move |on| Change { ssh_files: Some(on), ..new() }, c, cx))
-                    .child(self.toggle(("Ports zu diesem PC weiterleiten", ""), config.ssh_local, move |on| Change { ssh_local: Some(on), ..new() }, c, cx))
-                    .child(self.toggle(("Ports von diesem PC weiterleiten", ""), config.ssh_remote, move |on| Change { ssh_remote: Some(on), ..new() }, c, cx))
+                    .child(self.toggle(
+                        ("Ports zu diesem PC weiterleiten", ""),
+                        config.ssh_local,
+                        move |on| Change { ssh_local: Some(on), ..new() },
+                        c,
+                        cx,
+                    ))
+                    .child(self.toggle(
+                        ("Ports von diesem PC weiterleiten", ""),
+                        config.ssh_remote,
+                        move |on| Change { ssh_remote: Some(on), ..new() },
+                        c,
+                        cx,
+                    ))
                     .child(self.toggle(
                         ("Anmeldung im Browser verlangen", "Aus: Jedes erlaubte Gerät kommt ohne Anmeldung hinein."),
                         !config.ssh_open,
@@ -34,7 +52,13 @@ impl Settings {
                     ))
             })
             .child(title("VNC", c))
-            .child(self.toggle(("VNC-Server", "Der Bildschirmzugriff von NetBird im Browser."), config.vnc, move |on| Change { vnc: Some(on), ..new() }, c, cx))
+            .child(self.toggle(
+                ("VNC-Server", "Der Bildschirmzugriff von NetBird im Browser."),
+                config.vnc,
+                move |on| Change { vnc: Some(on), ..new() },
+                c,
+                cx,
+            ))
             .when(config.vnc, |page| {
                 page.child(self.toggle(
                     ("Vor dem Zugriff fragen", "Jemand am PC muss zustimmen."),

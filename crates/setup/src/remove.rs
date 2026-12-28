@@ -7,7 +7,10 @@ use windows::Win32::UI::WindowsAndMessaging::{IDCANCEL, IDYES, MB_ICONQUESTION, 
 pub fn run(quiet: bool) {
     let mut forget = false;
     if !quiet {
-        let answer = ask("VibeBird wird entfernt, zusammen mit der NetBird-Verbindung dieses PCs.\n\nSollen auch deine Einstellungen gelöscht werden?", MB_ICONQUESTION | MB_YESNOCANCEL);
+        let answer = ask(
+            "VibeBird wird entfernt, zusammen mit der NetBird-Verbindung dieses PCs.\n\nSollen auch deine Einstellungen gelöscht werden?",
+            MB_ICONQUESTION | MB_YESNOCANCEL,
+        );
         if answer == IDCANCEL {
             return;
         }

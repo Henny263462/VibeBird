@@ -10,7 +10,8 @@ use windows::core::{HSTRING, PCWSTR};
 
 pub fn check(file: &Path, signer: &str) -> Done {
     let name = HSTRING::from(file);
-    let mut about = WINTRUST_FILE_INFO { cbStruct: size_of::<WINTRUST_FILE_INFO>() as u32, pcwszFilePath: PCWSTR(name.as_ptr()), ..Default::default() };
+    let mut about =
+        WINTRUST_FILE_INFO { cbStruct: size_of::<WINTRUST_FILE_INFO>() as u32, pcwszFilePath: PCWSTR(name.as_ptr()), ..Default::default() };
     let mut question = WINTRUST_DATA {
         cbStruct: size_of::<WINTRUST_DATA>() as u32,
         dwUIChoice: WTD_UI_NONE,

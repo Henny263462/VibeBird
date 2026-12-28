@@ -13,8 +13,9 @@ const LIST: windows::core::PCWSTR = w!(r"SOFTWARE\Microsoft\Windows\CurrentVersi
 
 fn text(list: HKEY, entry: &str, value: &str) -> String {
     let (mut data, mut size) = ([0u16; 1024], 2048u32);
-    let found =
-        unsafe { RegGetValueW(list, &HSTRING::from(entry), &HSTRING::from(value), RRF_RT_REG_SZ, None, Some(data.as_mut_ptr().cast()), Some(&mut size)) };
+    let found = unsafe {
+        RegGetValueW(list, &HSTRING::from(entry), &HSTRING::from(value), RRF_RT_REG_SZ, None, Some(data.as_mut_ptr().cast()), Some(&mut size))
+    };
     if found == ERROR_SUCCESS { String::from_utf16_lossy(&data[..(size as usize / 2).saturating_sub(1)]) } else { String::new() }
 }
 

@@ -3,13 +3,17 @@ use super::widgets::{icon, logo, small_icon};
 use super::window::Main;
 use crate::device::Target;
 use crate::files::Files;
+use crate::screen::{ANY, Screen};
 use crate::terminal::Console;
 use crate::theme::{Colors, colors};
-use gpui::{AnyElement, Context, Div, Entity, FontWeight, MouseButton, SharedString, Stateful, Subscription, Window, WindowControlArea, div, prelude::*, px};
+use gpui::{
+    AnyElement, Context, Div, Entity, FontWeight, MouseButton, SharedString, Stateful, Subscription, Window, WindowControlArea, div, prelude::*, px,
+};
 
 pub enum Tab {
     Console(Entity<Console>, #[allow(dead_code)] Subscription),
     Files(Entity<Files>),
+    Screen(Entity<Screen>),
 }
 
 impl Tab {
@@ -22,6 +26,7 @@ impl Tab {
                 });
                 Self::Console(console, opened)
             }
+            Kind::Screen => Self::Screen(cx.new(|cx| Screen::new(target, ANY, false, window, cx))),
             Kind::Files => Self::Files(cx.new(|cx| Files::new(target, window, cx))),
         }
     }
@@ -30,6 +35,7 @@ impl Tab {
         match self {
             Self::Console(console, _) => (console.read(cx).target.name.clone().into(), "term"),
             Self::Files(files) => (files.read(cx).target.name.clone().into(), "folder"),
+            Self::Screen(screen) => (screen.read(cx).target.name.clone().into(), "mon"),
         }
     }
 
@@ -37,6 +43,7 @@ impl Tab {
         match self {
             Self::Console(..) => false,
             Self::Files(files) => kind == Kind::Files && files.read(cx).target.address == target.address,
+            Self::Screen(screen) => kind == Kind::Screen && screen.read(cx).target.address == target.address,
         }
     }
 
@@ -44,14 +51,29 @@ impl Tab {
         match self {
             Self::Console(console, _) => console.clone().into_any_element(),
             Self::Files(files) => files.clone().into_any_element(),
+            Self::Screen(screen) => screen.clone().into_any_element(),
         }
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Main>) {
-        if let Self::Console(console, _) = self {
-            let focus = console.read(cx).focus.clone();
-            window.focus(&focus, cx);
+        match self {
+            Self::Console(console, _) => {
+                let focus = console.read(cx).focus.clone();
+                window.focus(&focus, cx);
+            }
+            Self::Screen(screen) => screen.read(cx).show(),
+            Self::Files(_) => {}
         }
+    }
+
+    pub fn leave(&self, cx: &Context<Main>) {
+        if let Self::Screen(screen) = self {
+            screen.read(cx).hide();
+        }
+    }
+
+    pub fn fills(&self, cx: &Context<Main>) -> bool {
+        matches!(self, Self::Screen(screen) if screen.read(cx).is_live())
     }
 }
 
@@ -65,12 +87,12 @@ impl Main {
             .items_center()
             .child(div().pl(px(16.)).pr(px(10.)).h_full().flex().items_center().window_control_area(WindowControlArea::Drag).child(logo(18., cx)))
             .when(self.signed_in, |header| {
-                header.child(self.tab(None, "Geräte".into(), "grid", &c, cx)).child(
-                    div().flex().min_w_0().overflow_hidden().children(self.tabs.iter().enumerate().map(|(index, tab)| {
+                header.child(self.tab(None, "Geräte".into(), "grid", &c, cx)).child(div().flex().min_w_0().overflow_hidden().children(
+                    self.tabs.iter().enumerate().map(|(index, tab)| {
                         let (label, symbol) = tab.label(cx);
                         self.tab(Some(index), label, symbol, &c, cx)
-                    })),
-                )
+                    }),
+                ))
             })
             .child(div().flex_1().h_full().min_w(px(40.)).window_control_area(WindowControlArea::Drag))
             .child(div().px(px(6.)).child(small_icon("settings", "gear", &c).on_click(|_, _, cx| crate::windows::settings(cx))))

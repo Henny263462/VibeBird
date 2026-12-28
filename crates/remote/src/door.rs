@@ -1,5 +1,5 @@
-use crate::host::{HostKey, serve};
 use crate::HOST_PORT;
+use crate::host::{Extra, HostKey, serve};
 use std::net::{IpAddr, Shutdown, SocketAddr};
 use std::time::Duration;
 use tokio::io::AsyncReadExt;
@@ -31,7 +31,7 @@ impl Drop for Cut {
     }
 }
 
-pub async fn answer(address: SocketAddr, key: HostKey, welcome: impl Fn(IpAddr) -> bool) {
+pub async fn answer(address: SocketAddr, key: HostKey, welcome: impl Fn(IpAddr) -> bool, extra: Extra) {
     let mut guests = JoinSet::new();
     loop {
         let Ok(listener) = TcpListener::bind(address).await else {
@@ -43,7 +43,7 @@ pub async fn answer(address: SocketAddr, key: HostKey, welcome: impl Fn(IpAddr) 
                 Some(_) = guests.join_next() => {}
                 came = listener.accept() => match came {
                     Ok((stream, from)) if guests.len() < GUESTS && welcome(from.ip()) => {
-                        guests.spawn(entertain(stream, key.clone()));
+                        guests.spawn(entertain(stream, key.clone(), extra.clone()));
                     }
                     Ok(_) => {}
                     Err(_) => break,
@@ -54,11 +54,12 @@ pub async fn answer(address: SocketAddr, key: HostKey, welcome: impl Fn(IpAddr) 
     }
 }
 
-async fn entertain(stream: TcpStream, key: HostKey) -> std::io::Result<()> {
+async fn entertain(stream: TcpStream, key: HostKey, extra: Extra) -> std::io::Result<()> {
     stream.set_nodelay(true)?;
+    let ends = (stream.local_addr()?.ip(), stream.peer_addr()?.ip());
     let stream = stream.into_std()?;
     let _cut = Cut(stream.try_clone()?);
-    let _ = serve(TcpStream::from_std(stream)?, &key).await;
+    let _ = serve(TcpStream::from_std(stream)?, &key, Some(ends), extra).await;
     Ok(())
 }
 

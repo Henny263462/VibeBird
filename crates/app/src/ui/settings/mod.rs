@@ -152,7 +152,9 @@ impl Settings {
             .py(px(12.))
             .border_t_1()
             .border_color(c.line)
-            .child(div().flex_1().text_size(px(13.)).text_color(c.mid).child("Gilt, sobald NetBird sich neu verbindet. Das dauert ein paar Sekunden."))
+            .child(
+                div().flex_1().text_size(px(13.)).text_color(c.mid).child("Gilt, sobald NetBird sich neu verbindet. Das dauert ein paar Sekunden."),
+            )
             .child(
                 main_button("again", if self.busy { "Verbinde …" } else { "Jetzt neu verbinden" }, c)
                     .h(px(36.))

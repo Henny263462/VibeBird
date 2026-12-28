@@ -1,12 +1,12 @@
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 use tokio::time::timeout;
-use vibebird_remote::{Access, Error, HOST_USER, HostKey, Place, Progress, Session, Shell, copy, serve};
+use vibebird_remote::{Access, Error, Extra, HOST_USER, HostKey, Place, Progress, Session, Shell, copy, serve};
 
 async fn join(folder: &std::path::Path, access: Access) -> Result<Session, Error> {
     let key = HostKey::load(&folder.join("host.key")).unwrap();
     let (near, far) = tokio::io::duplex(256 * 1024);
-    tokio::spawn(async move { serve(far, &key).await });
+    tokio::spawn(async move { serve(far, &key, None, Extra::default()).await });
     Session::open(near, &access).await
 }
 

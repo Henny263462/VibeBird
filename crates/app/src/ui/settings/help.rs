@@ -1,8 +1,8 @@
 use super::Settings;
-use super::parts::{choice, choices, line, title};
+use super::parts::{line, title};
 use crate::account::readable;
 use crate::theme::Colors;
-use crate::ui::widgets::quiet_button;
+use crate::ui::widgets::{choice, choices, quiet_button};
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
 use std::path::PathBuf;
 use vibebird_link::Report;

@@ -10,7 +10,7 @@ macro_rules! icons {
 }
 
 icons!(
-    "back" "bolt" "check" "clock" "doc" "folder" "full" "gear" "globe" "grid" "help" "home" "key" "logo" "max" "min" "mon" "mute" "newfolder"
+    "back" "bolt" "check" "clock" "doc" "folder" "full" "gear" "globe" "grid" "help" "home" "key" "logo" "max" "min" "mon" "mute" "newfolder" "newwindow"
     "pen" "phone" "restore" "search" "send" "server" "shield" "sound" "term" "trash" "up" "user" "wire" "x"
 );
 

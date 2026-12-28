@@ -28,6 +28,7 @@ impl Devices {
     fn about(&self, item: Item, cx: &mut Context<Self>) -> Div {
         let c = colors(cx);
         let usable = item.online && !item.target.is_phone();
+        let desktop = item.target.desktop;
         div()
             .flex()
             .flex_col()
@@ -63,9 +64,9 @@ impl Devices {
                     div()
                         .flex()
                         .gap(px(8.))
-                        .child(self.action(&item, Kind::Terminal, "term", "Konsole", true, usable, cx))
-                        .child(self.action(&item, Kind::Files, "folder", "Dateien", false, usable, cx))
-                        .child(soon(&c)),
+                        .when(desktop, |row| row.child(self.action(&item, Kind::Screen, "mon", "Bildschirm", true, usable, cx)))
+                        .child(self.action(&item, Kind::Terminal, "term", "Konsole", !desktop, usable, cx))
+                        .child(self.action(&item, Kind::Files, "folder", "Dateien", false, usable, cx)),
                 )
             })
     }
@@ -129,7 +130,14 @@ impl Devices {
                 .bg(c.panel)
                 .border_1()
                 .border_color(c.line)
-                .child(div().flex().items_center().gap(px(13.)).child(icon("globe", 20., c.mid)).child(div().font_weight(FontWeight::MEDIUM).child("Internet über")))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(13.))
+                        .child(icon("globe", 20., c.mid))
+                        .child(div().font_weight(FontWeight::MEDIUM).child("Internet über")),
+                )
                 .child(div().mt(px(10.)).flex().flex_wrap().gap(px(6.)).children(chips)),
         )
     }
@@ -161,8 +169,7 @@ impl Devices {
                     .child(div().text_size(px(12.5)).text_color(c.mid).child(text)),
             )
             .child(
-                switch("reach", on, c)
-                    .on_click(cx.listener(move |devices, _, _, cx| devices.hub.update(cx, |hub, cx| Reach::switch(hub, !on, cx)))),
+                switch("reach", on, c).on_click(cx.listener(move |devices, _, _, cx| devices.hub.update(cx, |hub, cx| Reach::switch(hub, !on, cx)))),
             )
     }
 }
@@ -182,25 +189,6 @@ fn tile(name: &str, label: &'static str, color: gpui::Rgba) -> Div {
         .font_weight(FontWeight::MEDIUM)
         .child(icon(name, 20., color))
         .child(label)
-}
-
-fn soon(c: &Colors) -> Div {
-    div()
-        .flex_1()
-        .h(px(74.))
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .gap(px(4.))
-        .rounded(px(11.))
-        .border_1()
-        .border_dashed()
-        .border_color(c.line)
-        .text_size(px(13.))
-        .text_color(c.low)
-        .child(icon("mon", 20., c.low))
-        .child(div().text_center().line_height(px(15.)).child("Bildschirm").child(div().text_size(px(11.)).child("kommt noch")))
 }
 
 fn picture(item: &Item, c: &Colors) -> Div {

@@ -104,11 +104,7 @@ impl Screen {
 
     pub fn paste(&self, text: &str) -> Vec<u8> {
         let plain = text.replace("\r\n", "\r").replace('\n', "\r").replace('\x1b', "");
-        if self.mode().contains(TermMode::BRACKETED_PASTE) {
-            format!("\x1b[200~{plain}\x1b[201~").into_bytes()
-        } else {
-            plain.into_bytes()
-        }
+        if self.mode().contains(TermMode::BRACKETED_PASTE) { format!("\x1b[200~{plain}\x1b[201~").into_bytes() } else { plain.into_bytes() }
     }
 }
 

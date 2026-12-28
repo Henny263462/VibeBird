@@ -1,7 +1,7 @@
 use crate::{Error, Result};
 use russh::client::{self, AuthResult, Handle, KeyboardInteractiveAuthResponse};
-use russh::keys::{HashAlg, PublicKeyOrCertificate, PrivateKeyWithHashAlg, load_secret_key};
-use russh::{Channel, Disconnect};
+use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate, load_secret_key};
+use russh::{Channel, ChannelMsg, ChannelStream, Disconnect};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -80,6 +80,15 @@ impl Session {
 
     pub(crate) async fn channel(&self) -> Result<Channel<client::Msg>> {
         Ok(self.handle.channel_open_session().await?)
+    }
+
+    pub async fn screen(&self) -> Result<ChannelStream<client::Msg>> {
+        let mut channel = self.channel().await?;
+        channel.request_subsystem(true, "screen").await?;
+        match timeout(PATIENCE, channel.wait()).await {
+            Ok(Some(ChannelMsg::Success)) => Ok(channel.into_stream()),
+            _ => Err(Error::Old),
+        }
     }
 
     pub fn is_closed(&self) -> bool {
