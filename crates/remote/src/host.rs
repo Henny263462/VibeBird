@@ -63,7 +63,7 @@ impl HostKey {
             Err(_) => create(path)?,
         };
         let mut config = Config::default();
-        config.server_id = SshId::Standard(crate::door::GREETING.into());
+        config.server_id = SshId::Standard(crate::about::greeting().into());
         config.methods = MethodSet::from(&[MethodKind::None][..]);
         config.keys = vec![key];
         config.window_size = 8 * 1024 * 1024;

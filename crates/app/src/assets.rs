@@ -10,8 +10,9 @@ macro_rules! icons {
 }
 
 icons!(
-    "back" "bolt" "check" "clock" "cog" "doc" "folder" "full" "gear" "globe" "grid" "help" "home" "key" "logo" "max" "min" "mon" "mute" "newfolder" "newwindow"
-    "pen" "phone" "restore" "search" "send" "server" "shield" "sound" "term" "trash" "up" "user" "wire" "x"
+    "above" "again" "android" "app" "apple" "back" "bolt" "box" "check" "clock" "code" "cog" "copy" "debian" "disk" "doc" "down" "eye" "film" "folder" "full" "gear"
+    "globe" "grid" "help" "home" "key" "left" "linux" "logo" "max" "min" "mon" "music" "mute" "newfolder" "newwindow" "palette" "pen" "phone" "picture" "plus"
+    "restore" "right" "search" "send" "server" "shield" "sound" "term" "trash" "ubuntu" "up" "user" "win" "wire" "x"
 );
 
 impl AssetSource for Assets {

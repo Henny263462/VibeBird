@@ -61,6 +61,10 @@ pub struct Peer {
     pub relayed: bool,
     #[prost(string, tag = "9")]
     pub name: String,
+    #[prost(int64, tag = "13")]
+    pub received: i64,
+    #[prost(int64, tag = "14")]
+    pub sent: i64,
     #[prost(message, optional, tag = "17")]
     pub latency: Option<Span>,
 }

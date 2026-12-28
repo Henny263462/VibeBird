@@ -1,3 +1,4 @@
+mod about;
 mod copy;
 mod door;
 mod files;
@@ -7,6 +8,7 @@ mod host_shell;
 mod session;
 mod shell;
 
+pub use about::About;
 pub use copy::{Progress, copy};
 pub use door::{Kind, answer, knock};
 pub use files::{Entry, Place};

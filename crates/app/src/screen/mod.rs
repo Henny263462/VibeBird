@@ -74,6 +74,23 @@ impl Screen {
         screen
     }
 
+    pub fn part(&mut self, cx: &mut Context<Self>) {
+        self.frame.detach();
+        self.viewer = None;
+        self.work = None;
+        self.state = State::Lost("NetBird ist getrennt.".into());
+        cx.notify();
+    }
+
+    pub fn renew(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if hub(cx).update(cx, |hub, cx| hub.wake(cx)) {
+            return;
+        }
+        self.tries = 0;
+        self.work = None;
+        self.knock(window, cx);
+    }
+
     fn knock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let gate = cx.new(|cx| Gate::new(self.target.clone(), window, cx));
         let opened = cx.subscribe_in(&gate, window, |screen, _, Opened(session): &Opened, window, cx| screen.begin(session.clone(), window, cx));
@@ -84,6 +101,7 @@ impl Screen {
     fn begin(&mut self, session: Session, window: &mut Window, cx: &mut Context<Self>) {
         self.state = State::Opening;
         self.trouble = None;
+        self.about.clear();
         cx.notify();
         let (address, wish, monitor) = (self.target.place(), self.view.wish, self.monitor);
         let opening = hub(cx).read(cx).runtime.spawn(async move {

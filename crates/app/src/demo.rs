@@ -1,4 +1,6 @@
-use vibebird_link::{Device, Overview};
+use crate::saved::Met;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use vibebird_link::{Device, Network, Overview, Profile, State};
 use vibebird_remote::Kind;
 
 const DEVICES: [(&str, &str, bool, bool, f64); 6] = [
@@ -10,6 +12,8 @@ const DEVICES: [(&str, &str, bool, bool, f64); 6] = [
     ("Wohnzimmer", "100.64.0.14", false, false, 0.),
 ];
 
+pub static OFF: AtomicBool = AtomicBool::new(false);
+
 pub fn dress(now: Overview) -> Overview {
     let device = |(name, address, linked, relayed, latency_ms): (&str, &str, bool, bool, f64)| Device {
         name: name.into(),
@@ -17,8 +21,11 @@ pub fn dress(now: Overview) -> Overview {
         linked,
         relayed,
         latency_ms,
+        received: (latency_ms * 300_000_000.) as u64,
+        sent: (latency_ms * 80_000_000.) as u64,
     };
     Overview {
+        state: if OFF.load(Relaxed) { State::Off } else { State::Connected },
         name: "Notebook".into(),
         address: "100.64.0.2".into(),
         server: "https://netbird.example.com".into(),
@@ -27,8 +34,29 @@ pub fn dress(now: Overview) -> Overview {
     }
 }
 
+pub fn exits() -> Vec<Network> {
+    let exit = |id: &str| Network { id: id.into(), range: "0.0.0.0/0".into(), domains: Vec::new(), selected: false };
+    vec![exit("Exit-Zuhause"), exit("Exit-Server")]
+}
+
+pub fn profiles() -> Vec<Profile> {
+    let profile = |name: &str, active| Profile { name: name.into(), active, id: name.to_lowercase() };
+    vec![profile("Privat", true), profile("Schule", false)]
+}
+
 pub fn place(address: &str) -> String {
     if address == "100.64.0.11" { "127.0.0.1".into() } else { address.into() }
+}
+
+pub fn met(name: &str) -> Met {
+    let system = match name {
+        "Arbeitszimmer" | "Laptop" => "Windows 11",
+        "Wohnzimmer" => "Windows 10",
+        "Heimserver" => "Debian 13",
+        "Webserver" => "Ubuntu 24.04",
+        _ => return Met::default(),
+    };
+    Met { system: system.into(), version: env!("CARGO_PKG_VERSION").into(), last: crate::device::now() - 90_000 }
 }
 
 pub fn kind(name: &str) -> Option<Kind> {

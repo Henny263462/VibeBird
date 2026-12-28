@@ -1,3 +1,4 @@
+use crate::about::{self, About};
 use crate::host::{Extra, HostKey, serve};
 use std::net::{IpAddr, Shutdown, SocketAddr};
 use std::time::Duration;
@@ -7,12 +8,8 @@ use tokio::task::JoinSet;
 use tokio::time::{sleep, timeout};
 
 const GUESTS: usize = 64;
+const LONGEST: usize = 512;
 const PATIENCE: Duration = Duration::from_secs(4);
-
-#[cfg(windows)]
-pub const GREETING: &str = "SSH-2.0-VibeBird_desktop";
-#[cfg(not(windows))]
-pub const GREETING: &str = "SSH-2.0-VibeBird_server";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -62,19 +59,21 @@ async fn entertain(stream: TcpStream, key: HostKey, extra: Extra) -> std::io::Re
     Ok(())
 }
 
-pub async fn knock(address: IpAddr, port: u16) -> Kind {
+pub async fn knock(address: IpAddr, port: u16) -> (Kind, About) {
     let asking = async {
         let mut stream = match TcpStream::connect((address, port)).await {
             Ok(stream) => stream,
-            Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => return Kind::Plain,
-            Err(_) => return Kind::Silent,
+            Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => return (Kind::Plain, About::default()),
+            Err(_) => return (Kind::Silent, About::default()),
         };
-        let mut words = vec![0u8; GREETING.len()];
-        match stream.read_exact(&mut words).await {
-            Ok(_) if words.ends_with(b"_desktop") => Kind::Desktop,
-            Ok(_) if words.starts_with(b"SSH-2.0-VibeBird") => Kind::Server,
-            _ => Kind::Plain,
+        let mut words = Vec::new();
+        while words.len() < LONGEST && !words.ends_with(b"\n") && stream.read_buf(&mut words).await.is_ok_and(|count| count > 0) {}
+        let line = String::from_utf8_lossy(&words);
+        match about::read(line.lines().next().unwrap_or_default()) {
+            Some((true, about)) => (Kind::Desktop, about),
+            Some((false, about)) => (Kind::Server, about),
+            None => (Kind::Plain, About::default()),
         }
     };
-    timeout(PATIENCE, asking).await.unwrap_or(Kind::Silent)
+    timeout(PATIENCE, asking).await.unwrap_or((Kind::Silent, About::default()))
 }

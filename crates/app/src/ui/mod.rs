@@ -3,6 +3,8 @@ pub mod gate;
 pub mod login;
 pub mod preview;
 pub mod settings;
+pub mod start;
 pub mod tabs;
+pub mod whirl;
 pub mod widgets;
 pub mod window;

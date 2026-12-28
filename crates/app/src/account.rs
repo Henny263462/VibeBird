@@ -1,6 +1,9 @@
 use crate::hub::{Hub, Phase};
 use gpui::Context;
-use vibebird_link::{Error, Network};
+use std::time::{Duration, Instant};
+use vibebird_link::{Error, Network, Profile};
+
+const RETURN: Duration = Duration::from_secs(60);
 
 impl Hub {
     pub fn sign_in(&mut self, server: &str, key: &str, cx: &mut Context<Self>) {
@@ -39,13 +42,67 @@ impl Hub {
     }
 
     pub fn power(&mut self, on: bool, cx: &mut Context<Self>) {
+        let visited = !on && self.has_guests();
         self.begin(Phase::Starting, cx);
+        #[cfg(feature = "demo")]
+        crate::demo::OFF.store(!on, std::sync::atomic::Ordering::Relaxed);
+        #[cfg(feature = "demo")]
+        let switching = self.ask(|net| async move { net.overview().await.map(|_| ()) });
+        #[cfg(not(feature = "demo"))]
         let switching = self.ask(move |net| async move { if on { net.up().await } else { net.down().await } });
         self.flow = Some(cx.spawn(async move |this, cx| {
             let done = switching.await;
             let next = if on { Phase::Starting } else { Phase::Off };
-            let _ = this.update(cx, |hub, cx| hub.finish(done, next, cx));
+            let _ = this.update(cx, |hub, cx| {
+                if visited && done.is_ok() {
+                    hub.come_back(cx);
+                }
+                hub.finish(done, next, cx);
+            });
         }));
+    }
+
+    pub fn wake(&mut self, cx: &mut Context<Self>) -> bool {
+        let off = self.phase == Phase::Off;
+        if off {
+            self.power(true, cx);
+        }
+        off
+    }
+
+    pub fn has_guests(&self) -> bool {
+        self.reach.is_busy() || crate::system::is_stage_busy()
+    }
+
+    fn come_back(&mut self, cx: &mut Context<Self>) {
+        let until = Instant::now() + RETURN;
+        self.comeback = Some(until);
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                let waiting = this.update(cx, |hub, cx| {
+                    let waiting = hub.comeback == Some(until);
+                    if waiting && Instant::now() >= until {
+                        hub.power(true, cx);
+                    }
+                    cx.notify();
+                    waiting && hub.comeback.is_some()
+                });
+                if !waiting.unwrap_or(false) {
+                    return;
+                }
+            }
+        })
+        .detach();
+    }
+
+    pub fn returns_in(&self) -> Option<u64> {
+        self.comeback.map(|until| until.saturating_duration_since(Instant::now()).as_secs())
+    }
+
+    pub fn stay_off(&mut self, cx: &mut Context<Self>) {
+        self.comeback = None;
+        cx.notify();
     }
 
     pub fn sign_out(&mut self, cx: &mut Context<Self>) {
@@ -68,6 +125,9 @@ impl Hub {
             exit.selected = Some(&exit.id) == chosen.as_ref();
         }
         cx.notify();
+        if cfg!(feature = "demo") {
+            return;
+        }
         let choosing = self.ask(move |net| async move {
             net.choose_exit(chosen.as_deref()).await?;
             Ok(net.networks().await?.into_iter().filter(Network::is_exit).collect())
@@ -85,9 +145,33 @@ impl Hub {
         .detach();
     }
 
+    pub fn profiles(&self) -> impl Future<Output = Result<Vec<Profile>, Error>> + use<> {
+        #[cfg(feature = "demo")]
+        return std::future::ready(Ok(crate::demo::profiles()));
+        #[cfg(not(feature = "demo"))]
+        self.ask(|net| async move { net.profiles().await })
+    }
+
+    pub fn choose_profile(&mut self, id: String, cx: &mut Context<Self>) {
+        if cfg!(feature = "demo") {
+            return;
+        }
+        let switching = self.ask(move |net| async move { net.switch_profile(&id).await });
+        cx.spawn(async move |this, cx| {
+            let switched = switching.await;
+            let _ = this.update(cx, |hub, cx| {
+                hub.problem = switched.err().map(|error| readable(&error));
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn begin(&mut self, phase: Phase, cx: &mut Context<Self>) {
         self.flow = None;
         self.problem = None;
+        self.comeback = None;
+        self.sessions.clear();
         self.phase = phase;
         cx.notify();
     }

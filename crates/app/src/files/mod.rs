@@ -1,8 +1,14 @@
 mod edit;
 mod half;
+mod keys;
+mod kind;
+mod menu;
 mod moves;
+mod route;
 mod text;
 mod view;
+
+pub use text::bytes;
 
 use crate::device::Target;
 use crate::hub::hub;
@@ -16,6 +22,7 @@ use vibebird_remote::{Place, Session};
 pub struct Files {
     pub(crate) target: Target,
     gate: Option<(Entity<Gate>, Subscription)>,
+    parted: bool,
     left: Entity<Half>,
     right: Entity<Half>,
     moves: Entity<Moves>,
@@ -33,13 +40,30 @@ impl Files {
             cx.subscribe(&moves, |files, _, _: &Finished, cx| files.refresh(cx)),
         ];
         left.update(cx, |half, cx| half.settle(Place::Here, cx));
-        let gate = cx.new(|cx| Gate::new(target.clone(), window, cx));
+        let mut files = Self { target, gate: None, parted: false, left, right, moves, _watch: watch };
+        files.knock(window, cx);
+        files
+    }
+
+    pub fn is_live(&self) -> bool {
+        self.gate.is_none() && !self.parted
+    }
+
+    pub fn part(&mut self, cx: &mut Context<Self>) {
+        self.parted = true;
+        self.right.update(cx, |half, cx| half.fail("Getrennt.", cx));
+    }
+
+    pub fn knock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let gate = cx.new(|cx| Gate::new(self.target.clone(), window, cx));
         let opened = cx.subscribe(&gate, |files, _, Opened(session): &Opened, cx| files.begin(session.clone(), cx));
-        Self { target, gate: Some((gate, opened)), left, right, moves, _watch: watch }
+        self.gate = Some((gate, opened));
+        cx.notify();
     }
 
     fn begin(&mut self, session: Session, cx: &mut Context<Self>) {
         self.gate = None;
+        self.parted = false;
         cx.notify();
         let opening = hub(cx).read(cx).runtime.spawn(async move { Place::remote(&session).await });
         cx.spawn(async move |this, cx| {

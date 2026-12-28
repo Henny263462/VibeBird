@@ -1,3 +1,4 @@
+use super::whirl::waiting;
 use super::widgets::{check, field, icon, main_button, problem, quiet_button};
 use crate::connect::Trouble;
 use crate::device::Target;
@@ -123,7 +124,7 @@ impl Render for Gate {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = colors(cx);
         let content = match &self.state {
-            State::Connecting => div().text_color(c.mid).child("Verbinde …").into_any_element(),
+            State::Connecting => return waiting(self.target.name.clone().into(), "Verbinde …", &c),
             State::Asking(problem) => self.form(problem.clone(), cx),
             State::Changed(found) => self.changed(found.clone(), cx),
             State::Failed(text) => self.failed(text.clone(), cx),

@@ -1,8 +1,9 @@
 use super::devices::{Devices, Kind, Open};
 use super::login::Login;
+use super::start::{Menu, Start};
 use super::tabs::Tab;
 use crate::device::Target;
-use crate::hub::{Phase, hub};
+use crate::hub::{Hub, Phase, hub};
 use crate::renew::News;
 use crate::theme::{self, FONT, colors};
 use gpui::{Context, Entity, KeyDownEvent, Subscription, Window, div, prelude::*, px};
@@ -10,9 +11,12 @@ use gpui::{Context, Entity, KeyDownEvent, Subscription, Window, div, prelude::*,
 pub struct Main {
     login: Entity<Login>,
     devices: Entity<Devices>,
+    start: Entity<Start>,
     pub(super) tabs: Vec<Tab>,
     pub(super) active: Option<usize>,
     pub(super) signed_in: bool,
+    pub(super) menu: Menu,
+    rounds: u64,
     offered: News,
     _watch: Vec<Subscription>,
 }
@@ -21,31 +25,39 @@ impl Main {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let login = cx.new(|cx| Login::new(window, cx));
         let devices = cx.new(|cx| Devices::new(window, cx));
+        let start = cx.new(|cx| Start::new(window, cx));
         let hub = hub(cx);
         let watch = vec![
             cx.subscribe_in(&devices, window, |main, _, Open(target, kind): &Open, window, cx| main.open(target.clone(), *kind, window, cx)),
-            cx.observe(&hub, |main, hub, cx| {
-                let signed_in = matches!(hub.read(cx).phase, Phase::Ready);
-                if main.offered != hub.read(cx).news {
-                    main.offered = hub.read(cx).news.clone();
-                    cx.notify();
-                }
-                if main.signed_in != signed_in {
-                    main.signed_in = signed_in;
-                    if !signed_in {
-                        main.tabs.clear();
-                        main.active = None;
-                    }
-                    cx.notify();
-                }
-            }),
+            cx.subscribe_in(&start, window, |main, _, Open(target, kind): &Open, window, cx| main.open(target.clone(), *kind, window, cx)),
+            cx.observe_in(&hub, window, Self::follow),
             cx.observe_window_appearance(window, |_, window, cx| {
                 let look = crate::hub::hub(cx).read(cx).saved.look;
                 theme::apply(look, window, cx);
             }),
         ];
-        let signed_in = matches!(hub.read(cx).phase, Phase::Ready);
-        Self { login, devices, tabs: Vec::new(), active: None, signed_in, offered: News::default(), _watch: watch }
+        let (signed_in, rounds) = (hub.read(cx).is_home(), hub.read(cx).rounds);
+        let menu = Menu::default();
+        Self { login, devices, start, tabs: Vec::new(), active: None, signed_in, menu, rounds, offered: News::default(), _watch: watch }
+    }
+
+    fn follow(&mut self, hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) {
+        let now = hub.read(cx);
+        let (signed_in, off, rounds) = (now.is_home(), now.phase == Phase::Off, now.rounds);
+        if self.offered != now.news || self.signed_in != signed_in || now.saved.fresh {
+            self.offered = now.news.clone();
+            cx.notify();
+        }
+        self.signed_in = signed_in;
+        if !signed_in {
+            self.tabs.clear();
+            self.active = None;
+        } else if off {
+            self.tabs.iter().for_each(|tab| tab.part(cx));
+        }
+        if std::mem::replace(&mut self.rounds, rounds) != rounds {
+            self.tabs.iter().for_each(|tab| tab.renew(window, cx));
+        }
     }
 
     pub fn open(&mut self, target: Target, kind: Kind, window: &mut Window, cx: &mut Context<Self>) {
@@ -110,6 +122,7 @@ impl Render for Main {
         let content = match self.active.and_then(|index| self.tabs.get(index)) {
             _ if !self.signed_in => self.login.clone().into_any_element(),
             Some(tab) => tab.view(),
+            None if hub(cx).read(cx).saved.fresh => self.start.clone().into_any_element(),
             None => self.devices.clone().into_any_element(),
         };
         div()
@@ -124,5 +137,6 @@ impl Render for Main {
             .on_key_down(cx.listener(Self::key))
             .when(!full, |page| page.child(self.header(window, cx)))
             .child(div().flex_1().min_h_0().child(content))
+            .children(self.menu(&c, cx))
     }
 }

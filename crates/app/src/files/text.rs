@@ -29,6 +29,29 @@ pub fn path(folder: &str) -> String {
     }
 }
 
+pub fn crumbs(folder: &str, here: bool) -> Vec<(String, String)> {
+    let whole = path(folder);
+    let windows = here || whole.as_bytes().get(1) == Some(&b':') || folder.is_empty();
+    let mut crumbs = vec![if windows { ("Laufwerke".to_string(), if here { String::new() } else { "/".into() }) } else { ("/".into(), "/".into()) }];
+    if folder.is_empty() || folder == "/" {
+        return crumbs;
+    }
+    let mut so_far = String::new();
+    for part in whole.split(['/', '\\']).filter(|part| !part.is_empty()) {
+        so_far += match (here, so_far.is_empty(), so_far.ends_with('\\')) {
+            (true, true, _) | (true, _, true) => "",
+            (true, ..) => "\\",
+            _ => "/",
+        };
+        so_far += part;
+        if here && so_far.len() == 2 {
+            so_far.push('\\');
+        }
+        crumbs.push((part.to_string(), so_far.clone()));
+    }
+    crumbs
+}
+
 pub fn last(folder: &str) -> String {
     let whole = path(folder);
     whole.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().filter(|name| !name.is_empty()).unwrap_or(&whole).to_string()
@@ -67,6 +90,12 @@ mod tests {
         assert_eq!(typed("C:\\Users", true), "C:\\Users");
         assert_eq!(typed(" D: ", true), "D:\\");
         assert_eq!(typed("/srv", false), "/srv");
+        let paths = |folder, here| crumbs(folder, here).into_iter().map(|(_, path)| path).collect::<Vec<_>>();
+        assert_eq!(paths("C:\\Users\\a", true), ["", "C:\\", "C:\\Users", "C:\\Users\\a"]);
+        assert_eq!(paths("", true), [""]);
+        assert_eq!(paths("/C:/Users", false), ["/", "/C:", "/C:/Users"]);
+        assert_eq!(paths("/srv/b", false), ["/", "/srv", "/srv/b"]);
+        assert_eq!(crumbs("/srv/b", false)[2].0, "b");
         assert!(is_valid("neu.txt") && !is_valid("..") && !is_valid("a/b"));
     }
 }

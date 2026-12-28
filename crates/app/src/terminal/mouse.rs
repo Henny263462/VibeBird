@@ -1,16 +1,25 @@
-use super::{Console, paint::ROW};
+use super::Console;
+use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::Side;
 use alacritty_terminal::selection::SelectionType;
 use alacritty_terminal::term::TermMode;
-use gpui::{Context, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, Window};
+use gpui::{Context, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, Window, px};
 
 impl Console {
-    fn cell_at(&self, position: Point<Pixels>) -> (usize, usize, Side) {
+    pub(super) fn cell_at(&self, position: Point<Pixels>) -> (usize, usize, Side) {
         let inside = position - self.bounds.origin;
         let column = (inside.x / self.cell).max(0.);
-        let row = (inside.y / ROW).max(0.) as usize;
+        let row = (inside.y / self.row).max(0.) as usize;
         let side = if column.fract() < 0.5 { Side::Left } else { Side::Right };
         ((column as usize).min(self.screen.size.columns - 1), row.min(self.screen.size.rows - 1), side)
+    }
+
+    fn slide(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
+        let part = ((position.y - self.bounds.origin.y) / self.bounds.size.height).clamp(0., 1.);
+        let history = self.screen.term.history_size() as f32;
+        let wanted = (history * (1. - part)).round() as i32;
+        self.screen.scroll(wanted - self.screen.term.grid().display_offset() as i32);
+        cx.notify();
     }
 
     fn reports(&self, held: Modifiers) -> bool {
@@ -31,6 +40,15 @@ impl Console {
 
     pub(super) fn mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus, cx);
+        if event.button == MouseButton::Left && event.position.x > self.bounds.right() + px(3.) {
+            self.sliding = true;
+            self.slide(event.position, cx);
+            return;
+        }
+        if let Some(link) = Some(event).filter(|event| event.modifiers.control).and_then(|event| self.link_at(event.position)) {
+            link.open(cx);
+            return;
+        }
         if self.reports(event.modifiers) {
             self.pressed = Some(event.button);
             self.report(number(event.button), event.position, event.modifiers, true);
@@ -55,6 +73,11 @@ impl Console {
     }
 
     pub(super) fn mouse_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.sliding && event.pressed_button == Some(MouseButton::Left) {
+            self.slide(event.position, cx);
+            return;
+        }
+        self.hover(event.position, event.modifiers, cx);
         if self.selecting && event.pressed_button == Some(MouseButton::Left) {
             let (column, row, side) = self.cell_at(event.position);
             self.screen.extend(self.screen.point(column, row), side);
@@ -76,6 +99,7 @@ impl Console {
 
     pub(super) fn mouse_up(&mut self, event: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
         self.selecting = false;
+        self.sliding = false;
         if self.pressed.take().is_some() && self.reports(event.modifiers) {
             self.report(number(event.button), event.position, event.modifiers, false);
         }
@@ -83,7 +107,12 @@ impl Console {
     }
 
     pub(super) fn wheel(&mut self, event: &ScrollEvent, _: &mut Window, cx: &mut Context<Self>) {
-        self.turned += event.delta.pixel_delta(ROW).y / ROW;
+        if event.modifiers.control {
+            let up = event.delta.pixel_delta(self.row).y > px(0.);
+            self.zoom(Some(if up { 1. } else { -1. }), cx);
+            return;
+        }
+        self.turned += event.delta.pixel_delta(self.row).y / self.row;
         let lines = self.turned.trunc();
         self.turned -= lines;
         let lines = lines as i32;

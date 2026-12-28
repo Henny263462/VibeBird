@@ -1,10 +1,15 @@
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::ptr::null;
-use windows_sys::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, WAIT_OBJECT_0};
+use windows_sys::Win32::Foundation::{CloseHandle, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, GetLastError, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
-use windows_sys::Win32::System::Threading::{CreateEventW, GetExitCodeProcess, INFINITE, SetEvent, WaitForSingleObject};
-use windows_sys::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
+use windows_sys::Win32::System::Threading::{
+    CreateEventW, GetExitCodeProcess, INFINITE, OpenEventW, SYNCHRONIZATION_SYNCHRONIZE, SetEvent, WaitForSingleObject,
+};
+use windows_sys::Win32::UI::Shell::{
+    FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_WANTNUKEWARNING, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, SHFILEOPSTRUCTW, SHFileOperationW,
+    ShellExecuteExW,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -14,6 +19,20 @@ pub const CHANGE: &str = "--change";
 
 fn wide(text: &str) -> Vec<u16> {
     std::ffi::OsStr::new(text).encode_wide().chain([0]).collect()
+}
+
+pub fn recycle(paths: &[PathBuf]) -> bool {
+    if paths.is_empty() || !paths.iter().all(|path| path.is_absolute()) {
+        return false;
+    }
+    let list: Vec<u16> = paths.iter().flat_map(|path| path.as_os_str().encode_wide().chain([0])).chain([0]).collect();
+    let mut order = SHFILEOPSTRUCTW {
+        wFunc: FO_DELETE,
+        pFrom: list.as_ptr(),
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING) as u16,
+        ..Default::default()
+    };
+    unsafe { SHFileOperationW(&mut order) == 0 && order.fAnyOperationsAborted == 0 }
 }
 
 pub fn starts_with_windows() -> bool {
@@ -60,6 +79,16 @@ fn service() -> PathBuf {
 
 pub fn has_stage() -> bool {
     service().with_file_name("bildschirm.an").exists()
+}
+
+pub fn is_stage_busy() -> bool {
+    let name = wide("Global\\VibeBirdBesuch");
+    let event = unsafe { OpenEventW(SYNCHRONIZATION_SYNCHRONIZE, 0, name.as_ptr()) };
+    if event.is_null() {
+        return unsafe { GetLastError() } == ERROR_ACCESS_DENIED;
+    }
+    unsafe { CloseHandle(event) };
+    true
 }
 
 pub fn allow_stage(on: bool) -> bool {

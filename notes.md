@@ -1,3 +1,5 @@
-- Admin-Abfragen, Sperrbildschirm und Programme mit Admin-Rechten lassen sich jetzt aus der Ferne sehen und bedienen, auch bevor sich jemand anmeldet. Dafür startest du auf dem Gerät einmal das Setup oder schaltest dort in den Einstellungen "Admin-Abfragen und Sperrbildschirm" ein. Windows fragt dabei einmal nach Admin-Rechten.
-- Über diesen Weg gibt es nur den Bildschirm, keine Konsole und keine Dateien mit Systemrechten. Herein kommen nur Geräte aus deinem NetBird.
-- Der Windows-Dienst aktualisiert sich nicht, solange jemand auf den Bildschirm zugreift.
+- **Neues Design (Vorschau):** eine aufgeräumte Startseite mit System, Verbindung, Antwortzeit und Datenmenge jedes Geräts. Oben rechts trennst und verbindest du NetBird und wählst Internetweg und Profil. Offene Fenster bleiben dabei stehen und verbinden sich danach von selbst neu. Einschalten kannst du es unter Einstellungen, Allgemein.
+- **Verbinden:** Solange ein Bildschirm, eine Konsole oder ein Ordner geholt wird, dreht sich ein Wirbel aus Pixeln.
+- **Konsole:** acht Farbschemata, Schriftgröße (Strg und Mausrad), Zeilenabstand und Cursorform unter "Aussehen". Dazu Suche (Strg+Umschalt+F), Links mit Strg und Klick, eine Scrollleiste und sauber gezeichnete Rahmen und Symbole.
+- **Dateien:** Pfade zum Anklicken, Vor und Zurück (auch mit den Maustasten), Schnellzugriff, Sortieren nach Name, Datum und Größe, Rechtsklick-Menü, Bedienung mit der Tastatur und Löschen. Auf diesem PC landet Gelöschtes im Papierkorb, auf anderen Geräten löscht VibeBird nur Dateien und leere Ordner.
+- VibeBird steht jetzt unter der Lizenz AGPL-3.0.

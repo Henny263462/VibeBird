@@ -212,10 +212,25 @@ fn drives() -> Vec<Listed> {
         .collect()
 }
 
+#[cfg(windows)]
+fn is_old_link(item: &fs::DirEntry) -> bool {
+    const HIDDEN_SYSTEM_LINK: u32 = 0x2 | 0x4 | 0x400;
+    use std::os::windows::fs::MetadataExt;
+    item.metadata().is_ok_and(|about| about.file_attributes() & HIDDEN_SYSTEM_LINK == HIDDEN_SYSTEM_LINK)
+}
+
+#[cfg(unix)]
+fn is_old_link(_: &fs::DirEntry) -> bool {
+    false
+}
+
 fn list(path: &Path) -> io::Result<Vec<Listed>> {
     let mut found = Vec::new();
     for item in fs::read_dir(path)? {
         let item = item?;
+        if is_old_link(&item) {
+            continue;
+        }
         let Ok(about) = fs::metadata(item.path()) else { continue };
         found.push(Listed::new(item.file_name().to_string_lossy().into_owned(), (&about).into()));
     }

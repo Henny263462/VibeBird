@@ -23,8 +23,6 @@ pub struct Colors {
     pub main: Rgba,
     pub main_hover: Rgba,
     pub danger: Rgba,
-    pub term: Rgba,
-    pub term_text: Rgba,
 }
 
 impl Global for Colors {}
@@ -47,8 +45,6 @@ impl Colors {
             main: rgb(MAIN),
             main_hover: rgb(0xe4622f),
             danger: rgb(0xff7b72),
-            term: rgb(0x121416),
-            term_text: rgb(0xd7dde1),
         }
     }
 
@@ -69,8 +65,6 @@ impl Colors {
             main: rgb(MAIN),
             main_hover: rgb(0xc24516),
             danger: rgb(0xc81e1e),
-            term: rgb(0xfcfcfc),
-            term_text: rgb(0x25292d),
         }
     }
 }

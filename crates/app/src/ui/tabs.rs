@@ -74,6 +74,36 @@ impl Tab {
         }
     }
 
+    pub fn is_live(&self, cx: &Context<Main>) -> bool {
+        match self {
+            Self::Console(console, _) => console.read(cx).is_live(),
+            Self::Files(files) => files.read(cx).is_live(),
+            Self::Screen(screen) => screen.read(cx).is_live(),
+        }
+    }
+
+    pub fn part(&self, cx: &mut Context<Main>) {
+        if !self.is_live(cx) {
+            return;
+        }
+        match self {
+            Self::Console(console, _) => console.update(cx, |console, cx| console.part(cx)),
+            Self::Files(files) => files.update(cx, |files, cx| files.part(cx)),
+            Self::Screen(screen) => screen.update(cx, |screen, cx| screen.part(cx)),
+        }
+    }
+
+    pub fn renew(&self, window: &mut Window, cx: &mut Context<Main>) {
+        if self.is_live(cx) {
+            return;
+        }
+        match self {
+            Self::Console(console, _) => console.update(cx, |console, cx| console.knock(window, cx)),
+            Self::Files(files) => files.update(cx, |files, cx| files.knock(window, cx)),
+            Self::Screen(screen) => screen.update(cx, |screen, cx| screen.renew(window, cx)),
+        }
+    }
+
     pub fn fills(&self, cx: &Context<Main>) -> bool {
         matches!(self, Self::Screen(screen) if screen.read(cx).is_live())
     }
@@ -82,6 +112,8 @@ impl Tab {
 impl Main {
     pub(super) fn header(&self, window: &Window, cx: &mut Context<Self>) -> Div {
         let c = colors(cx);
+        let fresh = hub(cx).read(cx).saved.fresh;
+        let (home, symbol) = if fresh { ("Start", "home") } else { ("Geräte", "grid") };
         div()
             .h(px(46.))
             .flex_none()
@@ -89,7 +121,7 @@ impl Main {
             .items_center()
             .child(div().pl(px(16.)).pr(px(10.)).h_full().flex().items_center().window_control_area(WindowControlArea::Drag).child(logo(18., cx)))
             .when(self.signed_in, |header| {
-                header.child(self.tab(None, "Geräte".into(), "grid", &c, cx)).child(div().flex().min_w_0().overflow_hidden().children(
+                header.child(self.tab(None, home.into(), symbol, &c, cx)).child(div().flex().min_w_0().overflow_hidden().children(
                     self.tabs.iter().enumerate().map(|(index, tab)| {
                         let (label, symbol) = tab.label(cx);
                         self.tab(Some(index), label, symbol, &c, cx)
@@ -98,6 +130,7 @@ impl Main {
             })
             .child(div().flex_1().h_full().min_w(px(40.)).window_control_area(WindowControlArea::Drag))
             .children(offer(cx))
+            .when(fresh && self.signed_in, |header| header.child(self.pill(&c, cx)))
             .child(div().px(px(6.)).child(small_icon("settings", "cog", &c).on_click(|_, _, cx| crate::windows::settings(cx))))
             .child(control("min", WindowControlArea::Min, &c))
             .child(control(if window.is_maximized() { "restore" } else { "max" }, WindowControlArea::Max, &c))

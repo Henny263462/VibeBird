@@ -20,6 +20,29 @@ pub struct Known {
     pub identity: String,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Met {
+    pub system: String,
+    pub version: String,
+    pub last: u64,
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Pen {
+    pub palette: usize,
+    pub size: f32,
+    pub airy: bool,
+    pub bar: bool,
+}
+
+impl Default for Pen {
+    fn default() -> Self {
+        Self { palette: 0, size: 13.5, airy: true, bar: false }
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct View {
@@ -46,6 +69,10 @@ pub struct Saved {
     pub manual_updates: bool,
     pub known: BTreeMap<String, Known>,
     pub recent: Vec<String>,
+    pub fresh: bool,
+    pub met: BTreeMap<String, Met>,
+    pub pen: Pen,
+    pub hidden_files: bool,
 }
 
 pub fn folder() -> PathBuf {

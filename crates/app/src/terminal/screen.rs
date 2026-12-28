@@ -3,7 +3,7 @@ use alacritty_terminal::grid::{Dimensions, Scroll};
 use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::{Config, Term, TermMode};
-use alacritty_terminal::vte::ansi::Processor;
+use alacritty_terminal::vte::ansi::{CursorShape, CursorStyle, Processor};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -43,13 +43,20 @@ pub struct Screen {
     pub size: Size,
     parser: Processor,
     mail: Mail,
+    bar: bool,
 }
 
 impl Screen {
     pub fn new(size: Size) -> Self {
         let mail = Mail::default();
-        let config = Config { scrolling_history: HISTORY, ..Default::default() };
-        Self { term: Term::new(config, &size, mail.clone()), size, parser: Processor::new(), mail }
+        Self { term: Term::new(config(false), &size, mail.clone()), size, parser: Processor::new(), mail, bar: false }
+    }
+
+    pub fn shape(&mut self, bar: bool) {
+        if self.bar != bar {
+            self.bar = bar;
+            self.term.set_options(config(bar));
+        }
     }
 
     pub fn feed(&mut self, data: &[u8]) -> Vec<Event> {
@@ -106,6 +113,11 @@ impl Screen {
         let plain = text.replace("\r\n", "\r").replace('\n', "\r").replace('\x1b', "");
         if self.mode().contains(TermMode::BRACKETED_PASTE) { format!("\x1b[200~{plain}\x1b[201~").into_bytes() } else { plain.into_bytes() }
     }
+}
+
+fn config(bar: bool) -> Config {
+    let shape = if bar { CursorShape::Beam } else { CursorShape::Block };
+    Config { scrolling_history: HISTORY, default_cursor_style: CursorStyle { shape, blinking: false }, ..Default::default() }
 }
 
 #[cfg(test)]

@@ -8,7 +8,9 @@ impl Console {
         let held = stroke.modifiers;
         if !self.is_live() {
             if stroke.key == "enter" {
-                self.knock(window, cx);
+                if !crate::hub::hub(cx).update(cx, |hub, cx| hub.wake(cx)) {
+                    self.knock(window, cx);
+                }
                 cx.stop_propagation();
             }
             return;
@@ -25,6 +27,22 @@ impl Console {
             }
             "v" if held.control => {
                 self.paste(cx);
+                true
+            }
+            "f" if held.control && held.shift => {
+                self.look_for(window, cx);
+                true
+            }
+            "+" | "=" if held.control => {
+                self.zoom(Some(1.), cx);
+                true
+            }
+            "-" if held.control => {
+                self.zoom(Some(-1.), cx);
+                true
+            }
+            "0" if held.control => {
+                self.zoom(None, cx);
                 true
             }
             "insert" if held.shift => {
@@ -106,8 +124,8 @@ impl EntityInputHandler for Console {
 
     fn bounds_for_range(&mut self, _: Range<usize>, bounds: Bounds<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<Bounds<Pixels>> {
         let cursor = self.screen.term.grid().cursor.point;
-        let corner = gpui::point(bounds.origin.x + self.cell * cursor.column.0 as f32, bounds.origin.y + super::paint::ROW * cursor.line.0 as f32);
-        Some(Bounds::new(corner, size(self.cell, super::paint::ROW)))
+        let corner = gpui::point(bounds.origin.x + self.cell * cursor.column.0 as f32, bounds.origin.y + self.row * cursor.line.0 as f32);
+        Some(Bounds::new(corner, size(self.cell, self.row)))
     }
 
     fn character_index_for_point(&mut self, _: Point<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {

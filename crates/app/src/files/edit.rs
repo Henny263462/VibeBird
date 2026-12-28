@@ -1,9 +1,8 @@
-use super::half::Half;
+use super::half::{Half, Step};
 use super::text;
 use crate::hub::hub;
 use gpui::{Context, Entity, Subscription, Window, prelude::*};
 use gpui_component::input::{InputEvent, InputState};
-use std::collections::BTreeSet;
 
 pub(super) struct Edit {
     pub old: Option<String>,
@@ -14,21 +13,36 @@ pub(super) struct Edit {
 impl Half {
     pub(super) fn look_for(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search = match self.search.take() {
-            Some(_) => None,
+            Some(_) => {
+                window.focus(&self.focus, cx);
+                None
+            }
             None => {
                 let input = cx.new(|cx| InputState::new(window, cx).placeholder("In diesem Ordner suchen"));
                 input.update(cx, |input, cx| input.focus(window, cx));
-                let watch = cx.subscribe(&input, |_, _, _: &InputEvent, cx| cx.notify());
+                let watch = cx.subscribe_in(&input, window, |half, _, event: &InputEvent, window, cx| match event {
+                    InputEvent::Change => half.arrange(cx),
+                    InputEvent::PressEnter { .. } if !half.shown.is_empty() => {
+                        window.focus(&half.focus, cx);
+                        half.step(0, false, cx);
+                    }
+                    _ => {}
+                });
                 Some((input, watch))
             }
         };
-        cx.notify();
+        self.arrange(cx);
     }
 
     pub(super) fn start_edit(&mut self, old: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         let text = old.clone().unwrap_or_else(|| "Neuer Ordner".into());
+        let folder = self.entries.iter().any(|entry| entry.folder && Some(&entry.name) == old.as_ref());
+        let stem = text.rfind('.').filter(|at| *at > 0 && old.is_some() && !folder).unwrap_or(text.len());
         let input = cx.new(|cx| InputState::new(window, cx).default_value(text));
-        input.update(cx, |input, cx| input.focus(window, cx));
+        input.update(cx, |input, cx| {
+            input.focus(window, cx);
+            input.set_selected_range(0..stem, cx);
+        });
         let watch = cx.subscribe(&input, |half, _, event: &InputEvent, cx| match event {
             InputEvent::PressEnter { .. } => half.finish_edit(cx),
             InputEvent::Blur => {
@@ -69,7 +83,7 @@ impl Half {
             let worked = working.await;
             let _ = this.update(cx, |half, cx| match worked {
                 Ok(Ok(())) => {
-                    half.chosen = BTreeSet::from([name]);
+                    half.want = Some(name);
                     half.refresh(cx);
                 }
                 Ok(Err(error)) => half.fail(&error.to_string(), cx),
@@ -81,13 +95,17 @@ impl Half {
 
     pub(super) fn start_route(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let input = cx.new(|cx| InputState::new(window, cx).default_value(text::path(&self.folder)));
-        input.update(cx, |input, cx| input.focus(window, cx));
-        let watch = cx.subscribe(&input, |half, input, event: &InputEvent, cx| match event {
+        input.update(cx, |input, cx| {
+            input.focus(window, cx);
+            input.select_all(window, cx);
+        });
+        let watch = cx.subscribe_in(&input, window, |half, input, event: &InputEvent, window, cx| match event {
             InputEvent::PressEnter { .. } => {
                 let here = half.place.as_ref().is_none_or(|place| place.is_here());
                 let folder = text::typed(&input.read(cx).value(), here);
                 half.route = None;
-                half.visit(folder, cx);
+                window.focus(&half.focus, cx);
+                half.visit(folder, Step::New, cx);
             }
             InputEvent::Blur => {
                 half.route = None;

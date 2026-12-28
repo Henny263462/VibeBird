@@ -52,6 +52,8 @@ pub struct Device {
     pub linked: bool,
     pub relayed: bool,
     pub latency_ms: f64,
+    pub received: u64,
+    pub sent: u64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -162,6 +164,8 @@ fn device(peer: Peer) -> Device {
         linked: peer.status == "Connected",
         relayed: peer.relayed,
         latency_ms: latency.seconds as f64 * 1000. + f64::from(latency.nanos) / 1_000_000.,
+        received: peer.received.max(0) as u64,
+        sent: peer.sent.max(0) as u64,
     }
 }
 

@@ -48,9 +48,11 @@ pub struct Hub {
     pub news: News,
     pub(crate) flow: Option<Task<()>>,
     pub(crate) seen: HashMap<String, Seen>,
+    pub(crate) comeback: Option<Instant>,
+    pub rounds: u64,
     networks: Option<u64>,
     lost: Option<Instant>,
-    sessions: HashMap<String, Session>,
+    pub(crate) sessions: HashMap<String, Session>,
 }
 
 struct Shared(Entity<Hub>);
@@ -95,6 +97,8 @@ impl Hub {
                 news: News::default(),
                 flow: None,
                 seen: HashMap::new(),
+                comeback: None,
+                rounds: 0,
                 networks: None,
                 lost: None,
                 sessions: HashMap::new(),
@@ -134,7 +138,7 @@ impl Hub {
                         if let Ok((networks, config)) = found {
                             hub.exits = networks.into_iter().filter(Network::is_exit).collect();
                             #[cfg(feature = "demo")]
-                            hub.exits.clear();
+                            hub.exits.clone_from(&crate::demo::exits());
                             hub.quiet = config.silent;
                         }
                         cx.notify();
@@ -177,7 +181,7 @@ impl Hub {
         }
         let devices = crate::device::all(now.devices);
         self.seen.retain(|address, _| devices.iter().any(|device| device.address == *address));
-        let found = items(&devices, &self.seen);
+        let found = items(&devices, &self.seen, &self.saved.met);
         if self.items != found || self.own_address != now.address || self.own_name != now.name {
             self.items = found;
             self.own_address = now.address;
@@ -185,6 +189,15 @@ impl Hub {
             cx.notify();
         }
         self.networks.replace(now.networks) != Some(now.networks)
+    }
+
+    pub fn is_home(&self) -> bool {
+        match self.phase {
+            Phase::Ready => true,
+            Phase::Off => self.saved.fresh,
+            Phase::Starting => self.saved.fresh && !self.own_address.is_empty(),
+            _ => false,
+        }
     }
 
     fn lose(&mut self, phase: Phase, cx: &mut Context<Self>) {
@@ -200,6 +213,8 @@ impl Hub {
         }
         if phase == Phase::Ready {
             self.problem = None;
+            self.comeback = None;
+            self.rounds += 1;
         } else {
             self.sessions.clear();
             self.networks = None;

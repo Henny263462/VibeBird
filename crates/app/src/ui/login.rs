@@ -108,6 +108,7 @@ impl Login {
 
     fn off(&self, cx: &mut Context<Self>) -> AnyElement {
         let c = colors(cx);
+        let returns = self.hub.read(cx).returns_in();
         div()
             .w(px(340.))
             .flex()
@@ -116,11 +117,19 @@ impl Login {
             .gap(px(18.))
             .child(div().text_color(c.mid).child("Dieses Gerät ist gerade von NetBird getrennt."))
             .children(self.hub.read(cx).problem.clone().map(|text| problem(text, &c).text_center()))
+            .children(returns.map(|left| {
+                let text = format!("Gerade hat jemand auf diesen PC zugegriffen, deshalb verbindet er sich in {left} s wieder.");
+                div().text_center().text_size(px(13.)).text_color(c.accent).child(text)
+            }))
             .child(
                 main_button("up", "Verbinden", &c)
                     .w_full()
                     .on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.power(true, cx)))),
             )
+            .when(returns.is_some(), |page| {
+                let stay = cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.stay_off(cx)));
+                page.child(link("stay-off", "Getrennt bleiben", &c).on_click(stay))
+            })
             .into_any_element()
     }
 

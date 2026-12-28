@@ -1,9 +1,11 @@
 use super::{Screen, State};
 use crate::theme::{Colors, MONO, colors};
+use crate::ui::start::Cover;
 use crate::ui::tabs::control;
+use crate::ui::whirl::{stop, waiting};
 use crate::ui::widgets::{choice, choices, icon, main_button, small_icon};
 use crate::windows;
-use gpui::{AnyElement, Context, Div, FontWeight, Window, WindowControlArea, canvas, div, prelude::*, px};
+use gpui::{AnyElement, App, Bounds, Context, Div, FontWeight, Pixels, Window, WindowControlArea, canvas, div, prelude::*, px};
 use vibebird_screen::words::Mode;
 
 pub const HIGH: f32 = 46.;
@@ -12,7 +14,19 @@ impl Screen {
     fn picture(&self, full: bool) -> AnyElement {
         let frame = self.frame.clone();
         let hidden = if full && self.edge { px(HIGH) } else { px(0.) };
-        canvas(|bounds, _, _| bounds, move |_, bounds, window, _| frame.place(bounds, hidden, window)).size_full().into_any_element()
+        let place = move |_, mut bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
+            let covered = cx.try_global::<Cover>().map_or(px(0.), |cover| cover.0 - bounds.top()).clamp(px(0.), bounds.size.height);
+            bounds.origin.y += covered;
+            bounds.size.height -= covered;
+            frame.place(bounds, hidden + covered, window);
+        };
+        canvas(|bounds, _, _| bounds, place).size_full().into_any_element()
+    }
+
+    fn wait(&self, text: String, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
+        self.frame.hide();
+        let again = stop("Jetzt neu verbinden", c, cx.listener(|screen, _, window, cx| screen.renew(window, cx)));
+        waiting(self.target.name.clone().into(), text, c).when(self.tries > 0, |page| page.child(again)).into_any_element()
     }
 
     fn message(&self, text: String, again: bool, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
@@ -27,11 +41,8 @@ impl Screen {
             .child(icon(self.target.icon(), 34., c.main))
             .child(div().max_w(px(460.)).text_center().text_color(c.mid).child(text))
             .when(again, |page| {
-                page.child(main_button("again", "Jetzt neu verbinden", c).on_click(cx.listener(|screen, _, window, cx| {
-                    screen.tries = 0;
-                    screen.work = None;
-                    screen.knock(window, cx);
-                })))
+                let renew = cx.listener(|screen, _, window, cx| screen.renew(window, cx));
+                page.child(main_button("again", "Jetzt neu verbinden", c).on_click(renew))
             })
             .into_any_element()
     }
@@ -108,12 +119,13 @@ impl Render for Screen {
         let full = window.is_fullscreen();
         let content = match (&self.state, &self.trouble) {
             (State::Gate(gate, _), _) => gate.clone().into_any_element(),
-            (State::Opening, _) => self.message("Der Bildschirm wird geholt …".into(), false, &c, cx),
+            (State::Opening, _) => self.wait("Der Bildschirm wird geholt …".into(), &c, cx),
             (State::Lost(reason), _) if self.work.is_some() && self.tries > 0 && self.tries < super::TRIES => {
-                self.message(format!("{reason} Ich versuche es weiter …"), true, &c, cx)
+                self.wait(format!("{reason} Ich versuche es weiter …"), &c, cx)
             }
             (State::Lost(reason), _) => self.message(reason.clone(), true, &c, cx),
             (State::Live, Some(trouble)) => self.message(trouble.clone(), false, &c, cx),
+            (State::Live, None) if self.about.is_empty() => self.wait("Der Bildschirm wird geholt …".into(), &c, cx),
             (State::Live, None) => self.picture(full),
         };
         let bar = if self.is_live() { !full || self.edge || self.options } else { self.alone || full };

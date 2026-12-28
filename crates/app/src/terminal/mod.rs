@@ -1,21 +1,28 @@
 mod boxes;
+mod find;
+mod foot;
 mod keys;
+mod links;
 mod mouse;
 mod paint;
 mod palette;
 mod screen;
+mod style;
 mod typing;
 
 use crate::device::Target;
 use crate::hub::hub;
-use crate::theme::{Colors, colors};
-use crate::ui::devices::{Kind, Open};
+use crate::saved::Pen;
+use crate::theme::colors;
+use crate::ui::devices::Open;
 use crate::ui::gate::{Gate, Opened};
-use crate::ui::widgets::{dot, icon};
 use alacritty_terminal::event::Event;
-use gpui::{Bounds, ClipboardItem, Context, Div, Entity, EventEmitter, FocusHandle, MouseButton, Pixels, Subscription, Window, div, prelude::*, px};
+use gpui::{
+    Bounds, ClipboardItem, Context, Entity, EventEmitter, FocusHandle, ModifiersChangedEvent, MouseButton, Pixels, Subscription, Window, div,
+    prelude::*, px, rgb,
+};
 use screen::{Screen, Size};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::mpsc::Receiver;
 use vibebird_remote::{Session, Shell};
 
@@ -31,10 +38,18 @@ pub struct Console {
     title: Option<String>,
     bounds: Bounds<Pixels>,
     cell: Pixels,
+    row: Pixels,
+    pen: Pen,
+    find: Option<find::Find>,
+    link: Option<links::Link>,
+    styling: bool,
+    styled: Option<Instant>,
+    sliding: bool,
     selecting: bool,
     pressed: Option<MouseButton>,
     last_cell: (usize, usize),
     turned: f32,
+    round: u64,
 }
 
 impl EventEmitter<Open> for Console {}
@@ -51,10 +66,18 @@ impl Console {
             title: None,
             bounds: Bounds::default(),
             cell: px(8.),
+            row: px(20.),
+            pen: Pen::default(),
+            find: None,
+            link: None,
+            styling: false,
+            styled: None,
+            sliding: false,
             selecting: false,
             pressed: None,
             last_cell: (0, 0),
             turned: 0.,
+            round: 0,
         };
         console.knock(window, cx);
         console
@@ -64,7 +87,13 @@ impl Console {
         self.shell.is_some()
     }
 
-    fn knock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn part(&mut self, cx: &mut Context<Self>) {
+        self.shell = None;
+        self.round += 1;
+        cx.notify();
+    }
+
+    pub fn knock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let gate = cx.new(|cx| Gate::new(self.target.clone(), window, cx));
         let opened = cx.subscribe_in(&gate, window, |console, _, Opened(session): &Opened, window, cx| {
             console.begin(session.clone(), window, cx);
@@ -100,6 +129,8 @@ impl Console {
     }
 
     fn listen(&mut self, mut output: Receiver<Vec<u8>>, cx: &mut Context<Self>) {
+        self.round += 1;
+        let round = self.round;
         cx.spawn(async move |this, cx| {
             while let Some(mut data) = output.recv().await {
                 while data.len() < BATCH
@@ -107,14 +138,23 @@ impl Console {
                 {
                     data.extend(more);
                 }
-                if this.update(cx, |console, cx| console.show(&data, cx)).is_err() {
+                let shown = this.update(cx, |console, cx| {
+                    let current = console.round == round;
+                    if current {
+                        console.show(&data, cx);
+                    }
+                    current
+                });
+                if !shown.unwrap_or(false) {
                     return;
                 }
                 cx.background_executor().timer(Duration::from_millis(1)).await;
             }
             let _ = this.update(cx, |console, cx| {
-                console.shell = None;
-                cx.notify();
+                if console.round == round {
+                    console.shell = None;
+                    cx.notify();
+                }
             });
         })
         .detach();
@@ -145,7 +185,7 @@ impl Console {
                 Event::ResetTitle => self.title = None,
                 Event::ClipboardStore(_, text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
                 Event::ColorRequest(index, form) => {
-                    let found = palette::answer(index, self.screen.term.colors(), &colors(cx));
+                    let found = palette::answer(index, self.screen.term.colors(), palette::theme(&self.pen, &colors(cx)));
                     self.send(form(found).into_bytes());
                 }
                 _ => {}
@@ -164,8 +204,9 @@ impl Console {
         }
     }
 
-    fn fit(&mut self, size: Size, bounds: Bounds<Pixels>, cell: Pixels) {
+    fn fit(&mut self, size: Size, bounds: Bounds<Pixels>, cell: Pixels, row: Pixels) {
         self.bounds = bounds;
+        self.row = row;
         self.cell = cell;
         if self.screen.size != size {
             self.screen.resize(size);
@@ -174,49 +215,15 @@ impl Console {
             }
         }
     }
-
-    fn foot(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let latency = hub(cx).read(cx).items.iter().find(|item| item.target.address == self.target.address).map(|item| item.state());
-        let live = self.is_live();
-        let text = match (live, self.target.vibebird) {
-            (false, _) => "Getrennt. Eingabetaste verbindet neu.".into(),
-            (_, true) => "Verbunden".into(),
-            _ => format!("Verbunden als {}", self.user),
-        };
-        div()
-            .h(px(34.))
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(px(18.))
-            .px(px(20.))
-            .bg(c.bg)
-            .border_t_1()
-            .border_color(c.line)
-            .text_size(px(12.5))
-            .text_color(c.mid)
-            .child(div().flex().items_center().gap(px(7.)).child(dot(live, c)).child(text))
-            .children(latency.filter(|text| live && text.ends_with("ms")))
-            .children(self.title.clone().map(|title| div().flex_1().min_w_0().truncate().text_color(c.low).child(title)))
-            .child(div().flex_1())
-            .child(
-                div()
-                    .id("files-here")
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(px(7.))
-                    .cursor_pointer()
-                    .child(icon("folder", 14., c.mid))
-                    .child("Dateien hier öffnen")
-                    .on_click(cx.listener(|console, _, _, cx| cx.emit(Open(console.target.clone(), Kind::Files)))),
-            )
-    }
 }
 
 impl Render for Console {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = colors(cx);
+        let pen = hub(cx).read(cx).saved.pen.clone();
+        self.screen.shape(pen.bar);
+        self.pen = pen;
+        let theme = palette::theme(&self.pen, &c);
         if let Some((gate, _)) = &self.gate {
             return div().size_full().child(gate.clone()).into_any_element();
         }
@@ -226,25 +233,38 @@ impl Render for Console {
             .flex_col()
             .child(
                 div()
-                    .id("grid")
                     .flex_1()
                     .min_h_0()
-                    .bg(c.term)
-                    .px(px(18.))
-                    .py(px(12.))
-                    .cursor_text()
-                    .track_focus(&self.focus)
-                    .key_context("Console")
-                    .on_key_down(cx.listener(Self::key))
-                    .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
-                    .on_mouse_down(MouseButton::Right, cx.listener(Self::mouse_down))
-                    .on_mouse_down(MouseButton::Middle, cx.listener(Self::mouse_down))
-                    .on_mouse_move(cx.listener(Self::mouse_move))
-                    .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
-                    .on_mouse_up(MouseButton::Right, cx.listener(Self::mouse_up))
-                    .on_mouse_up_out(MouseButton::Left, cx.listener(Self::mouse_up))
-                    .on_scroll(cx.listener(Self::wheel))
-                    .child(paint::Grid(cx.entity())),
+                    .relative()
+                    .child(
+                        div()
+                            .id("grid")
+                            .size_full()
+                            .bg(rgb(theme.back))
+                            .px(px(18.))
+                            .py(px(12.))
+                            .map(|grid| if self.link.is_some() { grid.cursor_pointer() } else { grid.cursor_text() })
+                            .track_focus(&self.focus)
+                            .key_context("Console")
+                            .on_key_down(cx.listener(Self::key))
+                            .on_modifiers_changed(cx.listener(|console, event: &ModifiersChangedEvent, _, cx| {
+                                if !event.modifiers.control && console.link.take().is_some() {
+                                    cx.notify();
+                                }
+                            }))
+                            .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
+                            .on_mouse_down(MouseButton::Right, cx.listener(Self::mouse_down))
+                            .on_mouse_down(MouseButton::Middle, cx.listener(Self::mouse_down))
+                            .on_mouse_move(cx.listener(Self::mouse_move))
+                            .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
+                            .on_mouse_up(MouseButton::Right, cx.listener(Self::mouse_up))
+                            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::mouse_up))
+                            .on_scroll(cx.listener(Self::wheel))
+                            .child(paint::Grid(cx.entity())),
+                    )
+                    .children(self.latest(&c, cx))
+                    .children(self.finder(&c, cx))
+                    .children(self.styles(&c, cx)),
             )
             .child(self.foot(&c, cx))
             .into_any_element()

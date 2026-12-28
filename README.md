@@ -22,7 +22,7 @@ VibeBird is written from scratch in Rust, without a web view. The interface is i
 - **Screen:** several monitors, sound, clipboard and full screen. One mode for sharp text, one for games.
 - **Admin prompts and lock screen:** see and use them on Windows from afar, even before anyone signs in.
 - **Console:** SSH terminal, without a password between devices with VibeBird, with your SSH keys everywhere else.
-- **Files:** two sides, copy files and folders in both directions.
+- **Files:** two sides with clickable paths, copy files and folders in both directions.
 - **NetBird built in:** sign in, pick an exit node, change every setting of the client.
 - **Linux servers:** a small program gives you console and files there.
 - **Up to date by itself:** app, service and server program update themselves and NetBird.
@@ -61,6 +61,10 @@ sh build-server.sh
 ```
 
 The second script cross-compiles with [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild). Rules for the code: at most 300 lines per file, no comments.
+
+## License
+
+VibeBird is free software under the [GNU AGPL-3.0](LICENSE). Anyone who passes on a changed version or runs it as a service has to publish its source code too.
 
 ## Notes
 

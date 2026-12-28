@@ -15,10 +15,22 @@ impl Settings {
         let (reachable, stay, ready) = (hub.saved.reachable, !hub.saved.drop_on_quit, hub.phase == Phase::Ready);
         let (stage, trouble) = (system::has_stage(), hub.reach.problem.clone());
         let account = format!("{} · {} · {}", hub.own_name, hub.own_address, hub.server.trim_start_matches("https://"));
-        let (autostart, updates) = (self.autostart, !hub.saved.manual_updates);
+        let (autostart, updates, fresh) = (self.autostart, !hub.saved.manual_updates, hub.saved.fresh);
         div()
             .child(title("VibeBird", c))
             .child(line("Farben", "Wie Windows, immer dunkel oder immer hell.", self.looks(c, cx), c))
+            .child(line(
+                "Neues Design (Vorschau)",
+                "Eine aufgeräumte Startseite, und NetBird lässt sich oben rechts trennen und verbinden.",
+                switch("fresh", fresh, c).on_click(cx.listener(move |settings, _, _, cx| {
+                    settings.hub.update(cx, |hub, cx| {
+                        hub.saved.fresh = !fresh;
+                        hub.saved.store();
+                        cx.notify();
+                    });
+                })),
+                c,
+            ))
             .child(line(
                 "Für deine Geräte erreichbar",
                 "Geräte in deinem NetBird dürfen hier Bildschirm, Konsole und Dateien öffnen, ohne dass du zustimmst.",
