@@ -21,14 +21,28 @@ jobs:
           copy target\quick\vibebird-service.exe $home2
           New-Item "$home2\bildschirm.an" | Out-Null
           New-Service VibeBird -BinaryPathName "`"$home2\vibebird-service.exe`" run" -StartupType Manual | Out-Null
+          $rules = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+          "UAC an: " + (Get-ItemProperty $rules).EnableLUA
+          Set-ItemProperty $rules ConsentPromptBehaviorAdmin 2
+          Set-ItemProperty $rules PromptOnSecureDesktop 1
+          Set-ItemProperty $rules DisableCAD 1 -Type DWord
           Start-Service VibeBird
           Start-Sleep 5
           Get-Process vibebird-service -ErrorAction SilentlyContinue | Format-Table Id, SessionId
           $peek = "target\quick\examples\peek.exe"
           & $peek bilder\offen.bmp 5 | Select-String -NotMatch "^Monitors"
+          Set-Content "$home2\tasten.txt" "38+15"
+          Set-Content C:\frage.ps1 'whoami /groups | findstr Label > C:\klein.txt; Start-Process cmd -Verb RunAs -ArgumentList "/c whoami /groups | findstr Label > C:\gross.txt"'
+          $what = New-ScheduledTaskAction -Execute powershell.exe -Argument "-ExecutionPolicy Bypass -File C:\frage.ps1"
+          $who = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+          Register-ScheduledTask Frage -Action $what -Principal $who | Out-Null
+          Start-ScheduledTask Frage
+          Start-Sleep 25
+          "Vorher: " + (Get-Content C:\klein.txt -ErrorAction SilentlyContinue)
+          "Nach der Abfrage: " + (Get-Content C:\gross.txt -ErrorAction SilentlyContinue)
+          Set-Content "$home2\tasten.txt" "39 1e 30 2e"
           rundll32.exe user32.dll,LockWorkStation
-          Start-Sleep 7
-          & $peek bilder\getippt.bmp 14 39 1e 30 2e | Select-String -NotMatch "^Monitors"
+          Start-Sleep 20
           Copy-Item "$home2\*.bmp" bilder
           Get-Content "$home2\beweis.log"
           Get-Content "$home2\service.log" -ErrorAction SilentlyContinue

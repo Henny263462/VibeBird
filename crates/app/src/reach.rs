@@ -28,18 +28,23 @@ impl Reach {
 
     pub fn switch(hub: &mut Hub, on: bool, cx: &mut Context<Hub>) {
         if !on && system::has_stage() {
-            Self::stage(hub, false, cx);
+            Self::ask(hub, false, true, cx);
             return;
         }
         Self::set(hub, on, cx);
     }
 
     pub fn stage(hub: &mut Hub, on: bool, cx: &mut Context<Hub>) {
+        Self::ask(hub, on, false, cx);
+    }
+
+    fn ask(hub: &mut Hub, on: bool, close: bool, cx: &mut Context<Hub>) {
+        hub.reach.problem = None;
         let asking = hub.runtime.spawn_blocking(move || system::allow_stage(on));
         cx.spawn(async move |this, cx| {
             let done = asking.await.unwrap_or(false);
-            this.update(cx, |hub, cx| match (on, done) {
-                (false, true) => Self::set(hub, false, cx),
+            this.update(cx, |hub, cx| match (close, done) {
+                (true, true) => Self::set(hub, false, cx),
                 (_, true) => cx.notify(),
                 _ => {
                     hub.reach.problem = Some("Ohne Administratorrechte lässt sich das nicht ändern.".into());

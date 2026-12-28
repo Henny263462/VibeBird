@@ -1,5 +1,3 @@
-Erste Version auf GitHub.
-
-- App, Windows-Dienst und Server-Programm aktualisieren sich jetzt selbst. Jede Version ist signiert und wird vor dem Installieren geprüft.
-- Die App wartet damit, bis kein Fenster offen ist und niemand auf den PC zugreift. Oben im Fenster gibt es sonst den Knopf "Update".
-- Startet eine neue Version nicht, kommt die alte von selbst zurück.
+- Admin-Abfragen, Sperrbildschirm und Programme mit Admin-Rechten lassen sich jetzt aus der Ferne sehen und bedienen, auch bevor sich jemand anmeldet. Dafür startest du auf dem Gerät einmal das Setup oder schaltest dort in den Einstellungen "Admin-Abfragen und Sperrbildschirm" ein. Windows fragt dabei einmal nach Admin-Rechten.
+- Über diesen Weg gibt es nur den Bildschirm, keine Konsole und keine Dateien mit Systemrechten. Herein kommen nur Geräte aus deinem NetBird.
+- Der Windows-Dienst aktualisiert sich nicht, solange jemand auf den Bildschirm zugreift.

@@ -1,6 +1,8 @@
 use super::desk::Desk;
+use super::press::Press;
 use crate::video::gpu::{Gpu, size};
 use crate::video::grab::{Grab, outputs};
+use crate::words::Act;
 use anyhow::{Context, Result};
 use std::path::Path;
 use std::time::Duration;
@@ -40,15 +42,42 @@ fn once(desk: &mut Desk, folder: &Path, number: u32) -> Result<String> {
     Ok(desk.name().into())
 }
 
+fn note(folder: &Path, told: &str) {
+    let file = std::fs::OpenOptions::new().create(true).append(true).open(folder.join("beweis.log"));
+    let _ = file.and_then(|mut file| std::io::Write::write_all(&mut file, told.as_bytes()));
+}
+
+fn hand(folder: &Path) {
+    let (mut desk, mut press) = (Desk::default(), Press::default());
+    loop {
+        std::thread::sleep(Duration::from_millis(200));
+        if !desk.follow() || desk.name() != "Winlogon" {
+            continue;
+        }
+        press.forget();
+        std::thread::sleep(Duration::from_secs(5));
+        let Some(monitor) = outputs().first().map(|output| output.about.clone()) else { continue };
+        for word in std::fs::read_to_string(folder.join("tasten.txt")).unwrap_or_default().split_whitespace() {
+            let codes: Vec<u16> = word.split('+').filter_map(|code| u16::from_str_radix(code, 16).ok()).collect();
+            for (codes, down) in [(codes.clone(), true), (codes.into_iter().rev().collect(), false)] {
+                codes.into_iter().for_each(|code| press.act(Act::Key { code, down }, &monitor));
+            }
+            note(folder, &format!("Taste {word}\n"));
+            std::thread::sleep(Duration::from_millis(1200));
+        }
+    }
+}
+
 pub fn run(folder: &Path) {
+    let own = folder.to_path_buf();
+    std::thread::spawn(move || hand(&own));
     let mut desk = Desk::default();
-    for number in 0.. {
+    for number in 0..1000 {
         let told = match once(&mut desk, folder, number) {
             Ok(name) => format!("{number} {name}\n"),
             Err(error) => format!("{number} {} {error:#}\n", desk.name()),
         };
-        let file = std::fs::OpenOptions::new().create(true).append(true).open(folder.join("beweis.log"));
-        let _ = file.and_then(|mut file| std::io::Write::write_all(&mut file, told.as_bytes()));
-        std::thread::sleep(Duration::from_secs(2));
+        note(folder, &told);
+        std::thread::sleep(Duration::from_secs(1));
     }
 }
