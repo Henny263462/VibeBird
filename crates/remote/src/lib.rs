@@ -1,3 +1,4 @@
+#[cfg_attr(target_os = "ios", allow(dead_code))]
 mod about;
 mod copy;
 mod door;
@@ -10,6 +11,7 @@ mod host_door;
 mod host_files;
 #[cfg(not(target_os = "ios"))]
 mod host_shell;
+#[cfg_attr(target_os = "ios", allow(dead_code))]
 mod roster;
 mod session;
 mod shell;

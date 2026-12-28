@@ -6,6 +6,8 @@ mod post;
 pub mod press;
 #[cfg(feature = "trial")]
 pub mod proof;
+#[cfg(test)]
+mod typing;
 
 use crate::net::packet::Pong;
 use crate::net::rate::Rate;

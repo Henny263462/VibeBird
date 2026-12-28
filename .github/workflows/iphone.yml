@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, iphone]
+  release:
+    types: [published]
 permissions:
   contents: read
 concurrency:
@@ -14,13 +16,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
+      - uses: actions/cache/restore@v4
+        id: cache
+        with: &cache
           path: |
             ~/.cargo/registry
             target
-            iphone/bau/pakete
-          key: iphone-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'iphone/project.yml') }}
+          key: iphone-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Tools
         run: |
           rustup target add aarch64-apple-ios aarch64-apple-ios-sim
@@ -29,6 +31,9 @@ jobs:
           xcodebuild -version
       - name: Core
         run: sh iphone/kern.sh
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: *cache
       - name: App
         run: sh iphone/bau.sh
       - uses: actions/upload-artifact@v4
@@ -44,3 +49,19 @@ jobs:
           path: |
             iphone/bau/bilder
             iphone/bau/*.log
+  release:
+    if: github.event_name == 'release'
+    needs: app
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: VibeBird-ipa
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 iphone/quelle.py VibeBird.ipa notes.md sidestore.json
+          gh release upload "${{ github.event.release.tag_name }}" VibeBird.ipa sidestore.json --clobber
