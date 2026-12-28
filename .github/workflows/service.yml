@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: cargo build --profile quick -p vibebird-service --features trial
       - run: cargo build --profile quick -p vibebird-screen --example peek
-      - name: Lock screen and admin prompt
+      - name: Lock screen
         timeout-minutes: 4
         shell: pwsh
         run: |
@@ -23,22 +23,12 @@ jobs:
           New-Item "$home2\bildschirm.an" | Out-Null
           New-Service VibeBird -BinaryPathName "`"$home2\vibebird-service.exe`" run" -StartupType Manual | Out-Null
           $rules = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
-          "UAC an: " + (Get-ItemProperty $rules).EnableLUA
-          Set-ItemProperty $rules ConsentPromptBehaviorAdmin 2
-          Set-ItemProperty $rules PromptOnSecureDesktop 1
           Set-ItemProperty $rules DisableCAD 1 -Type DWord
           Start-Service VibeBird
           Start-Sleep 5
           Get-Process vibebird-service -ErrorAction SilentlyContinue | Format-Table Id, SessionId
           $peek = "target\quick\examples\peek.exe"
           & $peek bilder\offen.bmp 5 | Select-String -NotMatch "^Monitors"
-          Set-Content "$home2\tasten.txt" "38+15"
-          Set-Content C:\Users\Public\frage.ps1 'whoami /groups | findstr Label > C:\Users\Public\klein.txt; Start-Process cmd -Verb RunAs -ErrorVariable no -ArgumentList "/c whoami /groups | findstr Label > C:\Users\Public\gross.txt"; "$no" >> C:\Users\Public\klein.txt'
-          Set-ItemProperty $rules FilterAdministratorToken 1 -Type DWord
-          .github\test\plain.ps1 "powershell.exe -ExecutionPolicy Bypass -File C:\Users\Public\frage.ps1"
-          Start-Sleep 25
-          "Vorher: " + (Get-Content C:\Users\Public\klein.txt -ErrorAction SilentlyContinue)
-          "Nach der Abfrage: " + (Get-Content C:\Users\Public\gross.txt -ErrorAction SilentlyContinue)
           Set-Content "$home2\tasten.txt" "39 1e 30 2e"
           rundll32.exe user32.dll,LockWorkStation
           Start-Sleep 20
