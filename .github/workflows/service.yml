@@ -33,10 +33,8 @@ jobs:
           & $peek bilder\offen.bmp 5 | Select-String -NotMatch "^Monitors"
           Set-Content "$home2\tasten.txt" "38+15"
           Set-Content C:\frage.ps1 'whoami /groups | findstr Label > C:\klein.txt; Start-Process cmd -Verb RunAs -ArgumentList "/c whoami /groups | findstr Label > C:\gross.txt"'
-          $what = New-ScheduledTaskAction -Execute powershell.exe -Argument "-ExecutionPolicy Bypass -File C:\frage.ps1"
-          $who = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
-          Register-ScheduledTask Frage -Action $what -Principal $who | Out-Null
-          Start-ScheduledTask Frage
+          icacls C:\ /grant "*S-1-5-32-545:(OI)(CI)M" | Out-Null
+          runas.exe /trustlevel:0x20000 "powershell.exe -ExecutionPolicy Bypass -File C:\frage.ps1"
           Start-Sleep 25
           "Vorher: " + (Get-Content C:\klein.txt -ErrorAction SilentlyContinue)
           "Nach der Abfrage: " + (Get-Content C:\gross.txt -ErrorAction SilentlyContinue)
