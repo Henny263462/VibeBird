@@ -45,7 +45,7 @@ Als `NAME` öffnen sich Konsole und Dateien. `--from` nennt die NetBird-Adressen
 
 Ein Gerät lässt andere erst herein, wenn du „Für deine Geräte erreichbar“ einschaltest. Dann darf jedes Gerät, das du in deinem NetBird siehst, dort Bildschirm, Konsole und Dateien öffnen, ohne zu fragen. VibeBird lauscht nur auf der NetBird-Adresse, nie im lokalen Netz oder im Internet.
 
-Admin-Abfragen und den Sperrbildschirm zeigt der Windows-Dienst, weil normale Programme dort nicht hinkommen. Das Setup richtet ihn ein, ausschalten kannst du ihn mit „Admin-Abfragen und Sperrbildschirm“. Er läuft mit Systemrechten, gibt aber nur den Bildschirm heraus, keine Konsole und keine Dateien.
+Admin-Abfragen und den Sperrbildschirm zeigt der Windows-Dienst, weil normale Programme dort nicht hinkommen. Das schaltest du mit „Admin-Abfragen und Sperrbildschirm“ ein oder aus. Bei Geräten, die schon erreichbar sind, macht es das Setup. Er läuft mit Systemrechten, gibt aber nur den Bildschirm heraus, keine Konsole und keine Dateien.
 
 ## Updates
 

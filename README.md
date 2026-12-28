@@ -45,7 +45,7 @@ sudo ./vibebird-server install --user NAME --from ADDRESS,ADDRESS
 
 A device lets others in only after you switch on "Für deine Geräte erreichbar". From then on every device in your NetBird network that you can see may open its screen, console and files without asking. VibeBird listens only on the NetBird address, never on the local network or the internet.
 
-Admin prompts and the lock screen come from the Windows service, because ordinary programs cannot reach them. The setup installs it, and "Admin-Abfragen und Sperrbildschirm" switches it off. It runs with system rights but only hands out the screen, no console and no files.
+Admin prompts and the lock screen come from the Windows service, because ordinary programs cannot reach them. Switch this on or off with "Admin-Abfragen und Sperrbildschirm". On devices that are already reachable the setup does it. It runs with system rights but only hands out the screen, no console and no files.
 
 ## Updates
 
