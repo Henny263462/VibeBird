@@ -9,6 +9,8 @@ mod old;
 #[cfg(windows)]
 mod place;
 #[cfg(windows)]
+mod renew;
+#[cfg(windows)]
 mod signature;
 #[cfg(windows)]
 mod update;
@@ -22,6 +24,10 @@ fn main() {
         Some("install") => install::install(given.get(1).map(String::as_str)),
         Some("remove") => install::remove(),
         Some("run") => watch::run(),
+        Some("version") => {
+            println!("{}", renew::VERSION);
+            Ok(())
+        }
         Some("fetch") => fetch::fetch(std::path::Path::new(&given[1])).map(|_| ()),
         _ => Err("install, remove oder run".into()),
     };

@@ -1,4 +1,6 @@
 #[cfg(unix)]
+mod renew;
+#[cfg(unix)]
 mod setup;
 #[cfg(unix)]
 mod update;
@@ -23,7 +25,11 @@ fn main() {
         (Some("install"), Some(user), Some(from)) => setup::install(&user, &from),
         (Some("remove"), ..) => setup::remove(),
         (Some("run"), _, Some(from)) => run::run(&from),
-        (Some("update"), ..) => update::update(),
+        (Some("update"), ..) => update::update().and(renew::renew()),
+        (Some("version"), ..) => {
+            println!("{}", renew::VERSION);
+            Ok(())
+        }
         _ => Err(HELP.into()),
     };
     if let Err(problem) = done {

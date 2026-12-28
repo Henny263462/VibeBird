@@ -1,4 +1,5 @@
 use crate::place::{Done, Explain, note};
+use crate::renew::renew;
 use crate::update::update;
 use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -60,6 +61,11 @@ fn keep(rung: &Receiver<()>) {
             && let Err(problem) = update()
         {
             note(&problem);
+        }
+        match renew() {
+            Ok(true) => std::process::exit(0),
+            Ok(false) => {}
+            Err(problem) => note(&problem),
         }
         wait = HOUR;
     }

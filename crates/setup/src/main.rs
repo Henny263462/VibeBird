@@ -3,6 +3,7 @@
 mod entries;
 mod raise;
 mod remove;
+mod renew;
 
 use flate2::read::DeflateDecoder;
 use std::io::{Error, Read, Result};
@@ -47,9 +48,11 @@ fn unpack(data: &[u8], target: &Path) -> Result<()> {
     if whole.is_empty() {
         return Err(Error::other("Das Setup ist unvollständig."));
     }
+    let fresh = target.with_extension("neu");
+    std::fs::write(&fresh, &whole)?;
     let mut last = Ok(());
     for _ in 0..20 {
-        last = std::fs::write(target, &whole);
+        last = std::fs::rename(&fresh, target);
         if last.is_ok() {
             break;
         }
@@ -58,16 +61,14 @@ fn unpack(data: &[u8], target: &Path) -> Result<()> {
     last
 }
 
-fn install() -> Result<bool> {
+fn install() -> Result<()> {
     let folder = folder();
     std::fs::create_dir_all(&folder)?;
-    let ran = stop();
     unpack(APP, &folder.join(PROGRAM))?;
     unpack(SERVICE, &folder.join(HELPER))?;
     let _ = std::fs::remove_file(folder.join(LIBRARY));
     std::fs::copy(std::env::current_exe()?, folder.join(REMOVER))?;
-    entries::create(&folder).map_err(|error| Error::other(error.message()))?;
-    Ok(ran)
+    entries::create(&folder).map_err(|error| Error::other(error.message()))
 }
 
 fn main() {
@@ -77,13 +78,13 @@ fn main() {
         remove::run(has("--quiet"));
         return;
     }
+    if has("--quiet") {
+        renew::run(has("--start"), has("--shown"));
+        return;
+    }
+    stop();
     match install() {
-        Ok(ran) if has("--quiet") => {
-            if ran {
-                let _ = Command::new(folder().join(PROGRAM)).arg("--hidden").spawn();
-            }
-        }
-        Ok(_) => {
+        Ok(()) => {
             let _ = Command::new(folder().join(PROGRAM)).spawn();
             raise::service();
         }

@@ -1,0 +1,28 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: cargo test --locked --workspace
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rules for the code
+        run: |
+          ! find crates -name '*.rs' -print0 | xargs -0 wc -l | awk '$2 != "total" && $1 > 300' | grep .
+          ! grep -rnE '^\s*//' crates --include='*.rs'
+      - run: cargo test --locked -p vibebird-server -p vibebird-remote -p vibebird-update

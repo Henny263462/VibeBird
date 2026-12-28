@@ -1,6 +1,7 @@
 use super::Settings;
 use super::parts::{line, title};
 use crate::account::readable;
+use crate::renew::{News, VERSION};
 use crate::theme::Colors;
 use crate::ui::widgets::{choice, choices, quiet_button};
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
@@ -26,9 +27,30 @@ impl Settings {
             .child(line("Fehlerbericht von NetBird", "Sammelt Protokolle in einer ZIP-Datei auf diesem PC. Es wird nichts verschickt.", make, c))
             .children(made)
             .child(title("Über", c))
-            .child(line("VibeBird", concat!("Version ", env!("CARGO_PKG_VERSION")), div(), c))
+            .child(self.news(c, cx))
             .child(line("NetBird", version, div(), c))
             .into_any_element()
+    }
+
+    fn news(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let news = self.hub.read(cx).news.clone();
+        let (state, label) = match &news {
+            News::Unknown => (String::new(), Some("Nach Updates suchen")),
+            News::Asking => ("Suche nach Updates …".into(), None),
+            News::Current => ("Du hast die neueste Version.".into(), Some("Nochmal suchen")),
+            News::Loading(version) => (format!("{version} wird geladen …"), None),
+            News::Ready(version) => (format!("{version} ist bereit."), Some("Jetzt aktualisieren")),
+            News::Failed(reason) => (format!("Update hat nicht geklappt: {reason}"), Some("Nochmal versuchen")),
+        };
+        let button = label.map(|label| {
+            quiet_button("renew", label, c).h(px(36.)).on_click(cx.listener(|settings, _, _, cx| {
+                settings.hub.update(cx, |hub, cx| match hub.news {
+                    News::Ready(_) => hub.renew(true, cx),
+                    _ => hub.look_for_news(cx),
+                });
+            }))
+        });
+        line("VibeBird", format!("Version {VERSION}. {state}"), div().children(button), c)
     }
 
     fn levels(&self, c: &Colors, cx: &mut Context<Self>) -> Div {

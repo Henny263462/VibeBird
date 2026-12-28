@@ -42,6 +42,31 @@ async fn terminal_answers_and_resizes() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn host_knows_when_guests_are_gone() {
+    let folder = tempfile::tempdir().unwrap();
+    let key = HostKey::load(&folder.path().join("host.key")).unwrap();
+    let (near, far) = tokio::io::duplex(256 * 1024);
+    let extra = Extra::default();
+    let shared = extra.clone();
+    tokio::spawn(async move { serve(far, &key, None, shared).await });
+    let session = Session::open(near, &guest()).await.unwrap();
+    assert!(!extra.is_busy());
+    let shell = Shell::open(&session, 80, 24).await.unwrap();
+    let files = Place::remote(&session).await.unwrap();
+    assert!(extra.is_busy());
+    drop(shell);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(extra.is_busy());
+    drop(files);
+    let calm = async {
+        while extra.is_busy() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    timeout(Duration::from_secs(5), calm).await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn wrong_user_and_changed_identity_are_refused() {
     let folder = tempfile::tempdir().unwrap();
     let other = Access { user: "jemand".into(), password: Some("falsch".into()), known: None };

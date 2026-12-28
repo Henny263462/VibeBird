@@ -1,6 +1,6 @@
 [package]
 name = "vibebird"
-version = "0.3.0"
+version.workspace = true
 edition = "2024"
 
 [features]
@@ -20,6 +20,7 @@ tray-icon = { version = "0.28", default-features = false }
 vibebird-link = { path = "../link" }
 vibebird-remote = { path = "../remote" }
 vibebird-screen = { path = "../screen" }
+vibebird-update = { path = "../update" }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security",

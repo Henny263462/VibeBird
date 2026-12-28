@@ -11,6 +11,7 @@ use vibebird_remote::{Extra, HOST_PORT, HostKey, Meeting, answer};
 pub struct Reach {
     open: Option<(String, AbortHandle)>,
     welcome: Arc<RwLock<HashSet<IpAddr>>>,
+    guests: Extra,
     pub problem: Option<String>,
 }
 
@@ -21,6 +22,10 @@ impl Drop for Reach {
 }
 
 impl Reach {
+    pub fn is_busy(&self) -> bool {
+        self.guests.is_busy()
+    }
+
     pub fn switch(hub: &mut Hub, on: bool, cx: &mut Context<Hub>) {
         hub.saved.reachable = on;
         hub.saved.store();
@@ -45,7 +50,8 @@ impl Reach {
             Ok(key) => {
                 let welcome = hub.reach.welcome.clone();
                 let extra = Extra::new(|Meeting { stream, own, peer }| drop(tokio::spawn(vibebird_screen::host::serve(stream, own, peer))));
-                let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from), extra);
+                let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from), extra.clone());
+                hub.reach.guests = extra;
                 hub.reach.open = Some((hub.own_address.clone(), hub.runtime.spawn(answering).abort_handle()));
             }
             Err(error) => hub.reach.problem = Some(error.to_string()),

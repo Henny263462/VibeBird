@@ -14,7 +14,7 @@ impl Settings {
         let hub = self.hub.read(cx);
         let (reachable, stay, ready) = (hub.saved.reachable, !hub.saved.drop_on_quit, hub.phase == Phase::Ready);
         let account = format!("{} · {} · {}", hub.own_name, hub.own_address, hub.server.trim_start_matches("https://"));
-        let autostart = self.autostart;
+        let (autostart, updates) = (self.autostart, !hub.saved.manual_updates);
         div()
             .child(title("VibeBird", c))
             .child(line("Farben", "Wie Windows, immer dunkel oder immer hell.", self.looks(c, cx), c))
@@ -32,6 +32,18 @@ impl Settings {
                     system::start_with_windows(!autostart);
                     settings.autostart = system::starts_with_windows();
                     cx.notify();
+                })),
+                c,
+            ))
+            .child(line(
+                "Von allein aktualisieren",
+                "Neue Versionen kommen von selbst, wenn kein Fenster offen ist und niemand zugreift.",
+                switch("updates", updates, c).on_click(cx.listener(move |settings, _, _, cx| {
+                    settings.hub.update(cx, |hub, cx| {
+                        hub.saved.manual_updates = updates;
+                        hub.saved.store();
+                        cx.notify();
+                    });
                 })),
                 c,
             ))

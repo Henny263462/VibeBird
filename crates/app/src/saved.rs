@@ -43,6 +43,7 @@ pub struct Saved {
     pub look: Look,
     pub reachable: bool,
     pub drop_on_quit: bool,
+    pub manual_updates: bool,
     pub known: BTreeMap<String, Known>,
     pub recent: Vec<String>,
 }

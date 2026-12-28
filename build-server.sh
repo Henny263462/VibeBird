@@ -1,6 +1,7 @@
 #!/bin/sh
 set -e
-tools="${CZB:-C:/Users/henny/.t3/tools/vibebird-build/czb}"
 cd "$(dirname "$0")"
-export PYTHONPATH="$tools" CARGO_ZIGBUILD_ZIG_PATH="$tools/ziglang/zig.exe"
-"$tools/bin/cargo-zigbuild.exe" zigbuild --release --target x86_64-unknown-linux-musl -p vibebird-server "$@"
+if [ -n "$CZB" ]; then
+  export PYTHONPATH="$CZB" CARGO_ZIGBUILD_ZIG_PATH="$CZB/ziglang/zig.exe" PATH="$PATH:$CZB/bin"
+fi
+cargo-zigbuild zigbuild --release --target x86_64-unknown-linux-musl -p vibebird-server "$@"

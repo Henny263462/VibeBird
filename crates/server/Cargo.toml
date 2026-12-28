@@ -1,8 +1,9 @@
 [package]
 name = "vibebird-server"
-version = "0.3.0"
+version.workspace = true
 edition = "2024"
 
-[dependencies]
+[target.'cfg(unix)'.dependencies]
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time"] }
 vibebird-remote = { path = "../remote" }
+vibebird-update = { path = "../update" }

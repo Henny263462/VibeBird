@@ -1,8 +1,10 @@
 use super::devices::{Kind, Open};
-use super::widgets::{icon, logo, small_icon};
+use super::widgets::{icon, logo, main_button, small_icon};
 use super::window::Main;
 use crate::device::Target;
 use crate::files::Files;
+use crate::hub::hub;
+use crate::renew::News;
 use crate::screen::{ANY, Screen};
 use crate::terminal::Console;
 use crate::theme::{Colors, colors};
@@ -95,6 +97,7 @@ impl Main {
                 ))
             })
             .child(div().flex_1().h_full().min_w(px(40.)).window_control_area(WindowControlArea::Drag))
+            .children(offer(cx))
             .child(div().px(px(6.)).child(small_icon("settings", "cog", &c).on_click(|_, _, cx| crate::windows::settings(cx))))
             .child(control("min", WindowControlArea::Min, &c))
             .child(control(if window.is_maximized() { "restore" } else { "max" }, WindowControlArea::Max, &c))
@@ -143,6 +146,12 @@ impl Main {
                 )
             })
     }
+}
+
+fn offer(cx: &Context<Main>) -> Option<Stateful<Div>> {
+    let News::Ready(version) = &hub(cx).read(cx).news else { return None };
+    let button = main_button("offer", format!("Update auf {version}"), &colors(cx)).h(px(28.)).px(px(12.)).rounded(px(8.)).text_size(px(12.5));
+    Some(button.on_click(|_, _, cx| hub(cx).update(cx, |hub, cx| hub.renew(true, cx))))
 }
 
 pub fn control(name: &'static str, area: WindowControlArea, c: &Colors) -> Stateful<Div> {

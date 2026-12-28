@@ -16,7 +16,7 @@ pub fn run(quiet: bool) {
         }
         forget = answer == IDYES;
     }
-    let _ = stop();
+    stop();
     std::thread::sleep(Duration::from_millis(500));
     if !quiet && raise::installed().exists() {
         raise::run("remove");
@@ -30,6 +30,7 @@ pub fn run(quiet: bool) {
         for name in ["settings.json", "netbird.json", "netbird-state.json", "host.key"] {
             let _ = std::fs::remove_file(local().join("VibeBird").join(name));
         }
+        let _ = std::fs::remove_dir_all(local().join("VibeBird").join("Update"));
         let _ = std::fs::remove_dir(local().join("VibeBird"));
     }
     let last = format!("/C ping -n 3 127.0.0.1 >nul & del \"{}\" & rmdir \"{}\"", folder.join(REMOVER).display(), folder.display());

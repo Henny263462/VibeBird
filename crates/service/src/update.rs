@@ -1,8 +1,9 @@
-use crate::fetch::{fetch, newest, numbers};
+use crate::fetch::{fetch, newest};
 use crate::place::{Done, Explain, NETBIRD, TUNNEL, netbird, note, own, say};
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
+use vibebird_update::numbers;
 
 pub fn tell(words: &[&str]) -> Done<String> {
     say(Command::new(netbird().join(NETBIRD)).args(words))

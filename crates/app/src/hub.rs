@@ -1,5 +1,6 @@
 use crate::connect::{self, Trouble};
 use crate::device::{Item, Seen, Target, items};
+use crate::renew::News;
 use crate::saved::{Known, Saved};
 use crate::{reach::Reach, secrets};
 use gpui::{App, AppContext, AsyncApp, Context, Entity, Global, Task, WeakEntity};
@@ -44,6 +45,7 @@ pub struct Hub {
     pub exits: Vec<Network>,
     pub quiet: bool,
     pub reach: Reach,
+    pub news: News,
     pub(crate) flow: Option<Task<()>>,
     pub(crate) seen: HashMap<String, Seen>,
     networks: Option<u64>,
@@ -75,6 +77,7 @@ impl Hub {
         };
         let hub = cx.new(|cx| {
             Self::watch(cx);
+            Self::keep_fresh(cx);
             Self {
                 net,
                 runtime,
@@ -89,6 +92,7 @@ impl Hub {
                 exits: Vec::new(),
                 quiet: true,
                 reach: Reach::default(),
+                news: News::default(),
                 flow: None,
                 seen: HashMap::new(),
                 networks: None,

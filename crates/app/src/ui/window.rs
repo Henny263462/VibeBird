@@ -3,6 +3,7 @@ use super::login::Login;
 use super::tabs::Tab;
 use crate::device::Target;
 use crate::hub::{Phase, hub};
+use crate::renew::News;
 use crate::theme::{self, FONT, colors};
 use gpui::{Context, Entity, KeyDownEvent, Subscription, Window, div, prelude::*, px};
 
@@ -12,6 +13,7 @@ pub struct Main {
     pub(super) tabs: Vec<Tab>,
     pub(super) active: Option<usize>,
     pub(super) signed_in: bool,
+    offered: News,
     _watch: Vec<Subscription>,
 }
 
@@ -24,6 +26,10 @@ impl Main {
             cx.subscribe_in(&devices, window, |main, _, Open(target, kind): &Open, window, cx| main.open(target.clone(), *kind, window, cx)),
             cx.observe(&hub, |main, hub, cx| {
                 let signed_in = matches!(hub.read(cx).phase, Phase::Ready);
+                if main.offered != hub.read(cx).news {
+                    main.offered = hub.read(cx).news.clone();
+                    cx.notify();
+                }
                 if main.signed_in != signed_in {
                     main.signed_in = signed_in;
                     if !signed_in {
@@ -39,7 +45,7 @@ impl Main {
             }),
         ];
         let signed_in = matches!(hub.read(cx).phase, Phase::Ready);
-        Self { login, devices, tabs: Vec::new(), active: None, signed_in, _watch: watch }
+        Self { login, devices, tabs: Vec::new(), active: None, signed_in, offered: News::default(), _watch: watch }
     }
 
     pub fn open(&mut self, target: Target, kind: Kind, window: &mut Window, cx: &mut Context<Self>) {

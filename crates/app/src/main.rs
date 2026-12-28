@@ -8,6 +8,7 @@ mod files;
 mod hub;
 mod notice;
 mod reach;
+mod renew;
 mod saved;
 mod scout;
 mod screen;

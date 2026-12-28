@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 
@@ -19,11 +20,31 @@ pub struct Meeting {
 }
 
 #[derive(Clone, Default)]
-pub struct Extra(Option<Arc<dyn Fn(Meeting) + Send + Sync>>);
+pub struct Extra {
+    show: Option<Arc<dyn Fn(Meeting) + Send + Sync>>,
+    visits: Arc<AtomicUsize>,
+}
 
 impl Extra {
     pub fn new(show: impl Fn(Meeting) + Send + Sync + 'static) -> Self {
-        Self(Some(Arc::new(show)))
+        Self { show: Some(Arc::new(show)), visits: Arc::default() }
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.visits.load(Ordering::Relaxed) > 0
+    }
+
+    fn visit(&self) -> Visit {
+        self.visits.fetch_add(1, Ordering::Relaxed);
+        Visit(self.visits.clone())
+    }
+}
+
+struct Visit(Arc<AtomicUsize>);
+
+impl Drop for Visit {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
     }
 }
 
@@ -74,6 +95,7 @@ where
 #[derive(Default)]
 struct Guest {
     channels: HashMap<ChannelId, Channel<Msg>>,
+    visits: HashMap<ChannelId, Visit>,
     sizes: HashMap<ChannelId, (u16, u16)>,
     terminals: HashMap<ChannelId, Terminal>,
     ends: Option<(IpAddr, IpAddr)>,
@@ -93,6 +115,7 @@ impl Handler for Guest {
         reply: ChannelOpenHandle,
         _: &mut Session,
     ) -> std::result::Result<(), Self::Error> {
+        self.visits.insert(channel.id(), self.extra.visit());
         self.channels.insert(channel.id(), channel);
         reply.accept().await;
         Ok(())
@@ -126,7 +149,7 @@ impl Handler for Guest {
 
     async fn subsystem_request(&mut self, channel: ChannelId, name: &str, session: &mut Session) -> std::result::Result<(), Self::Error> {
         match self.channels.remove(&channel) {
-            Some(open) if name == "screen" => match (&self.extra.0, self.ends) {
+            Some(open) if name == "screen" => match (&self.extra.show, self.ends) {
                 (Some(show), Some((own, peer))) => {
                     session.channel_success(channel)?;
                     show(Meeting { stream: open.into_stream(), own, peer });
@@ -167,6 +190,7 @@ impl Handler for Guest {
 
     async fn channel_close(&mut self, channel: ChannelId, _: &mut Session) -> std::result::Result<(), Self::Error> {
         self.channels.remove(&channel);
+        self.visits.remove(&channel);
         self.terminals.remove(&channel);
         Ok(())
     }
