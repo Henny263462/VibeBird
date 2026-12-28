@@ -2,7 +2,7 @@ use crate::device::Target;
 use std::io::{Error as Failure, ErrorKind};
 use std::time::Duration;
 use tokio::net::TcpStream;
-use vibebird_remote::{Access, Error, HOST_PORT, Session};
+use vibebird_remote::{Access, Error, HOST_PORT, STAGE_PORT, Session};
 
 const PATIENCE: Duration = Duration::from_secs(12);
 
@@ -14,7 +14,11 @@ pub enum Trouble {
 }
 
 pub async fn open(target: Target, access: Access) -> Result<Session, Trouble> {
-    let port = if target.vibebird { HOST_PORT } else { 22 };
+    let port = match (target.stage, target.vibebird) {
+        (true, _) => STAGE_PORT,
+        (_, true) => HOST_PORT,
+        _ => 22,
+    };
     let dialing = TcpStream::connect(format!("{}:{port}", target.address));
     let stream = match tokio::time::timeout(PATIENCE, dialing).await {
         Ok(Ok(stream)) => stream,

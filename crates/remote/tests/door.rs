@@ -19,13 +19,13 @@ async fn door_greets_refuses_strangers_and_cuts_when_closed() {
     let address = SocketAddr::new(HERE, HOST_PORT);
     let closed = tokio::spawn(answer(address, key.clone(), |_| false, Extra::default()));
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(knock(HERE).await, Kind::Plain);
+    assert_eq!(knock(HERE, HOST_PORT).await, Kind::Plain);
     assert!(enter().await.is_none());
     closed.abort();
     let _ = closed.await;
     let open = tokio::spawn(answer(address, key, |from| from == HERE, Extra::default()));
     tokio::time::sleep(Duration::from_millis(2500)).await;
-    assert_eq!(knock(HERE).await, if cfg!(windows) { Kind::Desktop } else { Kind::Server });
+    assert_eq!(knock(HERE, HOST_PORT).await, if cfg!(windows) { Kind::Desktop } else { Kind::Server });
     let session = enter().await.unwrap();
     let (_shell, mut output) = Shell::open(&session, 80, 24).await.unwrap();
     assert!(timeout(Duration::from_secs(20), output.recv()).await.unwrap().is_some());

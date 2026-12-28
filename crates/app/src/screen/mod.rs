@@ -44,13 +44,14 @@ pub struct Screen {
 }
 
 impl Screen {
-    pub fn new(target: Target, monitor: u32, alone: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(mut target: Target, monitor: u32, alone: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let watch = cx.observe_window_activation(window, |screen, window, _| {
             if window.is_window_active() {
                 screen.frame.focus();
             }
         });
         let view = hub(cx).read(cx).saved.views.get(&target.address).cloned().unwrap_or_default();
+        target.stage = target.deep;
         let mut screen = Self {
             target,
             state: State::Opening,
@@ -160,7 +161,10 @@ impl Screen {
             let opened = connecting.await;
             let _ = this.update_in(cx, |screen, window, cx| match opened {
                 Ok(session) => screen.begin(session, window, cx),
-                Err(_) => screen.lose("Die Verbindung ist weg.".into(), window, cx),
+                Err(_) => {
+                    screen.target.stage = screen.target.deep && !screen.target.stage;
+                    screen.lose("Die Verbindung ist weg.".into(), window, cx);
+                }
             });
         }));
     }

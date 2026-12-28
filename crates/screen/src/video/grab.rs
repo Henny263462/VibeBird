@@ -76,7 +76,7 @@ impl Grab {
     pub fn open(wanted: &Output) -> Result<Self> {
         let gpu = Gpu::on(Some(&wanted.adapter))?;
         let copy = unsafe { wanted.output.DuplicateOutput(&gpu.device) }
-            .context("Der Bildschirm ist gerade gesperrt oder zeigt eine Abfrage von Windows.")?;
+            .context("Der Bildschirm ist gesperrt oder zeigt eine Abfrage von Windows. Damit das auch von hier geht, schalte dort in den Einstellungen „Admin-Abfragen und Sperrbildschirm“ ein.")?;
         let turn = unsafe { copy.GetDesc() }.Rotation;
         let (width, height) = (wanted.about.width, wanted.about.height);
         let raw = if turn == DXGI_MODE_ROTATION_ROTATE90 || turn == DXGI_MODE_ROTATION_ROTATE270 { (height, width) } else { (width, height) };

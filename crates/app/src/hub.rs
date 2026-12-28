@@ -211,11 +211,11 @@ impl Hub {
         trusted: Option<String>,
         cx: &mut Context<Self>,
     ) -> Task<Result<Session, Trouble>> {
-        let address = target.address.clone();
-        if let Some(session) = self.sessions.get(&address).filter(|session| !session.is_closed()) {
+        let (address, key) = (target.address.clone(), target.key());
+        if let Some(session) = self.sessions.get(&key).filter(|session| !session.is_closed()) {
             return Task::ready(Ok(session.clone()));
         }
-        let known = self.saved.known.get(&address).cloned().unwrap_or_default();
+        let known = self.saved.known.get(&key).cloned().unwrap_or_default();
         let (user, password) = match (&given, target.vibebird) {
             (_, true) => (HOST_USER.to_string(), None),
             (Some(given), _) => (given.user.trim().to_string(), Some(given.password.clone()).filter(|password| !password.is_empty())),
@@ -236,10 +236,10 @@ impl Hub {
                     Some(_) => secrets::forget(&address),
                     None => {}
                 }
-                hub.saved.known.insert(address.clone(), Known { user, identity: session.identity.clone() });
+                hub.saved.known.insert(key.clone(), Known { user, identity: session.identity.clone() });
                 hub.saved.used(&address);
                 hub.saved.store();
-                hub.sessions.insert(address, session.clone());
+                hub.sessions.insert(key, session.clone());
                 cx.notify();
             });
             Ok(session)

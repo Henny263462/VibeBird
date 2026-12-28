@@ -3,18 +3,30 @@ name = "vibebird-service"
 version.workspace = true
 edition = "2024"
 
+[features]
+trial = []
+
 [target.'cfg(windows)'.dependencies]
 serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+vibebird-link = { path = "../link" }
+vibebird-remote = { path = "../remote" }
+vibebird-screen = { path = "../screen" }
 vibebird-update = { path = "../update" }
 windows = { version = "0.62", features = [
     "Win32_Foundation",
+    "Win32_Security",
     "Win32_Security_Cryptography",
     "Win32_Security_Cryptography_Catalog",
     "Win32_Security_Cryptography_Sip",
     "Win32_Security_WinTrust",
+    "Win32_System_JobObjects",
     "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
     "Win32_System_Services",
     "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

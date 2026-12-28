@@ -1,4 +1,5 @@
 use std::os::windows::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
 use std::ptr::null;
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
@@ -53,8 +54,27 @@ pub fn only_once(show: impl Fn() + Send + 'static) -> bool {
     true
 }
 
-pub fn as_admin(words: &str) -> bool {
-    let Ok(program) = std::env::current_exe() else { return false };
+fn service() -> PathBuf {
+    std::env::var_os("ProgramFiles").map_or_else(|| r"C:\Program Files".into(), PathBuf::from).join("VibeBird").join("vibebird-service.exe")
+}
+
+pub fn has_stage() -> bool {
+    service().with_file_name("bildschirm.an").exists()
+}
+
+pub fn allow_stage(on: bool) -> bool {
+    let Ok(app) = std::env::current_exe() else { return false };
+    let installed = service();
+    let words = if on { format!("install \"{}\" --screen", app.display()) } else { "allow off".into() };
+    let program = if on { app.with_file_name("vibebird-service.exe") } else { installed };
+    as_admin(&program, &words) && has_stage() == on
+}
+
+pub fn change_as_admin(words: &str) -> bool {
+    std::env::current_exe().is_ok_and(|program| as_admin(&program, words))
+}
+
+fn as_admin(program: &Path, words: &str) -> bool {
     let (verb, program, words) = (wide("runas"), wide(&program.to_string_lossy()), wide(words));
     let mut about = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,

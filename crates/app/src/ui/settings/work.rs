@@ -31,7 +31,7 @@ impl Settings {
         let work = |net: NetBird| async move {
             match net.change(change.clone()).await {
                 Err(Error::NetBird(text)) if text.to_lowercase().contains("privileg") => {
-                    let asked = tokio::task::spawn_blocking(move || system::as_admin(&format!("{} {}", system::CHANGE, change.to_text()))).await;
+                    let asked = tokio::task::spawn_blocking(move || system::change_as_admin(&format!("{} {}", system::CHANGE, change.to_text()))).await;
                     match asked {
                         Ok(true) => Ok(()),
                         _ => Err(Error::NetBird("Ohne Administratorrechte lässt sich das nicht ändern.".into())),
