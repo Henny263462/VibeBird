@@ -198,7 +198,7 @@ impl Console {
             .text_size(px(12.5))
             .text_color(c.mid)
             .child(div().flex().items_center().gap(px(7.)).child(dot(live, c)).child(text))
-            .children(latency.filter(|_| live))
+            .children(latency.filter(|text| live && text.ends_with("ms")))
             .children(self.title.clone().map(|title| div().flex_1().min_w_0().truncate().text_color(c.low).child(title)))
             .child(div().flex_1())
             .child(

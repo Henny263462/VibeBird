@@ -9,7 +9,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::time::timeout;
 
 const PATIENCE: Duration = Duration::from_secs(20);
-const KEY_NAMES: [&str; 3] = ["id_ed25519", "id_ecdsa", "id_rsa"];
+const MOST_KEYS: usize = 5;
 
 #[derive(Clone, Default)]
 pub struct Access {
@@ -128,6 +128,15 @@ async fn with_password(handle: &mut Handle<Watch>, user: &str, password: &str) -
 }
 
 fn key_files() -> Vec<PathBuf> {
-    let folder = dirs::home_dir().unwrap_or_default().join(".ssh");
-    KEY_NAMES.iter().map(|name| folder.join(name)).filter(|path| path.is_file()).collect()
+    let Ok(found) = std::fs::read_dir(dirs::home_dir().unwrap_or_default().join(".ssh")) else { return Vec::new() };
+    let mut keys: Vec<PathBuf> = found
+        .flatten()
+        .map(|item| item.path())
+        .filter(|path| path.extension().is_some_and(|ending| ending == "pub"))
+        .map(|path| path.with_extension(""))
+        .filter(|path| path.is_file())
+        .collect();
+    keys.sort_by_key(|path| (!path.file_name().is_some_and(|name| name.to_string_lossy().starts_with("id_")), path.clone()));
+    keys.truncate(MOST_KEYS);
+    keys
 }

@@ -31,7 +31,7 @@ impl EventEmitter<Opened> for Gate {}
 impl Gate {
     pub fn new(target: Target, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let known = hub(cx).read(cx).saved.known.get(&target.address).cloned().unwrap_or_default();
-        let user = cx.new(|cx| InputState::new(window, cx).placeholder("root").default_value(known.user));
+        let user = cx.new(|cx| InputState::new(window, cx).placeholder("Benutzername").default_value(known.user));
         let password = cx.new(|cx| InputState::new(window, cx).placeholder("Leer lassen für SSH-Schlüssel").masked(true));
         let watch = vec![cx.subscribe_in(&user, window, Self::typed), cx.subscribe_in(&password, window, Self::typed)];
         let mut gate = Self { target, state: State::Connecting, user, password, remember: true, trusted: None, _watch: watch };

@@ -22,6 +22,7 @@ pub async fn open(net: NetBird, target: Target, access: Access) -> Result<Sessio
         Error::Denied if target.vibebird => Trouble::Failed(format!("{} hat die Anmeldung abgelehnt.", target.name)),
         Error::Denied => Trouble::Access(Some("Benutzer oder Passwort stimmt nicht.".into())),
         Error::Changed { found } => Trouble::Changed(found),
+        _ if target.vibebird => Trouble::Failed(explain(&target, "refused")),
         other => Trouble::Failed(other.to_string()),
     })
 }
