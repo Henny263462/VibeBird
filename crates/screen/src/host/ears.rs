@@ -1,4 +1,5 @@
 use super::Line;
+use super::desk::Desk;
 use super::press::Press;
 use crate::net::packet::{self, Packet};
 use std::sync::atomic::Ordering;
@@ -8,6 +9,7 @@ use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THR
 pub fn run(line: &Line) {
     let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
     let mut press = Press::default();
+    let mut desk = Desk::default();
     let mut buffer = [0u8; 2048];
     let _ = line.socket.send(&packet::pong(&line.pong(0)));
     while !line.stopped() {
@@ -15,6 +17,9 @@ pub fn run(line: &Line) {
         *line.heard.lock().unwrap() = Instant::now();
         match packet::read(&buffer[..length]) {
             Some(Packet::Acts(first, acts)) => {
+                if desk.follow_sometimes() {
+                    press.forget();
+                }
                 let monitor = line.monitor.lock().unwrap().clone();
                 let mut done = line.done.load(Ordering::Relaxed);
                 for (number, act) in (first..).zip(acts) {

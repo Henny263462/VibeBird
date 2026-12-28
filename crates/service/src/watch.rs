@@ -1,7 +1,9 @@
 use crate::place::{Done, Explain, note};
 use crate::renew::renew;
+use crate::{launch, stage};
 use crate::update::update;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 use windows::Win32::System::Services::{
@@ -13,10 +15,12 @@ use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::core::{PWSTR, w};
 
 const FIRST: Duration = Duration::from_secs(45);
+const SOON: Duration = Duration::from_secs(10 * 60);
 const HOUR: Duration = Duration::from_secs(60 * 60);
 const NIGHT: std::ops::RangeInclusive<u16> = 3..=5;
 
 static BELL: OnceLock<Sender<()>> = OnceLock::new();
+static STOPPED: AtomicBool = AtomicBool::new(false);
 
 pub fn run() -> Done {
     let table = [
@@ -31,7 +35,10 @@ unsafe extern "system" fn main(_: u32, _: *mut PWSTR) {
     let _ = BELL.set(bell);
     let Ok(handle) = (unsafe { RegisterServiceCtrlHandlerW(w!("VibeBird"), Some(called)) }) else { return };
     report(handle, SERVICE_RUNNING);
+    let screen = std::thread::spawn(|| launch::keep(|| STOPPED.load(Ordering::Relaxed)));
     keep(&rung);
+    STOPPED.store(true, Ordering::Relaxed);
+    let _ = screen.join();
     report(handle, SERVICE_STOPPED);
 }
 
@@ -54,10 +61,14 @@ fn report(handle: SERVICE_STATUS_HANDLE, state: SERVICE_STATUS_CURRENT_STATE) {
 }
 
 fn keep(rung: &Receiver<()>) {
-    let mut wait = FIRST;
+    let (mut wait, mut first) = (FIRST, true);
     while rung.recv_timeout(wait) == Err(RecvTimeoutError::Timeout) {
+        if stage::is_busy() {
+            wait = SOON;
+            continue;
+        }
         let hour = unsafe { GetLocalTime() }.wHour;
-        if (wait == FIRST || NIGHT.contains(&hour))
+        if (first || NIGHT.contains(&hour))
             && let Err(problem) = update()
         {
             note(&problem);
@@ -67,6 +78,6 @@ fn keep(rung: &Receiver<()>) {
             Ok(false) => {}
             Err(problem) => note(&problem),
         }
-        wait = HOUR;
+        (wait, first) = (HOUR, false);
     }
 }

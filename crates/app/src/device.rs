@@ -9,6 +9,8 @@ pub struct Target {
     pub address: String,
     pub vibebird: bool,
     pub desktop: bool,
+    pub deep: bool,
+    pub stage: bool,
 }
 
 #[derive(Clone, PartialEq)]
@@ -21,6 +23,10 @@ pub struct Item {
 }
 
 impl Target {
+    pub fn key(&self) -> String {
+        if self.stage { format!("{}/bildschirm", self.address) } else { self.address.clone() }
+    }
+
     pub fn is_phone(&self) -> bool {
         let name = self.name.to_lowercase();
         ["iphone", "ipad", "android", "pixel"].iter().any(|part| name.contains(part))
@@ -60,16 +66,18 @@ pub struct Seen {
     pub asked: Instant,
     kind: Option<Kind>,
     alive: bool,
+    deep: bool,
 }
 
 impl Seen {
     pub fn new() -> Self {
-        Self { asked: Instant::now(), kind: None, alive: false }
+        Self { asked: Instant::now(), kind: None, alive: false, deep: false }
     }
 
-    pub fn answered(&mut self, kind: Kind) {
-        self.alive = kind != Kind::Silent;
-        if self.alive {
+    pub fn answered(&mut self, kind: Kind, stage: Kind) {
+        self.deep = stage == Kind::Desktop;
+        self.alive = kind != Kind::Silent || self.deep;
+        if kind != Kind::Silent {
             self.kind = Some(kind);
         }
     }
@@ -90,11 +98,14 @@ pub fn items(devices: &[Device], seen: &HashMap<String, Seen>) -> Vec<Item> {
 
 fn item(device: &Device, seen: Option<&Seen>) -> Item {
     let kind = seen.and_then(|seen| seen.kind);
+    let deep = seen.is_some_and(|seen| seen.deep);
     let target = Target {
         name: device.name.clone(),
         address: device.address.clone(),
-        vibebird: matches!(kind, Some(Kind::Desktop | Kind::Server)),
-        desktop: kind == Some(Kind::Desktop),
+        vibebird: deep || matches!(kind, Some(Kind::Desktop | Kind::Server)),
+        desktop: deep || kind == Some(Kind::Desktop),
+        deep,
+        stage: false,
     };
     Item {
         target,
@@ -115,7 +126,7 @@ mod tests {
 
     fn seen(kinds: &[Kind]) -> Seen {
         let mut seen = Seen::new();
-        kinds.iter().for_each(|kind| seen.answered(*kind));
+        kinds.iter().for_each(|kind| seen.answered(*kind, Kind::Silent));
         seen
     }
 

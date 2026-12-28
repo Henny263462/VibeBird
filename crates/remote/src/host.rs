@@ -22,12 +22,17 @@ pub struct Meeting {
 #[derive(Clone, Default)]
 pub struct Extra {
     show: Option<Arc<dyn Fn(Meeting) + Send + Sync>>,
+    only_screen: bool,
     visits: Arc<AtomicUsize>,
 }
 
 impl Extra {
     pub fn new(show: impl Fn(Meeting) + Send + Sync + 'static) -> Self {
-        Self { show: Some(Arc::new(show)), visits: Arc::default() }
+        Self { show: Some(Arc::new(show)), only_screen: false, visits: Arc::default() }
+    }
+
+    pub fn only_screen(self) -> Self {
+        Self { only_screen: true, ..self }
     }
 
     pub fn is_busy(&self) -> bool {
@@ -137,6 +142,9 @@ impl Handler for Guest {
     }
 
     async fn shell_request(&mut self, channel: ChannelId, session: &mut Session) -> std::result::Result<(), Self::Error> {
+        if self.extra.only_screen {
+            return session.channel_failure(channel);
+        }
         let size = self.sizes.get(&channel).copied().unwrap_or((80, 24));
         match Terminal::open(size, channel, session.handle()) {
             Ok(terminal) => {
@@ -157,7 +165,7 @@ impl Handler for Guest {
                 }
                 _ => session.channel_failure(channel),
             },
-            Some(open) if name == "sftp" => {
+            Some(open) if name == "sftp" && !self.extra.only_screen => {
                 session.channel_success(channel)?;
                 tokio::spawn(russh_sftp::server::run(open.into_stream(), Shelf::default()));
                 Ok(())

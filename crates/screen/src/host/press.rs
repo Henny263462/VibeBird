@@ -47,6 +47,11 @@ impl Press {
         }
     }
 
+    pub fn forget(&mut self) {
+        self.keys.clear();
+        self.buttons.clear();
+    }
+
     pub fn release(&mut self) {
         for code in std::mem::take(&mut self.keys) {
             key(code, false);

@@ -1,4 +1,5 @@
 use super::awake::Awake;
+use super::desk::Desk;
 use super::{Line, Teller, post};
 use crate::net::split::split;
 use crate::video::codec;
@@ -48,10 +49,13 @@ impl Film {
         if codec::begin().is_err() {
             return;
         }
+        let mut desk = Desk::default();
+        desk.follow();
         let _awake = Awake::keep();
         let mut failing = None;
         let mut told = false;
         while !self.line.stopped() {
+            desk.follow();
             let began = Instant::now();
             let problem = match self.scene(orders) {
                 Ok(End::Over) => return,

@@ -1,4 +1,3 @@
-use crate::HOST_PORT;
 use crate::host::{Extra, HostKey, serve};
 use std::net::{IpAddr, Shutdown, SocketAddr};
 use std::time::Duration;
@@ -63,9 +62,9 @@ async fn entertain(stream: TcpStream, key: HostKey, extra: Extra) -> std::io::Re
     Ok(())
 }
 
-pub async fn knock(address: IpAddr) -> Kind {
+pub async fn knock(address: IpAddr, port: u16) -> Kind {
     let asking = async {
-        let mut stream = match TcpStream::connect((address, HOST_PORT)).await {
+        let mut stream = match TcpStream::connect((address, port)).await {
             Ok(stream) => stream,
             Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => return Kind::Plain,
             Err(_) => return Kind::Silent,

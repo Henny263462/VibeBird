@@ -5,7 +5,7 @@ use crate::reach::Reach;
 use crate::saved::Look;
 use crate::system;
 use crate::theme::{self, Colors, colors};
-use crate::ui::widgets::{choice, choices, quiet_button, switch};
+use crate::ui::widgets::{choice, choices, problem, quiet_button, switch};
 use gpui::{AnyElement, Context, Div, div, prelude::*, px};
 use vibebird_link::Change;
 
@@ -13,6 +13,7 @@ impl Settings {
     pub(super) fn general(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let hub = self.hub.read(cx);
         let (reachable, stay, ready) = (hub.saved.reachable, !hub.saved.drop_on_quit, hub.phase == Phase::Ready);
+        let (stage, trouble) = (system::has_stage(), hub.reach.problem.clone());
         let account = format!("{} · {} · {}", hub.own_name, hub.own_address, hub.server.trim_start_matches("https://"));
         let (autostart, updates) = (self.autostart, !hub.saved.manual_updates);
         div()
@@ -25,6 +26,16 @@ impl Settings {
                     .on_click(cx.listener(move |settings, _, _, cx| settings.hub.update(cx, |hub, cx| Reach::switch(hub, !reachable, cx)))),
                 c,
             ))
+            .when(reachable, |page| {
+                page.child(line(
+                    "Admin-Abfragen und Sperrbildschirm",
+                    "Auch das lässt sich aus der Ferne sehen und bedienen, sogar bevor sich hier jemand anmeldet. Windows fragt einmal nach.",
+                    switch("stage", stage, c)
+                        .on_click(cx.listener(move |settings, _, _, cx| settings.hub.update(cx, |hub, cx| Reach::stage(hub, !stage, cx)))),
+                    c,
+                ))
+            })
+            .children(trouble.map(|text| problem(text, c)))
             .child(line(
                 "Mit Windows starten",
                 "VibeBird startet unsichtbar und wartet unten rechts neben der Uhr.",

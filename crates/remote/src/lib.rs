@@ -15,6 +15,7 @@ pub use session::{Access, Session};
 pub use shell::Shell;
 
 pub const HOST_PORT: u16 = 22622;
+pub const STAGE_PORT: u16 = 22623;
 pub const HOST_USER: &str = "vibebird";
 
 #[derive(Debug, thiserror::Error)]

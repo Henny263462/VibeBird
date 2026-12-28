@@ -1,4 +1,4 @@
-use crate::{HELPER, PROGRAM, ask, folder};
+use crate::{HELPER, PROGRAM, ask, folder, local};
 use std::path::PathBuf;
 use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
@@ -6,7 +6,7 @@ use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, Shel
 use windows::Win32::UI::WindowsAndMessaging::{IDOK, MB_ICONINFORMATION, MB_ICONWARNING, MB_OKCANCEL, SW_HIDE};
 use windows::core::{HSTRING, PCWSTR, w};
 
-const ABOUT: &str = "VibeBird verbindet jetzt den ganzen PC und hält NetBird selbst aktuell.\n\nFalls die NetBird-App installiert ist, wird sie dabei ersetzt. Deine Anmeldung und deine Adresse bleiben. Die Verbindung ist kurz weg.\n\nWindows fragt gleich nach Administratorrechten.";
+const ABOUT: &str = "VibeBird verbindet jetzt den ganzen PC und hält NetBird selbst aktuell.\n\nIst „Für deine Geräte erreichbar“ an, können deine Geräte danach auch Admin-Abfragen und den Sperrbildschirm bedienen.\n\nFalls die NetBird-App installiert ist, wird sie dabei ersetzt. Deine Anmeldung und deine Adresse bleiben. Die Verbindung ist kurz weg.\n\nWindows fragt gleich nach Administratorrechten.";
 
 fn programs() -> PathBuf {
     std::env::var_os("ProgramFiles").map_or_else(|| r"C:\Program Files".into(), PathBuf::from).join("VibeBird")
@@ -14,6 +14,11 @@ fn programs() -> PathBuf {
 
 pub fn installed() -> PathBuf {
     programs().join(HELPER)
+}
+
+fn reachable() -> bool {
+    let saved = std::fs::read_to_string(local().join("VibeBird").join("settings.json")).unwrap_or_default();
+    saved.lines().any(|line| line.trim().trim_end_matches(',') == "\"reachable\": true")
 }
 
 fn current() -> bool {
@@ -47,7 +52,8 @@ pub fn service() {
         return;
     }
     let app = folder().join(PROGRAM);
-    match run(&format!("install \"{}\"", app.display())) {
+    let screen = if reachable() { " --screen" } else { "" };
+    match run(&format!("install \"{}\"{screen}", app.display())) {
         Some(0) => {}
         None => {
             ask("Ohne Administratorrechte bleibt alles, wie es war. Starte das Setup einfach noch einmal.", MB_ICONWARNING);
