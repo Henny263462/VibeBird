@@ -1,0 +1,141 @@
+use crate::host_files::Shelf;
+use crate::host_shell::Terminal;
+use crate::{HOST_USER, Result};
+use russh::keys::ssh_key::rand_core::UnwrapErr;
+use russh::keys::{Algorithm, PrivateKey, load_secret_key};
+use russh::server::{Auth, ChannelOpenHandle, Config, Handler, Msg, Session};
+use russh::{Channel, ChannelId, MethodKind, MethodSet, Pty};
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite};
+
+#[derive(Clone)]
+pub struct HostKey(Arc<Config>);
+
+impl HostKey {
+    pub fn load(path: &Path) -> Result<Self> {
+        let key = match load_secret_key(path, None) {
+            Ok(key) => key,
+            Err(_) => create(path)?,
+        };
+        let mut config = Config::default();
+        config.methods = MethodSet::from(&[MethodKind::None][..]);
+        config.keys = vec![key];
+        config.window_size = 8 * 1024 * 1024;
+        config.maximum_packet_size = 65535;
+        config.keepalive_interval = Some(Duration::from_secs(20));
+        config.nodelay = true;
+        Ok(Self(Arc::new(config)))
+    }
+}
+
+fn create(path: &Path) -> Result<PrivateKey> {
+    let failed = |error: russh::keys::ssh_key::Error| std::io::Error::other(error.to_string());
+    let key = PrivateKey::random(&mut UnwrapErr(getrandom::SysRng), Algorithm::Ed25519).map_err(failed)?;
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::write(path, key.to_openssh(Default::default()).map_err(failed)?.as_bytes())?;
+    Ok(key)
+}
+
+pub async fn serve<S>(stream: S, key: &HostKey) -> Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
+    let running = russh::server::run_stream(key.0.clone(), stream, Guest::default()).await?;
+    running.await?;
+    Ok(())
+}
+
+#[derive(Default)]
+struct Guest {
+    channels: HashMap<ChannelId, Channel<Msg>>,
+    sizes: HashMap<ChannelId, (u16, u16)>,
+    terminals: HashMap<ChannelId, Terminal>,
+}
+
+impl Handler for Guest {
+    type Error = russh::Error;
+
+    async fn auth_none(&mut self, user: &str) -> std::result::Result<Auth, Self::Error> {
+        Ok(if user == HOST_USER { Auth::Accept } else { Auth::reject() })
+    }
+
+    async fn channel_open_session(&mut self, channel: Channel<Msg>, reply: ChannelOpenHandle, _: &mut Session) -> std::result::Result<(), Self::Error> {
+        self.channels.insert(channel.id(), channel);
+        reply.accept().await;
+        Ok(())
+    }
+
+    async fn pty_request(
+        &mut self,
+        channel: ChannelId,
+        _: &str,
+        columns: u32,
+        rows: u32,
+        _: u32,
+        _: u32,
+        _: &[(Pty, u32)],
+        session: &mut Session,
+    ) -> std::result::Result<(), Self::Error> {
+        self.sizes.insert(channel, (small(columns), small(rows)));
+        session.channel_success(channel)
+    }
+
+    async fn shell_request(&mut self, channel: ChannelId, session: &mut Session) -> std::result::Result<(), Self::Error> {
+        let size = self.sizes.get(&channel).copied().unwrap_or((80, 24));
+        match Terminal::open(size, channel, session.handle()) {
+            Ok(terminal) => {
+                self.terminals.insert(channel, terminal);
+                session.channel_success(channel)
+            }
+            Err(_) => session.channel_failure(channel),
+        }
+    }
+
+    async fn subsystem_request(&mut self, channel: ChannelId, name: &str, session: &mut Session) -> std::result::Result<(), Self::Error> {
+        match self.channels.remove(&channel) {
+            Some(open) if name == "sftp" => {
+                session.channel_success(channel)?;
+                tokio::spawn(russh_sftp::server::run(open.into_stream(), Shelf::default()));
+                Ok(())
+            }
+            _ => session.channel_failure(channel),
+        }
+    }
+
+    async fn data(&mut self, channel: ChannelId, data: &[u8], _: &mut Session) -> std::result::Result<(), Self::Error> {
+        if let Some(terminal) = self.terminals.get(&channel) {
+            terminal.send(data.to_vec());
+        }
+        Ok(())
+    }
+
+    async fn window_change_request(
+        &mut self,
+        channel: ChannelId,
+        columns: u32,
+        rows: u32,
+        _: u32,
+        _: u32,
+        _: &mut Session,
+    ) -> std::result::Result<(), Self::Error> {
+        if let Some(terminal) = self.terminals.get(&channel) {
+            terminal.resize((small(columns), small(rows)));
+        }
+        Ok(())
+    }
+
+    async fn channel_close(&mut self, channel: ChannelId, _: &mut Session) -> std::result::Result<(), Self::Error> {
+        self.channels.remove(&channel);
+        self.terminals.remove(&channel);
+        Ok(())
+    }
+}
+
+fn small(value: u32) -> u16 {
+    value.clamp(1, 1000) as u16
+}

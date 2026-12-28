@@ -1,0 +1,163 @@
+use super::widgets::{field, link, logo, main_button, problem, quiet_button};
+use crate::hub::{Hub, Phase, hub};
+use crate::theme::colors;
+use gpui::{AnyElement, ClipboardItem, Context, Entity, FontWeight, Subscription, Window, div, prelude::*, px};
+use gpui_component::input::{InputEvent, InputState};
+
+pub struct Login {
+    hub: Entity<Hub>,
+    server: Entity<InputState>,
+    key: Entity<InputState>,
+    with_key: bool,
+    _watch: Vec<Subscription>,
+}
+
+impl Login {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let hub = hub(cx);
+        let saved = hub.read(cx).saved.server.trim_start_matches("https://").to_string();
+        let server = cx.new(|cx| InputState::new(window, cx).placeholder("netbird.example.com").default_value(saved));
+        let key = cx.new(|cx| InputState::new(window, cx).placeholder("XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"));
+        let watch = vec![
+            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.subscribe(&server, Self::typed),
+            cx.subscribe(&key, Self::typed),
+        ];
+        Self { hub, server, key, with_key: false, _watch: watch }
+    }
+
+    fn typed(&mut self, _: Entity<InputState>, event: &InputEvent, cx: &mut Context<Self>) {
+        if matches!(event, InputEvent::PressEnter { .. }) {
+            self.go(cx);
+        }
+    }
+
+    fn go(&mut self, cx: &mut Context<Self>) {
+        let (server, key) = (self.server.read(cx).value(), self.key.read(cx).value());
+        if server.trim().is_empty() || (self.with_key && key.trim().is_empty()) {
+            return;
+        }
+        let with_key = self.with_key;
+        self.hub.update(cx, |hub, cx| if with_key { hub.use_key(&server, &key, cx) } else { hub.sign_in(&server, cx) });
+    }
+
+    fn form(&self, cx: &mut Context<Self>) -> AnyElement {
+        let c = colors(cx);
+        let with_key = self.with_key;
+        div()
+            .w(px(340.))
+            .flex()
+            .flex_col()
+            .gap(px(14.))
+            .child(field("NetBird-Server", &self.server, &c))
+            .when(with_key, |form| form.child(field("Setup-Schlüssel", &self.key, &c)))
+            .children(self.hub.read(cx).problem.clone().map(|text| problem(text, &c)))
+            .child(
+                main_button("go", if with_key { "Anmelden" } else { "Im Browser anmelden" }, &c)
+                    .on_click(cx.listener(|login, _, _, cx| login.go(cx))),
+            )
+            .child(div().flex().justify_center().pt(px(4.)).child(
+                link("other", if with_key { "Lieber im Browser anmelden" } else { "Stattdessen einen Setup-Schlüssel eingeben" }, &c)
+                    .on_click(cx.listener(|login, _, _, cx| {
+                        login.with_key = !login.with_key;
+                        cx.notify();
+                    })),
+            ))
+            .into_any_element()
+    }
+
+    fn browser(&self, code: String, address: String, cx: &mut Context<Self>) -> AnyElement {
+        let c = colors(cx);
+        let copied = address.clone();
+        div()
+            .w(px(340.))
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(16.))
+            .child(div().text_color(c.mid).child("Bestätige diesen Code im Browser:"))
+            .child(
+                div()
+                    .w_full()
+                    .py(px(14.))
+                    .rounded(px(12.))
+                    .bg(c.panel)
+                    .border_1()
+                    .border_color(c.line)
+                    .text_center()
+                    .text_size(px(26.))
+                    .font_family(crate::theme::MONO)
+                    .child(code),
+            )
+            .child(
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .child(quiet_button("again", "Browser öffnen", &c).on_click(move |_, _, cx| cx.open_url(&address)))
+                    .child(
+                        quiet_button("copy", "Link kopieren", &c)
+                            .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()))),
+                    ),
+            )
+            .child(self.cancel(cx))
+            .into_any_element()
+    }
+
+    fn cancel(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let c = colors(cx);
+        link("cancel", "Abbrechen", &c).on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.cancel(cx))))
+    }
+
+    fn offline(&self, cx: &mut Context<Self>) -> AnyElement {
+        let c = colors(cx);
+        div()
+            .w(px(340.))
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(18.))
+            .children(self.hub.read(cx).problem.clone().map(|text| problem(text, &c).text_center()))
+            .child(
+                main_button("retry", "Erneut versuchen", &c)
+                    .w_full()
+                    .on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.resume(cx)))),
+            )
+            .child(
+                link("fresh", "Neu anmelden", &c).on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.sign_out(cx)))),
+            )
+            .into_any_element()
+    }
+
+    fn waiting(&self, text: &'static str, cx: &mut Context<Self>) -> AnyElement {
+        let c = colors(cx);
+        div().flex().flex_col().items_center().gap(px(16.)).child(div().text_color(c.mid).child(text)).child(self.cancel(cx)).into_any_element()
+    }
+}
+
+impl Render for Login {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = colors(cx);
+        let phase = self.hub.read(cx).phase.clone();
+        let first = matches!(phase, Phase::SignedOut);
+        let content = match phase {
+            Phase::Browser(login) => self.browser(login.code, login.link, cx),
+            Phase::Asking => self.waiting("Der Server wird gefragt …", cx),
+            Phase::Starting => self.waiting("Verbinde mit deinem NetBird …", cx),
+            Phase::Offline => self.offline(cx),
+            _ => self.form(cx),
+        };
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .pb(px(40.))
+            .child(logo(58., cx))
+            .child(div().mt(px(22.)).text_size(px(25.)).font_weight(FontWeight::SEMIBOLD).child("Willkommen bei VibeBird"))
+            .child(div().mt(px(6.)).mb(px(26.)).text_color(c.mid).when(first, |line| {
+                line.child("Melde dich mit deinem NetBird an, dann siehst du alle deine Geräte.")
+            }))
+            .child(content)
+    }
+}
