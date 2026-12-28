@@ -20,10 +20,10 @@ jobs:
           mkdir $home2, bilder | Out-Null
           copy target\quick\vibebird-service.exe $home2
           New-Item "$home2\bildschirm.an" | Out-Null
-          sc.exe create VibeBird binPath= "\`"$home2\vibebird-service.exe\`" run" start= demand
-          sc.exe start VibeBird
+          New-Service VibeBird -BinaryPathName "`"$home2\vibebird-service.exe`" run" -StartupType Manual | Out-Null
+          Start-Service VibeBird
           Start-Sleep 8
-          Get-Process vibebird-service | Format-Table Id, SessionId
+          Get-Process vibebird-service -ErrorAction SilentlyContinue | Format-Table Id, SessionId
           $peek = "target\quick\examples\peek.exe"
           & $peek bilder\offen.bmp 8
           rundll32.exe user32.dll,LockWorkStation
