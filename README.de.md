@@ -1,0 +1,64 @@
+<div align="center">
+  <img src="docs/logo.svg" width="72" alt="">
+  <h1>VibeBird</h1>
+  <p>Bildschirm, Konsole und Dateien aller deiner Geräte in einem Fenster,<br>über dein eigenes <a href="https://netbird.io">NetBird</a>-Netz.</p>
+  <p>
+    <a href="https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe"><b>Für Windows laden</b></a> ·
+    <a href="https://henny263462.github.io/VibeBird/">Webseite</a> ·
+    <a href="README.md">English</a>
+  </p>
+</div>
+
+![Geräteliste](docs/bilder/geraete.png)
+
+VibeBird ist von null an in Rust geschrieben, ohne eingebauten Browser.
+
+| Bildschirm | Konsole |
+| --- | --- |
+| ![Bildschirm](docs/bilder/bildschirm.png) | ![Konsole](docs/bilder/konsole.png) |
+
+## Was es kann
+
+- **Bildschirm:** mehrere Monitore, Ton, Zwischenablage und Vollbild. Ein Modus für scharfe Schrift, einer für Spiele.
+- **Konsole:** SSH-Terminal, zwischen Geräten mit VibeBird ohne Passwort, sonst mit deinen SSH-Schlüsseln.
+- **Dateien:** zwei Seiten, Dateien und Ordner in beide Richtungen kopieren.
+- **NetBird eingebaut:** anmelden, Exit Node wählen, alle Einstellungen des Clients ändern.
+- **Linux-Server:** ein kleines Programm öffnet dir dort Konsole und Dateien.
+- **Von selbst aktuell:** App, Dienst und Server-Programm aktualisieren sich und NetBird.
+
+## Installieren
+
+**Windows 10 und 11:** [VibeBird-Setup.exe](https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe) laden und starten. Das Setup hat kein gekauftes Zertifikat, deshalb kann Windows beim ersten Mal warnen.
+
+**Linux-Server (x86-64, systemd):** NetBird muss dort schon laufen.
+
+```sh
+curl -fLO https://github.com/Henny263462/VibeBird/releases/latest/download/vibebird-server
+chmod +x vibebird-server
+sudo ./vibebird-server install --user NAME --from ADRESSE,ADRESSE
+```
+
+Als `NAME` öffnen sich Konsole und Dateien. `--from` nennt die NetBird-Adressen, die hereindürfen. Sie brauchen kein Passwort, trage also nur deine eigenen Geräte ein.
+
+## Wer hereindarf
+
+Ein Gerät lässt andere erst herein, wenn du „Für deine Geräte erreichbar“ einschaltest. Dann darf jedes Gerät, das du in deinem NetBird siehst, dort Bildschirm, Konsole und Dateien öffnen, ohne zu fragen. VibeBird lauscht nur auf der NetBird-Adresse, nie im lokalen Netz oder im Internet.
+
+## Updates
+
+Zu jeder Version gehört eine Datei `update.txt` mit der Versionsnummer und der SHA-256-Summe jeder Datei, signiert mit Ed25519. Der öffentliche Schlüssel steckt in den Programmen. Falsch signierte Listen, veränderte Dateien und ältere Versionen lehnen sie ab. Der private Schlüssel liegt nicht auf GitHub.
+
+## Selbst bauen
+
+Die Rust-Version steht in `rust-toolchain.toml`.
+
+```sh
+sh build.sh
+sh build-server.sh
+```
+
+Das zweite Skript braucht [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild). Regeln für den Code: höchstens 300 Zeilen pro Datei, keine Kommentare.
+
+## Hinweise
+
+VibeBird ist ein unabhängiges Projekt. Es wird nicht von der NetBird GmbH gemacht, geprüft oder unterstützt. NetBird ist eine Marke ihres Inhabers. Die Schriften Inter und JetBrains Mono stehen unter der SIL Open Font License, siehe `licenses`.

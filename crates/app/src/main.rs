@@ -3,6 +3,8 @@
 mod account;
 mod assets;
 mod connect;
+#[cfg(feature = "demo")]
+mod demo;
 mod device;
 mod files;
 mod hub;

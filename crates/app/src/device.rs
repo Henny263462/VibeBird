@@ -27,6 +27,13 @@ impl Target {
         if self.stage { format!("{}/bildschirm", self.address) } else { self.address.clone() }
     }
 
+    pub fn place(&self) -> String {
+        #[cfg(feature = "demo")]
+        return crate::demo::place(&self.address);
+        #[cfg(not(feature = "demo"))]
+        self.address.clone()
+    }
+
     pub fn is_phone(&self) -> bool {
         let name = self.name.to_lowercase();
         ["iphone", "ipad", "android", "pixel"].iter().any(|part| name.contains(part))
@@ -98,6 +105,8 @@ pub fn items(devices: &[Device], seen: &HashMap<String, Seen>) -> Vec<Item> {
 
 fn item(device: &Device, seen: Option<&Seen>) -> Item {
     let kind = seen.and_then(|seen| seen.kind);
+    #[cfg(feature = "demo")]
+    let kind = crate::demo::kind(&device.name).or(kind);
     let deep = seen.is_some_and(|seen| seen.deep);
     let target = Target {
         name: device.name.clone(),

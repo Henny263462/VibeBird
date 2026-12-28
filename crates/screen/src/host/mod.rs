@@ -4,6 +4,8 @@ mod ears;
 mod film;
 mod post;
 pub mod press;
+#[cfg(feature = "trial")]
+pub mod proof;
 
 use crate::net::packet::Pong;
 use crate::net::rate::Rate;

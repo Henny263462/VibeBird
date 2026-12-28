@@ -63,6 +63,8 @@ async fn look(_: &vibebird_link::NetBird) -> Option<(Option<IpAddr>, HashSet<IpA
 pub fn run() -> Done {
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     let key = HostKey::load(&private().join("host.key")).explain("Schlüssel")?;
+    #[cfg(feature = "trial")]
+    std::thread::spawn(|| vibebird_screen::host::proof::run(&own()));
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().explain("Laufzeit")?;
     runtime.block_on(async move {
         let net = vibebird_link::NetBird::new();

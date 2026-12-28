@@ -1,19 +1,30 @@
-# VibeBird
+<div align="center">
+  <img src="docs/logo.svg" width="72" alt="">
+  <h1>VibeBird</h1>
+  <p>Screen, console and files of all your devices in one window,<br>over your own <a href="https://netbird.io">NetBird</a> network.</p>
+  <p>
+    <a href="https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe"><b>Download for Windows</b></a> ·
+    <a href="https://henny263462.github.io/VibeBird/">Website</a> ·
+    <a href="README.de.md">Deutsch</a>
+  </p>
+</div>
 
-<img src="crates/app/assets/icons/logo.svg" width="72" alt="">
+![Device list](docs/bilder/geraete.png)
 
-Remote desktop, console and files for your own devices, on top of your own [NetBird](https://netbird.io) network. Written from scratch in Rust, no web view, no Flutter.
+VibeBird is written from scratch in Rust, without a web view. The interface is in German for now.
 
-The interface is in German for now.
+| Screen | Console |
+| --- | --- |
+| ![Screen](docs/bilder/bildschirm.png) | ![Console](docs/bilder/konsole.png) |
 
 ## What it does
 
-- **Screen:** fast remote desktop with several monitors, sound, clipboard, a work and a gaming mode, tuned for a sharp picture and short delay
-- **Console:** SSH terminal, without a password between VibeBird devices
-- **Files:** two sides, copy in both directions
-- **NetBird:** sign in, exit node with one click, all settings of the NetBird client
-- **Servers:** a small program for Linux gives you console and files there
-- **Updates:** app, service and server program keep themselves and NetBird up to date
+- **Screen:** several monitors, sound, clipboard and full screen. One mode for sharp text, one for games.
+- **Console:** SSH terminal, without a password between devices with VibeBird, with your SSH keys everywhere else.
+- **Files:** two sides, copy files and folders in both directions.
+- **NetBird built in:** sign in, pick an exit node, change every setting of the client.
+- **Linux servers:** a small program gives you console and files there.
+- **Up to date by itself:** app, service and server program update themselves and NetBird.
 
 ## Install
 

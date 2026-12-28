@@ -3,6 +3,9 @@ name = "vibebird-screen"
 version.workspace = true
 edition = "2024"
 
+[features]
+trial = []
+
 [dependencies]
 anyhow = "1"
 postcard = { version = "1", features = ["use-std"] }

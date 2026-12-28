@@ -18,7 +18,10 @@ pub struct Gpu {
 impl Gpu {
     pub fn on(adapter: Option<&IDXGIAdapter>) -> Result<Self> {
         let kind = if adapter.is_some() { D3D_DRIVER_TYPE_UNKNOWN } else { D3D_DRIVER_TYPE_HARDWARE };
+        #[cfg(not(feature = "trial"))]
         let flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT;
+        #[cfg(feature = "trial")]
+        let flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
         let (mut device, mut context, mut token) = (None, None, 0);
         unsafe {
             D3D11CreateDevice(

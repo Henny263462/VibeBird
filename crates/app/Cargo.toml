@@ -5,6 +5,7 @@ edition = "2024"
 
 [features]
 mirror = []
+demo = []
 
 [dependencies]
 alacritty_terminal = "0.26"

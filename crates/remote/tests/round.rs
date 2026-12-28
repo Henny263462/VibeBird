@@ -20,7 +20,7 @@ async fn terminal_answers_and_resizes() {
     let session = join(folder.path(), guest()).await.unwrap();
     let (shell, mut output) = Shell::open(&session, 80, 24).await.unwrap();
     shell.resize(100, 30);
-    shell.send("echo vibe$(20+22)bird\r");
+    shell.send("echo vibe$((20+22))bird\r");
     let mut text = String::new();
     let found = timeout(Duration::from_secs(30), async {
         while let Some(data) = output.recv().await {

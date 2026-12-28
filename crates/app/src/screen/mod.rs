@@ -85,7 +85,7 @@ impl Screen {
         self.state = State::Opening;
         self.trouble = None;
         cx.notify();
-        let (address, wish, monitor) = (self.target.address.clone(), self.view.wish, self.monitor);
+        let (address, wish, monitor) = (self.target.place(), self.view.wish, self.monitor);
         let opening = hub(cx).read(cx).runtime.spawn(async move {
             let peer: IpAddr = address.parse().map_err(|_| "Unbekannte Adresse".to_string())?;
             let stream = session.screen().await.map_err(|error| error.to_string())?;

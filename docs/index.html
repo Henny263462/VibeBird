@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeBird</title>
+<meta name="description" content="Bildschirm, Konsole und Dateien deiner Geräte in einem Fenster, über dein eigenes NetBird-Netz.">
+<meta property="og:title" content="VibeBird">
+<meta property="og:description" content="Remote desktop, console and files for your own devices, over your own NetBird network.">
+<meta property="og:image" content="https://henny263462.github.io/VibeBird/bilder/bildschirm.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="seite.css">
+<script>
+  const wanted = localStorage.getItem("sprache") || (navigator.language.startsWith("de") ? "de" : "en");
+  document.documentElement.lang = wanted;
+</script>
+</head>
+<body>
+<header>
+  <a class="marke" href="#"><img src="logo.svg" alt="" width="24" height="24">VibeBird</a>
+  <nav>
+    <a href="https://github.com/Henny263462/VibeBird">GitHub</a>
+    <button id="sprache" type="button"><span lang="de">English</span><span lang="en">Deutsch</span></button>
+  </nav>
+</header>
+
+<main>
+  <section class="anfang">
+    <h1><span lang="de">Alle deine Geräte in einem Fenster</span><span lang="en">All your devices in one window</span></h1>
+    <p>
+      <span lang="de">VibeBird holt dir Bildschirm, Konsole und Dateien deiner PCs und Server. Es läuft über dein eigenes NetBird-Netz, der Quellcode ist offen.</span>
+      <span lang="en">VibeBird brings you the screen, console and files of your PCs and servers. It runs over your own NetBird network, and the source is open.</span>
+    </p>
+    <div class="los">
+      <a class="knopf" href="https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe"><span lang="de">Für Windows laden</span><span lang="en">Download for Windows</span></a>
+      <a class="leise" href="#server"><span lang="de">Auf einem Server einrichten</span><span lang="en">Set up on a server</span></a>
+    </div>
+    <img class="fenster" src="bilder/geraete.png" width="1164" height="751" alt="">
+  </section>
+
+  <section class="teil">
+    <div>
+      <h2><span lang="de">Bildschirm</span><span lang="en">Screen</span></h2>
+      <p>
+        <span lang="de">Auf scharfe Schrift und kurze Wege gebaut. Mehrere Monitore wechselst du mit einem Klick oder öffnest sie in eigenen Fenstern. Ton und Zwischenablage laufen mit, und für Spiele gibt es einen eigenen Modus.</span>
+        <span lang="en">Built for sharp text and short delay. Switch monitors with one click or open them in windows of their own. Sound and clipboard come along, and games get a mode of their own.</span>
+      </p>
+    </div>
+    <img class="fenster" src="bilder/bildschirm.png" width="1164" height="751" loading="lazy" alt="">
+  </section>
+
+  <section class="teil">
+    <div>
+      <h2><span lang="de">Konsole und Dateien</span><span lang="en">Console and files</span></h2>
+      <p>
+        <span lang="de">Zwischen Geräten mit VibeBird brauchst du kein Passwort. Andere Rechner erreichst du mit deinen SSH-Schlüsseln. Dateien kopierst du in beide Richtungen, auch ganze Ordner.</span>
+        <span lang="en">Between devices with VibeBird you need no password. Other machines open with your SSH keys. Copy files in both directions, whole folders included.</span>
+      </p>
+    </div>
+    <img class="fenster" src="bilder/konsole.png" width="1164" height="751" loading="lazy" alt="">
+  </section>
+
+  <section class="teil">
+    <div>
+      <h2><span lang="de">NetBird gehört dazu</span><span lang="en">NetBird is part of it</span></h2>
+      <p>
+        <span lang="de">Anmelden, Exit Node wählen, alle Einstellungen: Eine zweite App brauchst du nicht. VibeBird und NetBird halten sich selbst aktuell, und jede Version wird vor dem Installieren auf ihre Signatur geprüft.</span>
+        <span lang="en">Sign in, pick an exit node, change every setting: you need no second app. VibeBird and NetBird keep themselves up to date, and the signature of every version is checked before it is installed.</span>
+      </p>
+    </div>
+    <img class="fenster" src="bilder/einstellungen.png" width="984" height="731" loading="lazy" alt="">
+  </section>
+
+  <section class="server" id="server">
+    <h2><span lang="de">Auf einem Linux-Server</span><span lang="en">On a Linux server</span></h2>
+    <p>
+      <span lang="de">NetBird muss dort schon laufen. Danach öffnest du Konsole und Dateien ohne Passwort, aber nur von den Adressen, die du hier einträgst.</span>
+      <span lang="en">NetBird has to run there already. After that you open console and files without a password, but only from the addresses you list here.</span>
+    </p>
+    <pre><code>curl -fLO https://github.com/Henny263462/VibeBird/releases/latest/download/vibebird-server
+chmod +x vibebird-server
+sudo ./vibebird-server install --user NAME --from 100.64.0.2,100.64.0.12</code></pre>
+  </section>
+</main>
+
+<footer>
+  <span lang="de">VibeBird ist ein unabhängiges Projekt und gehört nicht zu NetBird. Die Oberfläche ist zurzeit auf Deutsch.</span>
+  <span lang="en">VibeBird is an independent project and not affiliated with NetBird. The interface is in German for now.</span>
+</footer>
+<script>
+  document.getElementById("sprache").addEventListener("click", () => {
+    const next = document.documentElement.lang === "de" ? "en" : "de";
+    document.documentElement.lang = next;
+    localStorage.setItem("sprache", next);
+  });
+</script>
+</body>
+</html>

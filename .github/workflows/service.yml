@@ -22,14 +22,15 @@ jobs:
           New-Item "$home2\bildschirm.an" | Out-Null
           New-Service VibeBird -BinaryPathName "`"$home2\vibebird-service.exe`" run" -StartupType Manual | Out-Null
           Start-Service VibeBird
-          Start-Sleep 8
+          Start-Sleep 5
           Get-Process vibebird-service -ErrorAction SilentlyContinue | Format-Table Id, SessionId
           $peek = "target\quick\examples\peek.exe"
-          & $peek bilder\offen.bmp 8
+          & $peek bilder\offen.bmp 5 | Select-String -NotMatch "^Monitors"
           rundll32.exe user32.dll,LockWorkStation
-          Start-Sleep 4
-          & $peek bilder\gesperrt.bmp 8
-          & $peek bilder\getippt.bmp 12 39 1e 30 2e
+          Start-Sleep 7
+          & $peek bilder\getippt.bmp 14 39 1e 30 2e | Select-String -NotMatch "^Monitors"
+          Copy-Item "$home2\*.bmp" bilder
+          Get-Content "$home2\beweis.log"
           Get-Content "$home2\service.log" -ErrorAction SilentlyContinue
           sc.exe stop VibeBird
           Start-Sleep 4

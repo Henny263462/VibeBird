@@ -133,6 +133,8 @@ impl Hub {
                     let _ = this.update(cx, |hub, cx| {
                         if let Ok((networks, config)) = found {
                             hub.exits = networks.into_iter().filter(Network::is_exit).collect();
+                            #[cfg(feature = "demo")]
+                            hub.exits.clear();
                             hub.quiet = config.silent;
                         }
                         cx.notify();
@@ -146,6 +148,9 @@ impl Hub {
 
     fn take(&mut self, found: Result<Overview, Error>, cx: &mut Context<Self>) -> bool {
         let now = match found {
+            #[cfg(feature = "demo")]
+            Ok(now) => crate::demo::dress(now),
+            #[cfg(not(feature = "demo"))]
             Ok(now) => now,
             Err(Error::Missing) => {
                 self.lose(Phase::Missing, cx);

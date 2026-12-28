@@ -19,7 +19,7 @@ pub async fn open(target: Target, access: Access) -> Result<Session, Trouble> {
         (_, true) => HOST_PORT,
         _ => 22,
     };
-    let dialing = TcpStream::connect(format!("{}:{port}", target.address));
+    let dialing = TcpStream::connect(format!("{}:{port}", target.place()));
     let stream = match tokio::time::timeout(PATIENCE, dialing).await {
         Ok(Ok(stream)) => stream,
         Ok(Err(error)) => return Err(Trouble::Failed(explain(&target, &error))),

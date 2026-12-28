@@ -29,6 +29,11 @@ impl Desk {
         true
     }
 
+    #[cfg(feature = "trial")]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
     pub fn follow_sometimes(&mut self) -> bool {
         self.looked.is_none_or(|looked| looked.elapsed() > PULSE) && self.follow()
     }
