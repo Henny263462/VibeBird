@@ -113,6 +113,8 @@ pub struct Route {
     pub range: String,
     #[prost(bool, tag = "3")]
     pub selected: bool,
+    #[prost(string, repeated, tag = "4")]
+    pub domains: Vec<String>,
 }
 
 #[derive(Clone, PartialEq, Message)]

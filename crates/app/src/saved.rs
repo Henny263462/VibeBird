@@ -24,6 +24,7 @@ pub struct Known {
 pub struct Saved {
     pub look: Look,
     pub reachable: bool,
+    pub drop_on_quit: bool,
     pub known: BTreeMap<String, Known>,
     pub recent: Vec<String>,
 }

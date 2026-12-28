@@ -6,6 +6,7 @@ mod connect;
 mod device;
 mod files;
 mod hub;
+mod notice;
 mod reach;
 mod saved;
 mod scout;
@@ -15,40 +16,40 @@ mod terminal;
 mod theme;
 mod tray;
 mod ui;
+mod windows;
 
-use gpui::{App, AppContext, Bounds, QuitMode, TitlebarOptions, WindowBounds, WindowOptions, px, size};
-use gpui_component::Root;
-use hub::{Hub, hub};
+use gpui::{App, QuitMode};
+use hub::{Hub, Phase, hub};
 use tray::Call;
-use ui::window::Main;
+use vibebird_link::{Change, NetBird};
 
-fn show(cx: &mut App) {
-    if let Some(window) = cx.windows().first() {
-        let _ = window.update(cx, |_, window, _| window.activate_window());
+fn leave(cx: &mut App) {
+    let hub = hub(cx);
+    if !hub.read(cx).saved.drop_on_quit || hub.read(cx).phase != Phase::Ready {
+        cx.quit();
         return;
     }
-    let bounds = Bounds::centered(None, size(px(1060.), px(680.)), cx);
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
-        window_min_size: Some(size(px(820.), px(560.))),
-        titlebar: Some(TitlebarOptions { title: Some("VibeBird".into()), appears_transparent: true, traffic_light_position: None }),
-        ..Default::default()
-    };
-    let opened = cx.open_window(options, |window, cx| {
-        let look = hub(cx).read(cx).saved.look;
-        theme::apply(look, window, cx);
-        let main = cx.new(|cx| Main::new(window, cx));
-        cx.new(|cx| Root::new(main, window, cx))
-    });
-    cx.spawn(async move |_| {
-        if let Err(error) = opened.await {
-            eprintln!("{error:#}");
-        }
+    let leaving = hub.read(cx).ask(|net| async move { net.down().await });
+    cx.spawn(async move |cx| {
+        let _ = leaving.await;
+        cx.update(|cx| cx.quit());
     })
     .detach();
 }
 
+fn change(text: &str) -> bool {
+    let Some(change) = Change::from_text(text) else { return false };
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return false };
+    runtime.block_on(async { NetBird::new().change(change).await }).is_ok()
+}
+
 fn main() {
+    let words: Vec<String> = std::env::args().skip(1).collect();
+    if let [first, text] = words.as_slice()
+        && first == system::CHANGE
+    {
+        std::process::exit(if change(text) { 0 } else { 1 });
+    }
     let (calls, called) = tokio::sync::mpsc::unbounded_channel();
     let bell = calls.clone();
     let ring = move || {
@@ -57,24 +58,25 @@ fn main() {
     if !system::only_once(ring) {
         return;
     }
-    let hidden = std::env::args().any(|argument| argument == system::HIDDEN);
+    let hidden = words.iter().any(|word| word == system::HIDDEN);
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("runtime");
     let handle = runtime.handle().clone();
     gpui_platform::application().with_assets(assets::Assets).run(move |cx: &mut App| {
+        cx.set_app_identity(notice::IDENTITY, "VibeBird");
         gpui_component::init(cx);
         assets::load_fonts(cx);
         cx.set_quit_mode(QuitMode::Explicit);
         Hub::install(handle, cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() && !hub(cx).read(cx).saved.reachable {
-                cx.quit();
+                leave(cx);
             }
         })
         .detach();
-        std::mem::forget(tray::install(calls));
+        tray::install(calls, cx);
         listen(called, cx);
         if !hidden {
-            show(cx);
+            windows::main(cx);
         }
     });
 }
@@ -83,8 +85,14 @@ fn listen(mut called: tokio::sync::mpsc::UnboundedReceiver<Call>, cx: &mut App) 
     cx.spawn(async move |cx| {
         while let Some(call) = called.recv().await {
             cx.update(|cx| match call {
-                Call::Show => show(cx),
-                Call::Quit => cx.quit(),
+                Call::Show => windows::main(cx),
+                Call::Settings => windows::settings(cx),
+                Call::Exit(id) => hub(cx).update(cx, |hub, cx| hub.choose_exit(id, cx)),
+                Call::Power => hub(cx).update(cx, |hub, cx| {
+                    let on = hub.phase != Phase::Ready;
+                    hub.power(on, cx);
+                }),
+                Call::Quit => leave(cx),
             });
         }
     })

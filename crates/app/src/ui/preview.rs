@@ -1,5 +1,6 @@
 use super::devices::{Devices, Kind, Open};
 use super::widgets::{dot, icon, switch};
+use crate::account::exit_label;
 use crate::device::Item;
 use crate::reach::Reach;
 use crate::theme::{Colors, colors};
@@ -19,6 +20,7 @@ impl Devices {
             .flex_col()
             .children(self.current(cx).map(|item| self.about(item, cx)))
             .child(div().flex_1())
+            .children(self.ways(&c, cx))
             .child(self.own(&c, cx))
             .into_any_element()
     }
@@ -85,6 +87,51 @@ impl Devices {
                     .on_click(cx.listener(move |_, _, _, cx| cx.emit(Open(target.clone(), kind))))
             })
             .into_any_element()
+    }
+
+    fn ways(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let exits = self.hub.read(cx).exits.clone();
+        if exits.is_empty() {
+            return None;
+        }
+        let direct = exits.iter().all(|exit| !exit.selected);
+        let ways = std::iter::once((None, "Direkt".to_string(), direct))
+            .chain(exits.into_iter().map(|exit| (Some(exit.id.clone()), exit_label(&exit.id).to_string(), exit.selected)));
+        let chips = ways.map(|(id, label, on)| {
+            let hover = c.hover;
+            div()
+                .id(gpui::SharedString::from(format!("way-{label}")))
+                .h(px(32.))
+                .px(px(12.))
+                .flex()
+                .flex_grow(1.)
+                .items_center()
+                .justify_center()
+                .rounded(px(8.))
+                .text_size(px(13.))
+                .font_weight(FontWeight::MEDIUM)
+                .cursor_pointer()
+                .text_color(if on { gpui::white().into() } else { c.mid })
+                .map(|chip| if on { chip.bg(c.main) } else { chip.bg(c.hover).hover(move |style| style.bg(hover)) })
+                .child(label)
+                .on_click(cx.listener(move |devices, _, _, cx| {
+                    let id = id.clone();
+                    devices.hub.update(cx, |hub, cx| hub.choose_exit(id, cx));
+                }))
+        });
+        let chips: Vec<_> = chips.collect();
+        Some(
+            div()
+                .mb(px(10.))
+                .px(px(15.))
+                .py(px(12.))
+                .rounded(px(12.))
+                .bg(c.panel)
+                .border_1()
+                .border_color(c.line)
+                .child(div().flex().items_center().gap(px(13.)).child(icon("globe", 20., c.mid)).child(div().font_weight(FontWeight::MEDIUM).child("Internet über")))
+                .child(div().mt(px(10.)).flex().flex_wrap().gap(px(6.)).children(chips)),
+        )
     }
 
     fn own(&self, c: &Colors, cx: &mut Context<Self>) -> Div {

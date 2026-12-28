@@ -1,5 +1,5 @@
 use super::devices::{Kind, Open};
-use super::widgets::{icon, logo};
+use super::widgets::{icon, logo, small_icon};
 use super::window::Main;
 use crate::device::Target;
 use crate::files::Files;
@@ -73,6 +73,7 @@ impl Main {
                 )
             })
             .child(div().flex_1().h_full().min_w(px(40.)).window_control_area(WindowControlArea::Drag))
+            .child(div().px(px(6.)).child(small_icon("settings", "gear", &c).on_click(|_, _, cx| crate::windows::settings(cx))))
             .child(control("min", WindowControlArea::Min, &c))
             .child(control(if window.is_maximized() { "restore" } else { "max" }, WindowControlArea::Max, &c))
             .child(control("x", WindowControlArea::Close, &c))
@@ -122,7 +123,7 @@ impl Main {
     }
 }
 
-fn control(name: &'static str, area: WindowControlArea, c: &Colors) -> Stateful<Div> {
+pub fn control(name: &'static str, area: WindowControlArea, c: &Colors) -> Stateful<Div> {
     let closes = matches!(area, WindowControlArea::Close);
     let hover = if closes { gpui::rgb(0xc42b1c) } else { c.hover };
     div()

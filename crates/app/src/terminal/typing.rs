@@ -55,7 +55,7 @@ impl Console {
 
     fn write(&mut self, data: Vec<u8>) {
         self.screen.term.selection = None;
-        self.screen.to_bottom();
+        self.screen.go_bottom();
         self.send(data);
     }
 

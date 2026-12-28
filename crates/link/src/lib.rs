@@ -1,5 +1,10 @@
+mod config;
+mod manage;
 mod wire;
 mod words;
+
+pub use config::{Change, Config, Profile, Report, Reported};
+pub use manage::Network;
 
 use hyper_util::rt::TokioIo;
 use prost::Message;
@@ -9,7 +14,7 @@ use tonic::codegen::http::uri::PathAndQuery;
 use tonic::transport::{Channel, Endpoint};
 use tonic::{Code, Request, Status};
 use tonic_prost::ProstCodec;
-use words::{Choice, LoginReply, LoginRequest, Networks, Nothing, Peer, StatusReply, StatusRequest, WaitRequest};
+use words::{LoginReply, LoginRequest, Nothing, Peer, StatusReply, StatusRequest, WaitRequest};
 
 const SHORT: Duration = Duration::from_secs(10);
 const LONG: Duration = Duration::from_secs(60);
@@ -61,12 +66,6 @@ pub struct Overview {
     pub networks: u64,
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Exit {
-    pub id: String,
-    pub selected: bool,
-}
-
 #[derive(Clone)]
 pub struct NetBird(Channel);
 
@@ -102,23 +101,6 @@ impl NetBird {
 
     pub async fn sign_out(&self) -> Result<()> {
         self.call("Logout", Nothing {}, LONG).await.map(|_: Nothing| ())
-    }
-
-    pub async fn exits(&self) -> Result<Vec<Exit>> {
-        let networks: Networks = self.call("ListNetworks", Nothing {}, SHORT).await?;
-        let exits = networks.routes.into_iter().filter(|route| route.range.starts_with(EVERYTHING));
-        Ok(exits.map(|route| Exit { id: route.id, selected: route.selected }).collect())
-    }
-
-    pub async fn choose_exit(&self, chosen: Option<&str>) -> Result<()> {
-        let ids: Vec<String> = self.exits().await?.into_iter().filter(|exit| exit.selected).map(|exit| exit.id).collect();
-        if !ids.is_empty() {
-            let _: Nothing = self.call("DeselectNetworks", Choice { ids, append: false }, LONG).await?;
-        }
-        if let Some(chosen) = chosen {
-            let _: Nothing = self.call("SelectNetworks", Choice { ids: vec![chosen.into()], append: true }, LONG).await?;
-        }
-        Ok(())
     }
 
     async fn call<Q, A>(&self, name: &str, question: Q, patience: Duration) -> Result<A>

@@ -1,6 +1,6 @@
 use crate::hub::{Hub, Phase};
 use gpui::Context;
-use vibebird_link::Error;
+use vibebird_link::{Error, Network};
 
 impl Hub {
     pub fn sign_in(&mut self, server: &str, key: &str, cx: &mut Context<Self>) {
@@ -70,7 +70,7 @@ impl Hub {
         cx.notify();
         let choosing = self.ask(move |net| async move {
             net.choose_exit(chosen.as_deref()).await?;
-            net.exits().await
+            Ok(net.networks().await?.into_iter().filter(Network::is_exit).collect())
         });
         cx.spawn(async move |this, cx| {
             let exits = choosing.await;
@@ -98,6 +98,10 @@ impl Hub {
         self.phase = next;
         cx.notify();
     }
+}
+
+pub fn exit_label(id: &str) -> &str {
+    ["Exit-", "exit-", "Exit ", "exit "].iter().find_map(|start| id.strip_prefix(start)).unwrap_or(id)
 }
 
 pub fn readable(error: &Error) -> String {

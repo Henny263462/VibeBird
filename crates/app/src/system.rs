@@ -1,12 +1,15 @@
 use std::os::windows::ffi::OsStrExt;
 use std::ptr::null;
-use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, WAIT_OBJECT_0};
+use windows_sys::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
-use windows_sys::Win32::System::Threading::{CreateEventW, INFINITE, SetEvent, WaitForSingleObject};
+use windows_sys::Win32::System::Threading::{CreateEventW, GetExitCodeProcess, INFINITE, SetEvent, WaitForSingleObject};
+use windows_sys::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
+use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const NAME: &str = "VibeBird";
 pub const HIDDEN: &str = "--hidden";
+pub const CHANGE: &str = "--change";
 
 fn wide(text: &str) -> Vec<u16> {
     std::ffi::OsStr::new(text).encode_wide().chain([0]).collect()
@@ -48,4 +51,28 @@ pub fn only_once(show: impl Fn() + Send + 'static) -> bool {
         }
     });
     true
+}
+
+pub fn as_admin(words: &str) -> bool {
+    let Ok(program) = std::env::current_exe() else { return false };
+    let (verb, program, words) = (wide("runas"), wide(&program.to_string_lossy()), wide(words));
+    let mut about = SHELLEXECUTEINFOW {
+        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: verb.as_ptr(),
+        lpFile: program.as_ptr(),
+        lpParameters: words.as_ptr(),
+        nShow: SW_HIDE,
+        ..Default::default()
+    };
+    let mut code = 1;
+    unsafe {
+        if ShellExecuteExW(&mut about) == 0 || about.hProcess.is_null() {
+            return false;
+        }
+        WaitForSingleObject(about.hProcess, INFINITE);
+        GetExitCodeProcess(about.hProcess, &mut code);
+        CloseHandle(about.hProcess);
+    }
+    code == 0
 }

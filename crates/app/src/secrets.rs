@@ -39,7 +39,7 @@ pub fn read(address: &str) -> Option<String> {
         }
         let entry = &*found;
         let secret = match entry.CredentialBlob.cast_const() {
-            data if data == null() => Vec::new(),
+            data if data.is_null() => Vec::new(),
             data => std::slice::from_raw_parts(data, entry.CredentialBlobSize as usize).to_vec(),
         };
         CredFree(found.cast());

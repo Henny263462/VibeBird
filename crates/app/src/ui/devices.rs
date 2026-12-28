@@ -1,4 +1,3 @@
-use super::settings::Settings;
 use super::widgets::{dot, icon};
 use crate::device::{Item, Target};
 use crate::hub::{Hub, hub};
@@ -18,14 +17,12 @@ pub struct Open(pub Target, pub Kind);
 enum Page {
     All,
     Recent,
-    Settings,
 }
 
 pub struct Devices {
     pub(super) hub: Entity<Hub>,
     pub(super) chosen: Option<String>,
     search: Entity<InputState>,
-    settings: Entity<Settings>,
     page: Page,
     _watch: Vec<Subscription>,
 }
@@ -36,7 +33,6 @@ impl Devices {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hub = hub(cx);
         let search = cx.new(|cx| InputState::new(window, cx).placeholder("Nach Name oder IP suchen"));
-        let settings = cx.new(|cx| Settings::new(cx));
         let watch = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),
             cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
@@ -45,7 +41,7 @@ impl Devices {
                 }
             }),
         ];
-        Self { hub, chosen: None, search, settings, page: Page::All, _watch: watch }
+        Self { hub, chosen: None, search, page: Page::All, _watch: watch }
     }
 
     fn shown(&self, cx: &Context<Self>) -> Vec<Item> {
@@ -57,7 +53,7 @@ impl Devices {
                 let find = |address: &String| hub.items.iter().find(|item| item.target.address == *address);
                 hub.saved.recent.iter().filter_map(find).filter(fits).cloned().collect()
             }
-            _ => hub.items.iter().filter(fits).cloned().collect(),
+            Page::All => hub.items.iter().filter(fits).cloned().collect(),
         }
     }
 
@@ -205,23 +201,7 @@ impl Devices {
 impl Render for Devices {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = colors(cx);
-        let on = self.page == Page::Settings;
-        let gear = div()
-            .id("settings")
-            .w(px(58.))
-            .h_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .border_l_1()
-            .border_color(c.line)
-            .cursor_pointer()
-            .child(icon("gear", 18., if on { c.accent } else { c.mid }))
-            .on_click(cx.listener(|devices, _, _, cx| {
-                devices.page = if devices.page == Page::Settings { Page::All } else { Page::Settings };
-                cx.notify();
-            }));
-        let content = if on { self.settings.clone().into_any_element() } else { self.list(cx) };
+        let content = self.list(cx);
         div().size_full().flex().child(self.preview(cx)).child(
             div()
                 .flex_1()
@@ -244,8 +224,7 @@ impl Render for Devices {
                         .border_b_1()
                         .border_color(c.line)
                         .child(self.tab(Page::All, "mon", "Geräte", cx))
-                        .child(self.tab(Page::Recent, "clock", "Zuletzt", cx))
-                        .child(gear),
+                        .child(self.tab(Page::Recent, "clock", "Zuletzt", cx)),
                 )
                 .child(content),
         )

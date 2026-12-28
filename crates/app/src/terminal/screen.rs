@@ -79,7 +79,7 @@ impl Screen {
         self.term.scroll_display(Scroll::Delta(lines));
     }
 
-    pub fn to_bottom(&mut self) {
+    pub fn go_bottom(&mut self) {
         self.term.scroll_display(Scroll::Bottom);
     }
 

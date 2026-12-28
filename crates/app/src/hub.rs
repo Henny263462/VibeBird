@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
-use vibebird_link::{Error, Exit, Login, NetBird, Overview, State};
+use vibebird_link::{Error, Login, NetBird, Network, Overview, State};
 use vibebird_remote::{Access, HOST_USER, Session};
 
 const PULSE: Duration = Duration::from_millis(1500);
@@ -41,7 +41,8 @@ pub struct Hub {
     pub own_name: String,
     pub own_address: String,
     pub items: Vec<Item>,
-    pub exits: Vec<Exit>,
+    pub exits: Vec<Network>,
+    pub quiet: bool,
     pub reach: Reach,
     pub(crate) flow: Option<Task<()>>,
     pub(crate) seen: HashMap<String, Seen>,
@@ -86,6 +87,7 @@ impl Hub {
                 own_address: String::new(),
                 items: Vec::new(),
                 exits: Vec::new(),
+                quiet: true,
                 reach: Reach::default(),
                 flow: None,
                 seen: HashMap::new(),
@@ -119,13 +121,16 @@ impl Hub {
                     if visible && hub.phase == Phase::Ready {
                         hub.scout(cx);
                     }
-                    changed.then(|| hub.ask(|net| async move { net.exits().await }))
+                    changed.then(|| hub.ask(|net| async move { Ok((net.networks().await?, net.config().await?)) }))
                 });
                 let Ok(changed) = changed else { return };
                 if let Some(asking) = changed {
-                    let exits = asking.await.unwrap_or_default();
+                    let found = asking.await;
                     let _ = this.update(cx, |hub, cx| {
-                        hub.exits = exits;
+                        if let Ok((networks, config)) = found {
+                            hub.exits = networks.into_iter().filter(Network::is_exit).collect();
+                            hub.quiet = config.silent;
+                        }
                         cx.notify();
                     });
                 }
@@ -189,6 +194,7 @@ impl Hub {
             self.sessions.clear();
             self.networks = None;
         }
+        crate::notice::tell(self, &phase, cx);
         self.phase = phase;
         cx.notify();
     }

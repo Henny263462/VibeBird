@@ -9,7 +9,10 @@ macro_rules! icons {
     };
 }
 
-icons!("back" "check" "clock" "doc" "folder" "gear" "grid" "home" "logo" "max" "min" "mon" "newfolder" "pen" "phone" "restore" "search" "send" "server" "term" "up" "x");
+icons!(
+    "back" "bolt" "check" "clock" "doc" "folder" "full" "gear" "globe" "grid" "help" "home" "key" "logo" "max" "min" "mon" "mute" "newfolder"
+    "pen" "phone" "restore" "search" "send" "server" "shield" "sound" "term" "trash" "up" "user" "wire" "x"
+);
 
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
