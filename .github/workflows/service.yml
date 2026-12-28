@@ -13,6 +13,7 @@ jobs:
       - run: cargo build --profile quick -p vibebird-service --features trial
       - run: cargo build --profile quick -p vibebird-screen --example peek
       - name: Lock screen and admin prompt
+        timeout-minutes: 4
         shell: pwsh
         run: |
           query session
@@ -32,13 +33,12 @@ jobs:
           $peek = "target\quick\examples\peek.exe"
           & $peek bilder\offen.bmp 5 | Select-String -NotMatch "^Monitors"
           Set-Content "$home2\tasten.txt" "38+15"
-          Set-Content C:\frage.ps1 'whoami /groups | findstr Label > C:\klein.txt; Start-Process cmd -Verb RunAs -ErrorVariable no -ArgumentList "/c whoami /groups | findstr Label > C:\gross.txt"; "$no" >> C:\klein.txt'
-          icacls C:\ /grant "*S-1-5-32-545:(OI)(CI)M" | Out-Null
+          Set-Content C:\Users\Public\frage.ps1 'whoami /groups | findstr Label > C:\Users\Public\klein.txt; Start-Process cmd -Verb RunAs -ErrorVariable no -ArgumentList "/c whoami /groups | findstr Label > C:\Users\Public\gross.txt"; "$no" >> C:\Users\Public\klein.txt'
           Set-ItemProperty $rules FilterAdministratorToken 1 -Type DWord
-          .github\test\plain.ps1 "powershell.exe -ExecutionPolicy Bypass -File C:\frage.ps1"
+          .github\test\plain.ps1 "powershell.exe -ExecutionPolicy Bypass -File C:\Users\Public\frage.ps1"
           Start-Sleep 25
-          "Vorher: " + (Get-Content C:\klein.txt -ErrorAction SilentlyContinue)
-          "Nach der Abfrage: " + (Get-Content C:\gross.txt -ErrorAction SilentlyContinue)
+          "Vorher: " + (Get-Content C:\Users\Public\klein.txt -ErrorAction SilentlyContinue)
+          "Nach der Abfrage: " + (Get-Content C:\Users\Public\gross.txt -ErrorAction SilentlyContinue)
           Set-Content "$home2\tasten.txt" "39 1e 30 2e"
           rundll32.exe user32.dll,LockWorkStation
           Start-Sleep 20
