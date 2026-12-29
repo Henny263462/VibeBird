@@ -61,7 +61,7 @@ async fn main() -> anyhow::Result<()> {
     let keys: Vec<u16> = given[2..].iter().map(|code| u16::from_str_radix(code, 16)).collect::<Result<_, _>>()?;
     let stream = tokio::net::TcpStream::connect((HERE, STAGE_PORT)).await?;
     let session = Session::open(stream, &Access { user: HOST_USER.into(), ..Default::default() }).await?;
-    println!("Konsole verweigert: {}", Shell::open(&session, 80, 24).await.is_err() || refused(&session).await);
+    println!("Konsole verweigert: {}", Shell::open(&session, "", 80, 24).await.is_err() || refused(&session).await);
     let own = greet(session.screen().await?).await?;
     codec::begin()?;
     let card = gpu::Gpu::on(None)?;
@@ -112,6 +112,6 @@ async fn main() -> anyhow::Result<()> {
 }
 
 async fn refused(session: &Session) -> bool {
-    let Ok((_shell, mut output)) = Shell::open(session, 80, 24).await else { return true };
+    let Ok((_shell, mut output)) = Shell::open(session, "", 80, 24).await else { return true };
     !matches!(tokio::time::timeout(Duration::from_secs(3), output.recv()).await, Ok(Some(_)))
 }
