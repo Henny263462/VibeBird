@@ -11,7 +11,7 @@
 
 ![Device list](docs/bilder/geraete.png)
 
-VibeBird is written from scratch in Rust, without a web view. The interface is in German for now.
+VibeBird is written from scratch in Rust, without a web view.
 
 | Screen | Console |
 | --- | --- |
@@ -33,6 +33,7 @@ VibeBird is written from scratch in Rust, without a web view. The interface is i
 - **NetBird built in:** sign in, pick an exit node, change every setting of the client.
 - **Linux servers:** a small program gives you console and files there.
 - **iPhone app:** screen with touch gestures, console and files, in Liquid Glass.
+- **Seven languages:** English, German, French, Spanish, Italian, Polish and Turkish.
 - **Up to date by itself:** app, service and server program update themselves and NetBird.
 
 ## Install

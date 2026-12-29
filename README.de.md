@@ -33,6 +33,7 @@ VibeBird ist von null an in Rust geschrieben, ohne eingebauten Browser.
 - **NetBird eingebaut:** anmelden, Exit Node wählen, alle Einstellungen des Clients ändern.
 - **Linux-Server:** ein kleines Programm öffnet dir dort Konsole und Dateien.
 - **iPhone-App:** Bildschirm mit Gesten, Konsole und Dateien, in Liquid Glass.
+- **Sieben Sprachen:** Deutsch, Englisch, Französisch, Spanisch, Italienisch, Polnisch und Türkisch.
 - **Von selbst aktuell:** App, Dienst und Server-Programm aktualisieren sich und NetBird.
 
 ## Installieren

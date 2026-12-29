@@ -1,2 +1,2 @@
-- **Fenster ziehen auf dem iPhone:** einmal antippen, sofort nochmal aufsetzen und ziehen. So verschiebst du Fenster und Dateien oder markierst Text. Zweimal kurz tippen bleibt ein Doppelklick.
-- **Updates bleiben nicht mehr hängen:** Ein Gerät merkte manchmal nicht, dass eine Konsole oder ein Dateifenster schon geschlossen war, und hat sich dann nicht aktualisiert, solange die Verbindung offen blieb.
+- **Sieben Sprachen:** VibeBird gibt es jetzt auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Polnisch und Türkisch, auf Windows, dem iPhone und dem Server.
+- **Sprache wählen:** auf Windows unter Einstellungen, Allgemein, sofort und ohne Neustart. Auf dem iPhone unter Einstellungen, Sprache. Von allein gilt die Sprache deines Geräts, sonst Englisch.
