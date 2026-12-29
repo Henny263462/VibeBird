@@ -35,7 +35,7 @@ struct SettingsView: View {
                     Fact(label: "Version", text: version)
                     Link("Quelltext auf GitHub", destination: URL(string: "https://github.com/Henny263462/VibeBird")!)
                     Link("Lizenz AGPL-3.0", destination: URL(string: "https://github.com/Henny263462/VibeBird/blob/main/LICENSE")!)
-                    Link("Konsole: SwiftTerm, MIT", destination: URL(string: "https://github.com/migueldeicaza/SwiftTerm")!)
+                    NavigationLink("Verwendete Software") { Licences().navigationTitle("Verwendete Software").ignoresSafeArea(edges: .bottom) }
                 }
             }
             .navigationTitle("Einstellungen")
@@ -48,4 +48,17 @@ struct SettingsView: View {
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
+}
+
+struct Licences: UIViewRepresentable {
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.font = .preferredFont(forTextStyle: .footnote)
+        view.textContainerInset = UIEdgeInsets(top: 12, left: 14, bottom: 40, right: 14)
+        view.text = Bundle.main.url(forResource: "lizenzen", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {}
 }

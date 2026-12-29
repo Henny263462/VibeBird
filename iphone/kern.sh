@@ -16,6 +16,7 @@ cargo run --locked --profile dev -q -p vibebird-phone --features bindings --bin 
 mv iphone/Core/*.h iphone/Core/headers/
 mv iphone/Core/*.modulemap iphone/Core/headers/module.modulemap
 xcodebuild -create-xcframework "$@" -output iphone/Core/VibeBirdCore.xcframework
+python3 licenses/collect.py > iphone/App/lizenzen.txt
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 cd iphone
 xcodegen generate

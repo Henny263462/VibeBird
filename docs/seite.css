@@ -57,7 +57,10 @@ p { color: var(--leise); text-wrap: pretty; }
 .teil { display: grid; grid-template-columns: 5fr 8fr; gap: 56px; align-items: center; margin-top: 128px; }
 .teil p, .server p { margin-top: 14px; }
 
-.server { margin-top: 128px; }
+.server, .handy { margin-top: 128px; }
+.handy p { max-width: 38em; margin-top: 14px; }
+.reihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 40px; }
+.reihe img { display: block; width: 100%; height: auto; border-radius: 11% / 5%; box-shadow: 0 0 0 1px var(--linie); }
 .server p { max-width: 38em; }
 pre {
   margin-top: 24px;
@@ -75,7 +78,8 @@ footer::before { content: ""; display: block; height: 1px; background: var(--lin
 @media (max-width: 820px) {
   .anfang { padding-top: 40px; }
   .teil { grid-template-columns: 1fr; gap: 28px; margin-top: 88px; }
-  .server, footer { margin-top: 88px; }
+  .server, .handy, footer { margin-top: 88px; }
+  .reihe { grid-template-columns: repeat(2, 1fr); gap: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

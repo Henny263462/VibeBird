@@ -1,5 +1,4 @@
-- **Neues Design (Vorschau):** eine aufgeräumte Startseite mit System, Verbindung, Antwortzeit und Datenmenge jedes Geräts. Oben rechts trennst und verbindest du NetBird und wählst Internetweg und Profil. Offene Fenster bleiben dabei stehen und verbinden sich danach von selbst neu. Einschalten kannst du es unter Einstellungen, Allgemein.
-- **Verbinden:** Solange ein Bildschirm, eine Konsole oder ein Ordner geholt wird, dreht sich ein Wirbel aus Pixeln.
-- **Konsole:** acht Farbschemata, Schriftgröße (Strg und Mausrad), Zeilenabstand und Cursorform unter "Aussehen". Dazu Suche (Strg+Umschalt+F), Links mit Strg und Klick, eine Scrollleiste und sauber gezeichnete Rahmen und Symbole.
-- **Dateien:** Pfade zum Anklicken, Vor und Zurück (auch mit den Maustasten), Schnellzugriff, Sortieren nach Name, Datum und Größe, Rechtsklick-Menü, Bedienung mit der Tastatur und Löschen. Auf diesem PC landet Gelöschtes im Papierkorb, auf anderen Geräten löscht VibeBird nur Dateien und leere Ordner.
-- VibeBird steht jetzt unter der Lizenz AGPL-3.0.
+- **VibeBird fürs iPhone:** Bildschirm, Konsole und Dateien deiner Geräte in einer eigenen App mit Liquid Glass (ab iOS 26). Du trägst die Adresse eines Geräts ein, die Liste der anderen holt sie sich von dort. Die NetBird-App muss auf dem iPhone verbunden sein.
+- **Bildschirm auf dem iPhone:** Zeiger wie auf einem Mauspad oder direkt mit dem Finger, Vergrößern, Ziehen, Rechtsklick, Tastatur mit Strg, Alt und Win, Tastenkürzel, Ton, Zwischenablage und mehrere Monitore.
+- **Installieren mit SideStore:** Quelle `https://github.com/Henny263462/VibeBird/releases/latest/download/sidestore.json` eintragen. Neue Versionen bietet SideStore dann von selbst an. Die Dateien fürs iPhone sind einige Minuten nach der Veröffentlichung da.
+- **PC und Server:** geben ihre Geräteliste an das iPhone weiter und nehmen getippten Text samt Umlauten und Emojis an. Dafür brauchen sie diese Version.

@@ -18,6 +18,8 @@ for package in sorted(data["packages"], key=lambda package: package["name"]):
         texts.setdefault("Licence named in the package, no separate text included.", []).append(label)
     for path in found:
         texts.setdefault(path.read_text(encoding="utf-8", errors="replace").strip(), []).append(label)
+for name, file in {"SwiftTerm 1.21.0 (MIT)": "swiftterm.txt"}.items():
+    texts.setdefault((pathlib.Path(__file__).parent / file).read_text(encoding="utf-8").strip(), []).append(name)
 for text, packages in texts.items():
     print("=" * 80)
     print("\n".join(packages))

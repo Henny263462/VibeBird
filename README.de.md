@@ -17,6 +17,13 @@ VibeBird ist von null an in Rust geschrieben, ohne eingebauten Browser.
 | --- | --- |
 | ![Bildschirm](docs/bilder/bildschirm.png) | ![Konsole](docs/bilder/konsole.png) |
 
+<p align="center">
+  <img src="docs/bilder/iphone-start.png" width="24%" alt="Geräte auf dem iPhone">
+  <img src="docs/bilder/iphone-bildschirm.png" width="24%" alt="Bildschirm auf dem iPhone">
+  <img src="docs/bilder/iphone-konsole.png" width="24%" alt="Konsole auf dem iPhone">
+  <img src="docs/bilder/iphone-dateien.png" width="24%" alt="Dateien auf dem iPhone">
+</p>
+
 ## Was es kann
 
 - **Bildschirm:** mehrere Monitore, Ton, Zwischenablage und Vollbild. Ein Modus für scharfe Schrift, einer für Spiele.
@@ -25,6 +32,7 @@ VibeBird ist von null an in Rust geschrieben, ohne eingebauten Browser.
 - **Dateien:** zwei Seiten mit anklickbaren Pfaden, Dateien und Ordner in beide Richtungen kopieren.
 - **NetBird eingebaut:** anmelden, Exit Node wählen, alle Einstellungen des Clients ändern.
 - **Linux-Server:** ein kleines Programm öffnet dir dort Konsole und Dateien.
+- **iPhone-App:** Bildschirm mit Gesten, Konsole und Dateien, in Liquid Glass.
 - **Von selbst aktuell:** App, Dienst und Server-Programm aktualisieren sich und NetBird.
 
 ## Installieren
@@ -40,6 +48,14 @@ sudo ./vibebird-server install --user NAME --from ADRESSE,ADRESSE
 ```
 
 Als `NAME` öffnen sich Konsole und Dateien. `--from` nennt die NetBird-Adressen, die hereindürfen. Sie brauchen kein Passwort, trage also nur deine eigenen Geräte ein.
+
+**iPhone (iOS 26):** Diese Quelle in [SideStore](https://sidestore.io) oder AltStore eintragen und VibeBird von dort installieren. Die NetBird-App muss auf dem iPhone verbunden sein.
+
+```
+https://github.com/Henny263462/VibeBird/releases/latest/download/sidestore.json
+```
+
+Danach trägst du die Adresse eines Geräts ein. Die Liste der anderen holt VibeBird von dort. Das iPhone öffnet nur andere Geräte, selbst lässt es niemanden herein.
 
 ## Wer hereindarf
 
@@ -60,7 +76,9 @@ sh build.sh
 sh build-server.sh
 ```
 
-Das zweite Skript braucht [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild). Regeln für den Code: höchstens 300 Zeilen pro Datei, keine Kommentare.
+Die iPhone-App ist SwiftUI auf demselben Rust-Code. Auf einem Mac mit [XcodeGen](https://github.com/yonaskolb/XcodeGen) baut `sh iphone/kern.sh` den Rust-Teil und `sh iphone/bau.sh` die App.
+
+`build-server.sh` braucht [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild). Regeln für den Code: höchstens 300 Zeilen pro Datei, keine Kommentare.
 
 ## Lizenz
 
