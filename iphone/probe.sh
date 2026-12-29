@@ -1,6 +1,7 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")"
+looks="${*:-light dark}"
 mkdir -p bau/bilder bau/buehne
 rm -rf bau/ergebnis*
 cargo build --locked --release -p vibebird-phone --example stage
@@ -25,7 +26,7 @@ xcrun simctl status_bar "$phone" override --time 09:41 --batteryState charged --
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -1)"
 failed=0
-for look in light dark; do
+for look in $looks; do
   xcrun simctl ui "$phone" appearance "$look"
   name=$([ "$look" = light ] && echo hell || echo dunkel)
   only=""
@@ -41,5 +42,5 @@ for look in light dark; do
 done
 echo "Was am Geraet ankam:"
 sort bau/buehne.log | uniq -c | sort -rn | head -40
-python3 zug.py bau/buehne.log || failed=1
+case "$looks" in *light*) python3 zug.py bau/buehne.log || failed=1 ;; esac
 exit $failed

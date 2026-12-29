@@ -22,16 +22,19 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: iphone-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-      - name: Tools
+          key: iphone-${{ github.job }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: iphone-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - &tools
+        name: Tools
         run: |
           rustup target add aarch64-apple-ios aarch64-apple-ios-sim
           brew install xcodegen
           xcodebuild -downloadComponent MetalToolchain || true
           xcodebuild -version
       - name: Core
-        run: sh iphone/kern.sh
-      - uses: actions/cache/save@v4
+        run: sh iphone/kern.sh aarch64-apple-ios
+      - &save
+        uses: actions/cache/save@v4
         if: steps.cache.outputs.cache-hit != 'true'
         with: *cache
       - name: App
@@ -40,18 +43,34 @@ jobs:
         with:
           name: VibeBird-ipa
           path: iphone/bau/VibeBird.ipa
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        look: [light, dark]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: cache
+        with: *cache
+      - *tools
+      - name: Core
+        run: sh iphone/kern.sh aarch64-apple-ios-sim
+      - *save
       - name: Try it in the simulator
-        run: sh iphone/probe.sh
+        run: sh iphone/probe.sh ${{ matrix.look }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: bilder
+          name: bilder-${{ matrix.look }}
           path: |
             iphone/bau/bilder
             iphone/bau/*.log
   release:
     if: github.event_name == 'release'
-    needs: app
+    needs: [app, probe]
     runs-on: ubuntu-latest
     permissions:
       contents: write
