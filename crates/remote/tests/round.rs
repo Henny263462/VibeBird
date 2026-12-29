@@ -58,12 +58,20 @@ async fn host_knows_when_guests_are_gone() {
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert!(extra.is_busy());
     drop(files);
-    let calm = async {
+    calm(&extra).await;
+    let (shell, _output) = Shell::open(&session, 80, 24).await.unwrap();
+    assert!(extra.is_busy());
+    shell.send("\x1b[1;1Rexit\r");
+    calm(&extra).await;
+}
+
+async fn calm(extra: &Extra) {
+    let wait = async {
         while extra.is_busy() {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     };
-    timeout(Duration::from_secs(40), calm).await.unwrap();
+    timeout(Duration::from_secs(40), wait).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]

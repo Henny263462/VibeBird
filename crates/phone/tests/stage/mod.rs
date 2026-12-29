@@ -50,7 +50,7 @@ fn arrow() -> Shape {
 }
 
 async fn show(meeting: Meeting, film: Film, diary: Diary) -> Result<()> {
-    let Meeting { stream, own, peer } = meeting;
+    let Meeting { stream, own, peer, visit: _visit } = meeting;
     let (mut reader, mut writer) = tokio::io::split(stream);
     let Ask::Hello { port, .. } = hear(&mut reader).await? else { bail!("Hello") };
     let socket = UdpSocket::bind((own, 0))?;

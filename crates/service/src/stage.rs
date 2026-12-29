@@ -69,7 +69,9 @@ pub fn run() -> Done {
     runtime.block_on(async move {
         let net = vibebird_link::NetBird::new();
         let welcome: Arc<RwLock<HashSet<IpAddr>>> = Arc::default();
-        let show = |Meeting { stream, own, peer }| drop(tokio::spawn(vibebird_screen::host::serve(stream, own, peer)));
+        let show = |Meeting { stream, own, peer, visit }| {
+            tokio::spawn(async move { (vibebird_screen::host::serve(stream, own, peer).await, visit) });
+        };
         let extra = Extra::new(show).only_screen();
         let mut open: Option<(IpAddr, tokio::task::JoinHandle<()>)> = None;
         let mut visit = None;

@@ -18,6 +18,7 @@ pub struct Meeting {
     pub stream: ChannelStream<Msg>,
     pub own: IpAddr,
     pub peer: IpAddr,
+    pub visit: Option<Visit>,
 }
 
 #[derive(Clone, Default)]
@@ -51,7 +52,7 @@ impl Extra {
     }
 }
 
-struct Visit(Arc<AtomicUsize>);
+pub struct Visit(Arc<AtomicUsize>);
 
 impl Drop for Visit {
     fn drop(&mut self) {
@@ -156,7 +157,7 @@ impl Handler for Guest {
             return session.channel_failure(channel);
         }
         let size = self.sizes.get(&channel).copied().unwrap_or((80, 24));
-        match Terminal::open(size, channel, session.handle()) {
+        match Terminal::open(size, channel, session.handle(), self.visits.remove(&channel)) {
             Ok(terminal) => {
                 self.terminals.insert(channel, terminal);
                 session.channel_success(channel)
@@ -170,7 +171,7 @@ impl Handler for Guest {
             Some(open) if name == "screen" => match (&self.extra.show, self.ends) {
                 (Some(show), Some((own, peer))) => {
                     session.channel_success(channel)?;
-                    show(Meeting { stream: open.into_stream(), own, peer });
+                    show(Meeting { stream: open.into_stream(), own, peer, visit: self.visits.remove(&channel) });
                     Ok(())
                 }
                 _ => session.channel_failure(channel),
@@ -212,6 +213,11 @@ impl Handler for Guest {
         if let Some(terminal) = self.terminals.get(&channel) {
             terminal.resize((small(columns), small(rows)));
         }
+        Ok(())
+    }
+
+    async fn channel_eof(&mut self, channel: ChannelId, _: &mut Session) -> std::result::Result<(), Self::Error> {
+        self.visits.remove(&channel);
         Ok(())
     }
 

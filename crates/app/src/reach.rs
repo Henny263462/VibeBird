@@ -87,7 +87,9 @@ impl Reach {
         match HostKey::load(&saved::folder().join("host.key")) {
             Ok(key) => {
                 let welcome = hub.reach.welcome.clone();
-                let extra = Extra::new(|Meeting { stream, own, peer }| drop(tokio::spawn(vibebird_screen::host::serve(stream, own, peer))));
+                let extra = Extra::new(|Meeting { stream, own, peer, visit }| {
+                    tokio::spawn(async move { (vibebird_screen::host::serve(stream, own, peer).await, visit) });
+                });
                 let roster = hub.reach.roster.clone();
                 let extra = extra.roster(move || roster.read().unwrap().clone());
                 let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from), extra.clone());

@@ -1,3 +1,4 @@
+use crate::host::Visit;
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use russh::ChannelId;
 use russh::server::Handle;
@@ -20,7 +21,7 @@ impl Drop for Terminal {
 }
 
 impl Terminal {
-    pub fn open(size: (u16, u16), id: ChannelId, guest: Handle) -> std::io::Result<Self> {
+    pub fn open(size: (u16, u16), id: ChannelId, guest: Handle, visit: Option<Visit>) -> std::io::Result<Self> {
         let pair = native_pty_system().openpty(measure(size)).map_err(Error::other)?;
         let mut child = pair.slave.spawn_command(shell()).map_err(Error::other)?;
         drop(pair.slave);
@@ -52,6 +53,7 @@ impl Terminal {
                 let _ = guest.exit_status_request(id, code).await;
                 let _ = guest.close(id).await;
             });
+            drop(visit);
         });
         Ok(Self { master: pair.master, killer, typing })
     }
