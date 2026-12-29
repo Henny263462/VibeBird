@@ -2,8 +2,9 @@ use vibebird_speech::say;
 use super::widgets::{dot, icon};
 use crate::device::{Item, Target};
 use crate::hub::{Hub, hub};
+use crate::send::Things;
 use crate::theme::{Colors, MONO, colors};
-use gpui::{AnyElement, ClickEvent, Context, Entity, EventEmitter, FontWeight, SharedString, Subscription, Window, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, Entity, EventEmitter, ExternalPaths, FontWeight, SharedString, Subscription, Window, div, prelude::*, px};
 use gpui_component::input::{Input, InputEvent, InputState};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -107,6 +108,14 @@ impl Devices {
             .rounded(px(9.))
             .cursor_pointer()
             .when(chosen, |row| row.bg(c.hover))
+            .when(item.takes_post(), |row| {
+                let target = item.target.clone();
+                row.drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(c.soft)).on_drop(cx.listener(move |devices, paths: &ExternalPaths, _, cx| {
+                    devices.chosen = Some(target.address.clone());
+                    devices.hub.update(cx, |hub, cx| hub.send(&target, Things::Files(paths.paths().to_vec()), cx));
+                    cx.notify();
+                }))
+            })
             .child(dot(item.online, &c))
             .child(
                 div()

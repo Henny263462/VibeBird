@@ -28,10 +28,12 @@ pub fn run(quiet: bool) {
         let _ = std::fs::remove_file(folder.join(name));
     }
     if forget {
-        for name in ["settings.json", "netbird.json", "netbird-state.json", "host.key"] {
+        for name in ["settings.json", "netbird.json", "netbird-state.json", "host.key", "post.json"] {
             let _ = std::fs::remove_file(local().join("VibeBird").join(name));
         }
-        let _ = std::fs::remove_dir_all(local().join("VibeBird").join("Update"));
+        for name in ["Update", "Auftrag", "Ablage"] {
+            let _ = std::fs::remove_dir_all(local().join("VibeBird").join(name));
+        }
         let _ = std::fs::remove_dir(local().join("VibeBird"));
     }
     let last = format!("/C ping -n 3 127.0.0.1 >nul & del \"{}\" & rmdir \"{}\"", folder.join(REMOVER).display(), folder.display());

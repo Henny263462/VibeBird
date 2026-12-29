@@ -1,10 +1,10 @@
 use anyhow::{Result, bail};
 use std::net::{IpAddr, SocketAddr, UdpSocket};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
-use vibebird_remote::{Extra, HostKey, Meeting, Peer, answer};
+use vibebird_remote::{Came, Extra, HostKey, Mail, Meeting, Packed, Peer, answer};
 use vibebird_screen::net::packet::{self, Packet, Pong};
 use vibebird_screen::net::split::{Shelf, split};
 use vibebird_screen::sound::{FRAME, opus::Packer};
@@ -23,13 +23,55 @@ pub struct Film {
     pub size: (u32, u32),
 }
 
+struct Table {
+    folder: PathBuf,
+    diary: Diary,
+    waiting: Mutex<Vec<Packed>>,
+}
+
+impl Mail for Table {
+    fn folder(&self) -> Option<PathBuf> {
+        Some(self.folder.join("angekommen"))
+    }
+
+    fn takes_text(&self) -> bool {
+        true
+    }
+
+    fn came(&self, _: IpAddr, what: Came) {
+        let line = match what {
+            Came::Files(paths) => paths.iter().filter_map(|path| path.file_name()).map(|name| format!("Datei {}", name.to_string_lossy())).collect(),
+            Came::Text(text) => vec![format!("Text {text}")],
+        };
+        self.diary.lock().unwrap().extend(line);
+    }
+
+    fn waiting(&self, _: IpAddr) -> Vec<Packed> {
+        self.waiting.lock().unwrap().clone()
+    }
+
+    fn taken(&self, _: IpAddr, id: &str) {
+        self.waiting.lock().unwrap().retain(|packed| packed.parcel.id != id);
+        self.diary.lock().unwrap().push(format!("Abgeholt {id}"));
+    }
+}
+
+fn letters(folder: &Path) -> Vec<Packed> {
+    let note = folder.join("Packliste.txt");
+    std::fs::write(&note, "Zelt\nLampe\n").unwrap();
+    let mut all = vec![Packed::files(&[note]).unwrap(), Packed::text("https://netbird.io".into())];
+    all.iter_mut().enumerate().for_each(|(index, packed)| packed.parcel.id = format!("brief-{index}"));
+    all
+}
+
 pub async fn open(address: SocketAddr, folder: &Path, film: Film, peers: Vec<Peer>, diary: Diary) -> Result<()> {
     let key = HostKey::load_as(&folder.join("stage.key"), GREETING)?;
+    let table = Table { folder: folder.into(), diary: diary.clone(), waiting: Mutex::new(letters(folder)) };
     let extra = Extra::new(move |meeting| {
         let (film, diary) = (film.clone(), diary.clone());
         tokio::spawn(async move { drop(show(meeting, film, diary).await) });
     });
-    answer(address, key, |_| true, extra.roster(move || peers.clone())).await;
+    answer(address, key, |_| true, extra.roster(move || peers.clone()).mail(Arc::new(table))).await;
     Ok(())
 }
 

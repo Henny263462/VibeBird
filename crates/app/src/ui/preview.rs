@@ -1,9 +1,10 @@
 use vibebird_speech::say;
 use super::devices::{Devices, Kind, Open};
-use super::widgets::{dot, icon, switch};
+use super::widgets::{dot, icon, quiet_button, switch};
 use crate::account::exit_label;
 use crate::device::Item;
 use crate::reach::Reach;
+use crate::send::strip;
 use crate::theme::{Colors, colors};
 use gpui::{AnyElement, Context, Div, FontWeight, div, linear_color_stop, linear_gradient, prelude::*, px, rgb};
 
@@ -57,7 +58,7 @@ impl Devices {
                     .child(div().flex_1())
                     .when(item.linked, |line| line.child(div().text_color(c.ok).child(item.state()))),
             )
-            .when(item.target.is_phone(), |about| {
+            .when(item.target.is_phone() && !item.target.picks_up(), |about| {
                 about.child(div().text_size(px(13.5)).text_color(c.mid).child(say("Handys lassen sich von außen nicht öffnen.")))
             })
             .when(!item.target.is_phone(), |about| {
@@ -70,6 +71,14 @@ impl Devices {
                         .child(self.action(&item, Kind::Files, "folder", say("Dateien"), false, usable, cx)),
                 )
             })
+            .when(item.target.vibebird || item.target.picks_up(), |about| {
+                let target = item.target.clone();
+                let button = quiet_button("send-here", say("Senden"), &c).mt(px(8.)).when(!item.takes_post(), |button| button.opacity(0.45));
+                about.child(button.when(item.takes_post(), |button| {
+                    button.on_click(move |_, _, cx| crate::windows::send(Some(target.clone()), None, cx))
+                }))
+            })
+            .children(self.hub.read(cx).post.sendings.iter().filter(|sending| sending.address == item.target.address).map(|one| strip(one, &c)))
     }
 
     #[allow(clippy::too_many_arguments)]

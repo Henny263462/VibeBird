@@ -11,7 +11,7 @@ macro_rules! icons {
 
 icons!(
     "above" "again" "android" "app" "apple" "back" "bolt" "box" "check" "clock" "code" "cog" "copy" "debian" "disk" "doc" "down" "eye" "film" "folder" "full" "gear"
-    "globe" "grid" "help" "home" "key" "left" "linux" "logo" "max" "min" "mon" "music" "mute" "newfolder" "newwindow" "palette" "pen" "phone" "picture" "plus"
+    "globe" "grid" "help" "home" "key" "left" "linux" "logo" "max" "min" "mon" "music" "mute" "newfolder" "newwindow" "palette" "pen" "phone" "picture" "plane" "plus"
     "restore" "right" "search" "send" "server" "shield" "sound" "term" "trash" "ubuntu" "up" "user" "win" "wire" "x"
 );
 

@@ -37,6 +37,9 @@ struct DeviceView: View {
         }
         .listStyle(.plain)
         .refreshable { await hub.look(at: [address]) }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) { ForEach(hub.sendings.filter { $0.address == address }) { SendingBar(sending: $0) } }
+        }
         .navigationTitle(device.title)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -83,13 +86,17 @@ struct DeviceView: View {
     }
 
     private func actions(_ device: Device) -> some View {
-        GlassEffectContainer(spacing: 12) {
-            HStack(spacing: 12) {
+        GlassEffectContainer(spacing: 10) {
+            HStack(spacing: 10) {
                 if device.hasScreen {
                     action(say("Bildschirm"), "display", main: true) { hub.showScreen(address) }
                 }
                 action(say("Konsole"), "terminal", main: !device.hasScreen) { hub.openTerminal(address) }
                 action(say("Dateien"), "folder", main: false) { hub.openFiles(address) }
+                if device.takesPost {
+                    SendMenu(address: address) { face(say("Senden"), "paperplane", main: false) }
+                        .modifier(Tile(main: false))
+                }
             }
         }
         .buttonStyle(.plain)
@@ -97,17 +104,28 @@ struct DeviceView: View {
     }
 
     private func action(_ label: String, _ symbol: String, main: Bool, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            VStack(spacing: 9) {
-                Image(systemName: symbol).font(.title2).frame(height: 28)
-                Text(label).font(.footnote.weight(.medium))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .foregroundStyle(main ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .contentShape(.rect)
+        Button(action: run) { face(label, symbol, main: main) }.modifier(Tile(main: main)).accessibilityLabel(label)
+    }
+
+    private func face(_ label: String, _ symbol: String, main: Bool) -> some View {
+        VStack(spacing: 9) {
+            Image(systemName: symbol).font(.title2).frame(height: 28)
+            Text(label).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
         }
-        .glassEffect(main ? .regular.tint(Color(hex: 0xD9501C)).interactive() : .regular.interactive(), in: .rect(cornerRadius: 22))
-        .accessibilityLabel(label)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .padding(.horizontal, 4)
+        .foregroundStyle(main ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+        .contentShape(.rect)
+    }
+}
+
+private struct Tile: ViewModifier {
+    let main: Bool
+
+    func body(content: Content) -> some View {
+        content.glassEffect(
+            main ? .regular.tint(Color(hex: 0xD9501C)).interactive() : .regular.interactive(), in: .rect(cornerRadius: 22)
+        )
     }
 }

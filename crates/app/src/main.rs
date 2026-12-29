@@ -16,6 +16,7 @@ mod saved;
 mod scout;
 mod screen;
 mod secrets;
+mod send;
 mod system;
 mod terminal;
 mod theme;
@@ -25,6 +26,7 @@ mod windows;
 
 use gpui::{App, QuitMode};
 use hub::{Hub, Phase, hub};
+use send::{Things, slip};
 use tray::Call;
 use vibebird_link::{Change, NetBird};
 
@@ -57,12 +59,17 @@ fn main() {
     }
     let (calls, called) = tokio::sync::mpsc::unbounded_channel();
     let bell = calls.clone();
-    let ring = move || {
-        let _ = bell.send(Call::Show);
-    };
-    if !system::only_once(ring) {
+    let sending = words.first().is_some_and(|word| word == slip::SEND);
+    if sending {
+        slip::leave(&words[1..]);
+    }
+    if system::is_running() {
+        system::ring(if sending { slip::SEND } else { "" });
         return;
     }
+    let post = calls.clone();
+    system::listen("", move || drop(bell.send(Call::Show)));
+    system::listen(slip::SEND, move || drop(post.send(Call::Collect)));
     let hidden = words.iter().any(|word| word == system::HIDDEN);
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("runtime");
     let handle = runtime.handle().clone();
@@ -70,20 +77,31 @@ fn main() {
         cx.set_app_identity(notice::IDENTITY, "VibeBird");
         gpui_component::init(cx);
         assets::load_fonts(cx);
+        send::install(cx);
         cx.set_quit_mode(QuitMode::Explicit);
         Hub::install(handle, cx);
         cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() && !hub(cx).read(cx).saved.reachable {
+            let needed = hub(cx).read(cx).saved.reachable || hub(cx).read(cx).post.is_busy();
+            if cx.windows().is_empty() && !needed {
                 leave(cx);
             }
         })
         .detach();
         tray::install(calls, cx);
         listen(called, cx);
-        if !hidden {
+        if sending {
+            collect(cx);
+        } else if !hidden {
             windows::main(cx);
         }
     });
+}
+
+fn collect(cx: &mut App) {
+    let paths = slip::collect();
+    if !paths.is_empty() {
+        windows::send(None, Some(Things::Files(paths)), cx);
+    }
 }
 
 fn listen(mut called: tokio::sync::mpsc::UnboundedReceiver<Call>, cx: &mut App) {
@@ -91,6 +109,8 @@ fn listen(mut called: tokio::sync::mpsc::UnboundedReceiver<Call>, cx: &mut App) 
         while let Some(call) = called.recv().await {
             cx.update(|cx| match call {
                 Call::Show => windows::main(cx),
+                Call::Send => windows::send(None, None, cx),
+                Call::Collect => collect(cx),
                 Call::Settings => windows::settings(cx),
                 Call::Exit(id) => hub(cx).update(cx, |hub, cx| hub.choose_exit(id, cx)),
                 Call::Power => hub(cx).update(cx, |hub, cx| {

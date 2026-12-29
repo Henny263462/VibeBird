@@ -23,7 +23,9 @@ final class Hub {
     var isLooking = false
     var listed: Date?
     var isActive = true
+    var sendings: [Sending] = []
     let terminals = Terminals()
+    let inbox = Inbox()
     @ObservationIgnored private var drawers: [String: Drawer] = [:]
 
     init() {
@@ -31,7 +33,11 @@ final class Hub {
         Stage.prepare()
         #endif
         saved = Saved.load()
+        saved.arrived.removeAll { $0.date.timeIntervalSinceNow < -Inbox.keep }
+        saved.store()
         ownAddress = Hub.address()
+        inbox.hub = self
+        Drawer.sweep()
     }
 
     static func address() -> String? {
@@ -90,8 +96,10 @@ final class Hub {
         defer { isLooking = false }
         ownAddress = Hub.address()
         await look(at: saved.devices.map(\.address))
+        inbox.look()
         guard let fresh = await askForPeers() else { return }
         await look(at: fresh)
+        inbox.look()
     }
 
     func look(at addresses: [String]) async {

@@ -2,7 +2,7 @@ use crate::connect::{self, Trouble};
 use crate::device::{Item, Seen, Target, items};
 use crate::renew::News;
 use crate::saved::{Known, Saved};
-use crate::{reach::Reach, secrets};
+use crate::{reach::Reach, secrets, send::Post};
 use gpui::{App, AppContext, AsyncApp, Context, Entity, Global, Task, WeakEntity};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -46,6 +46,7 @@ pub struct Hub {
     pub exits: Vec<Network>,
     pub quiet: bool,
     pub reach: Reach,
+    pub post: Post,
     pub news: News,
     pub(crate) flow: Option<Task<()>>,
     pub(crate) seen: HashMap<String, Seen>,
@@ -97,6 +98,7 @@ impl Hub {
                 exits: Vec::new(),
                 quiet: true,
                 reach: Reach::default(),
+                post: Post::begin(cx),
                 news: News::default(),
                 flow: None,
                 seen: HashMap::new(),

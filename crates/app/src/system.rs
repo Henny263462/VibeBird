@@ -56,21 +56,41 @@ pub fn start_with_windows(on: bool) {
     }
 }
 
-pub fn only_once(show: impl Fn() + Send + 'static) -> bool {
+fn bell(name: &str) -> (usize, bool) {
     let place = crate::saved::folder().to_string_lossy().to_lowercase().replace(['\\', ':'], "_");
-    let name = wide(&format!("VibeBird{place}"));
+    let name = wide(&format!("VibeBird{place}{name}"));
     let event = unsafe { CreateEventW(null(), 0, 0, name.as_ptr()) };
-    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
-        unsafe { SetEvent(event) };
-        return false;
-    }
-    let event = event as usize;
+    (event as usize, unsafe { GetLastError() } == ERROR_ALREADY_EXISTS)
+}
+
+pub fn ring(name: &str) {
+    unsafe { SetEvent(bell(name).0 as _) };
+}
+
+pub fn listen(name: &str, heard: impl Fn() + Send + 'static) {
+    let (event, _) = bell(name);
     std::thread::spawn(move || {
         while unsafe { WaitForSingleObject(event as _, INFINITE) } == WAIT_OBJECT_0 {
-            show();
+            heard();
         }
     });
-    true
+}
+
+pub fn is_running() -> bool {
+    bell("").1
+}
+
+pub fn name_entry(label: &str) {
+    for kind in ["*", "Directory"] {
+        let entry = wide(&format!(r"Software\Classes\{kind}\shell\VibeBird"));
+        let label = wide(label);
+        let known = unsafe {
+            RegGetValueW(HKEY_CURRENT_USER, entry.as_ptr(), null(), RRF_RT_REG_SZ, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut())
+        };
+        if known == 0 {
+            unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, entry.as_ptr(), null(), REG_SZ, label.as_ptr().cast(), (label.len() * 2) as u32) };
+        }
+    }
 }
 
 fn service() -> PathBuf {

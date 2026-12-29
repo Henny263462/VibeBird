@@ -72,20 +72,30 @@ async fn plan(from: &Place, source: &str, to: &Place, target: &str, progress: &P
 }
 
 async fn transfer(reader: &mut (dyn AsyncRead + Send + Unpin), writer: &mut (dyn AsyncWrite + Send + Unpin), progress: &Progress) -> Result<()> {
+    pump(reader, writer, progress).await?;
+    writer.shutdown().await?;
+    Ok(())
+}
+
+pub(crate) async fn pump(
+    reader: &mut (dyn AsyncRead + Send + Unpin),
+    writer: &mut (dyn AsyncWrite + Send + Unpin),
+    progress: &Progress,
+) -> Result<u64> {
     let mut data = vec![0u8; CHUNK];
+    let mut whole = 0;
     loop {
         if progress.cancelled.load(Relaxed) {
             return Err(Error::Cancelled);
         }
         let count = reader.read(&mut data).await?;
         if count == 0 {
-            break;
+            return Ok(whole);
         }
         writer.write_all(&data[..count]).await?;
+        whole += count as u64;
         progress.done.fetch_add(count as u64, Relaxed);
     }
-    writer.shutdown().await?;
-    Ok(())
 }
 
 async fn about(place: &Place, path: &str) -> Result<(bool, u64)> {

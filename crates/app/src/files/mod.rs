@@ -8,6 +8,7 @@ mod route;
 mod text;
 mod view;
 
+pub use kind::symbol;
 pub use text::bytes;
 
 use vibebird_speech::{fill, heard, say};

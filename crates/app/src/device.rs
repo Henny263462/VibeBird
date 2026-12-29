@@ -44,6 +44,11 @@ impl Target {
         ["iphone", "ipad", "android", "pixel"].iter().any(|part| name.contains(part))
     }
 
+    pub fn picks_up(&self) -> bool {
+        let name = self.name.to_lowercase();
+        !self.vibebird && ["iphone", "ipad"].iter().any(|part| name.contains(part))
+    }
+
     pub fn icon(&self) -> &'static str {
         match (self.is_phone(), self.desktop) {
             (true, _) => "phone",
@@ -54,6 +59,10 @@ impl Target {
 }
 
 impl Item {
+    pub fn takes_post(&self) -> bool {
+        self.target.picks_up() || (self.online && self.target.vibebird)
+    }
+
     pub fn state(&self) -> String {
         match (self.online, self.linked) {
             (false, _) => say("Offline").into(),

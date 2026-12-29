@@ -71,7 +71,7 @@ impl Reach {
             hub.reach.close();
             return;
         }
-        *hub.reach.welcome.write().unwrap() = hub.items.iter().filter_map(|item| item.target.address.parse().ok()).collect();
+        *hub.reach.welcome.write().unwrap() = hub.items.iter().filter_map(|item| item.target.place().parse().ok()).collect();
         let others = hub.items.iter().map(|item| Peer {
             name: item.target.name.clone(),
             address: item.target.address.clone(),
@@ -85,6 +85,8 @@ impl Reach {
         }
         hub.reach.close();
         let Ok(own) = hub.own_address.parse::<IpAddr>() else { return };
+        #[cfg(feature = "demo")]
+        let own = crate::demo::own(own);
         match HostKey::load(&saved::folder().join("host.key")) {
             Ok(key) => {
                 let welcome = hub.reach.welcome.clone();
@@ -92,7 +94,7 @@ impl Reach {
                     tokio::spawn(async move { (vibebird_screen::host::serve(stream, own, peer).await, visit) });
                 });
                 let roster = hub.reach.roster.clone();
-                let extra = extra.roster(move || roster.read().unwrap().clone());
+                let extra = extra.roster(move || roster.read().unwrap().clone()).mail(hub.post.letters.clone());
                 let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from), extra.clone());
                 hub.reach.guests = extra;
                 hub.reach.open = Some((hub.own_address.clone(), hub.runtime.spawn(answering).abort_handle()));

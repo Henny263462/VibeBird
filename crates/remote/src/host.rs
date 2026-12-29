@@ -1,6 +1,8 @@
 use crate::host_files::Shelf;
+use crate::host_mail::{Mail, hand_out, receive};
 use crate::host_shell::Terminal;
 use crate::roster::{Peer, tell};
+use crate::send::{FETCH, GIVE};
 use crate::{HOST_USER, Result};
 use russh::keys::ssh_key::rand_core::UnwrapErr;
 use russh::keys::{Algorithm, PrivateKey, load_secret_key};
@@ -26,6 +28,7 @@ pub struct Extra {
     show: Option<Arc<dyn Fn(Meeting) + Send + Sync>>,
     only_screen: bool,
     roster: Option<Arc<dyn Fn() -> Vec<Peer> + Send + Sync>>,
+    mail: Option<Arc<dyn Mail>>,
     visits: Arc<AtomicUsize>,
 }
 
@@ -40,6 +43,10 @@ impl Extra {
 
     pub fn roster(self, list: impl Fn() -> Vec<Peer> + Send + Sync + 'static) -> Self {
         Self { roster: Some(Arc::new(list)), ..self }
+    }
+
+    pub fn mail(self, mail: Arc<dyn Mail>) -> Self {
+        Self { mail: Some(mail), ..self }
     }
 
     pub fn is_busy(&self) -> bool {
@@ -184,6 +191,19 @@ impl Handler for Guest {
                     Ok(())
                 }
                 None => session.channel_failure(channel),
+            },
+            Some(open) if name == GIVE || name == FETCH => match (&self.extra.mail, self.ends) {
+                (Some(mail), Some((_, peer))) if !self.extra.only_screen => {
+                    session.channel_success(channel)?;
+                    let (mail, giving, stream) = (mail.clone(), name == GIVE, open.into_stream());
+                    let visit = self.visits.remove(&channel);
+                    tokio::spawn(async move {
+                        let _visit = visit;
+                        if giving { receive(stream, mail, peer).await } else { hand_out(stream, mail, peer).await }
+                    });
+                    Ok(())
+                }
+                _ => session.channel_failure(channel),
             },
             Some(open) if name == "sftp" && !self.extra.only_screen => {
                 session.channel_success(channel)?;

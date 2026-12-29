@@ -11,13 +11,14 @@ macro_rules! texts {
             include_str!(concat!("../texts/", $code, "/settings.txt")),
             include_str!(concat!("../texts/", $code, "/phone.txt")),
             include_str!(concat!("../texts/", $code, "/system.txt")),
+            include_str!(concat!("../texts/", $code, "/post.txt")),
         ]
     };
 }
 
-fn texts(tongue: Tongue) -> [&'static str; 4] {
+fn texts(tongue: Tongue) -> [&'static str; 5] {
     match tongue {
-        Tongue::German => [""; 4],
+        Tongue::German => [""; 5],
         Tongue::English => texts!("en"),
         Tongue::French => texts!("fr"),
         Tongue::Spanish => texts!("es"),

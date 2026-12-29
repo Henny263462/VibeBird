@@ -25,15 +25,19 @@ targets:
     platform: iOS
     sources:
       - App
+      - path: Both
+        excludes: ["*.entitlements"]
       - path: Core/vibebird_phone.swift
         optional: true
     dependencies:
+      - target: VibeBirdShare
       - package: SwiftTerm
       - framework: Core/VibeBirdCore.xcframework
         embed: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.henny.vibebird
+        CODE_SIGN_ENTITLEMENTS: Both/rechte.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SWIFT_EMIT_LOC_STRINGS: "NO"
@@ -62,6 +66,44 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+  VibeBirdShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - path: Both
+        excludes: ["*.entitlements"]
+      - App/Assets.xcassets
+      - path: Core/vibebird_phone.swift
+        optional: true
+    dependencies:
+      - framework: Core/VibeBirdCore.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.henny.vibebird.share
+        CODE_SIGN_ENTITLEMENTS: Both/rechte.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: "NO"
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: VibeBird
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de, fr, es, it, pl, tr]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 200
+              NSExtensionActivationSupportsImageWithMaxCount: 200
+              NSExtensionActivationSupportsMovieWithMaxCount: 50
+              NSExtensionActivationSupportsWebURLWithMaxCount: 5
+              NSExtensionActivationSupportsText: true
   VibeBirdTests:
     type: bundle.ui-testing
     platform: iOS

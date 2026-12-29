@@ -48,6 +48,7 @@ struct StartView: View {
                 Net()
             }
             .listRowSeparator(.hidden)
+            ArrivedSection()
             if !hub.terminals.all.isEmpty { OpenTerminals() }
             Section {
                 ForEach(found) { device in DeviceRow(device: device) }

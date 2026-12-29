@@ -13,6 +13,8 @@ const EXIT: &str = "exit:";
 
 pub enum Call {
     Show,
+    Send,
+    Collect,
     Settings,
     Power,
     Exit(Option<String>),
@@ -47,6 +49,7 @@ impl Shown {
             }
             menu.append(&ways)?;
         }
+        menu.append(&MenuItem::with_id("send", say("Etwas senden"), self.ready, None))?;
         menu.append(&MenuItem::with_id("settings", say("Einstellungen"), true, None))?;
         menu.append(&PredefinedMenuItem::separator())?;
         menu.append(&MenuItem::with_id("quit", say("Beenden"), true, None))?;
@@ -58,6 +61,7 @@ fn read(id: &str) -> Call {
     match id {
         "quit" => Call::Quit,
         "power" => Call::Power,
+        "send" => Call::Send,
         "settings" => Call::Settings,
         other => match other.strip_prefix(EXIT) {
             Some(exit) => Call::Exit(Some(exit.to_string()).filter(|exit| !exit.is_empty())),

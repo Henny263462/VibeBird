@@ -8,8 +8,9 @@ use super::devices::{Kind, Open};
 use super::widgets::{icon, quiet_button};
 use crate::device::{Item, now};
 use crate::hub::{Hub, Phase, hub};
+use crate::send::Things;
 use crate::theme::{Colors, MONO, colors};
-use gpui::{AnyElement, ClickEvent, Context, Div, Entity, EventEmitter, FontWeight, Rgba, Subscription, Window, div, prelude::*, px, rgb};
+use gpui::{AnyElement, ClickEvent, Context, Div, Entity, EventEmitter, ExternalPaths, FontWeight, Rgba, Subscription, Window, div, prelude::*, px, rgb};
 use gpui_component::input::{Input, InputEvent, InputState};
 
 pub struct Start {
@@ -118,6 +119,14 @@ impl Start {
             .when(chosen, |row| row.bg(c.hover))
             .when(!chosen, |row| row.hover(move |style| style.bg(hover.alpha(0.5))))
             .when(!item.online, |row| row.opacity(0.55))
+            .when(item.takes_post(), |row| {
+                let target = item.target.clone();
+                row.drag_over::<ExternalPaths>(move |style, _, _, _| style.bg(c.soft)).on_drop(cx.listener(move |start, paths: &ExternalPaths, _, cx| {
+                    start.chosen = Some(target.address.clone());
+                    start.hub.update(cx, |hub, cx| hub.send(&target, Things::Files(paths.paths().to_vec()), cx));
+                    cx.notify();
+                }))
+            })
             .child(icon(symbol, 19., color))
             .child(
                 div()

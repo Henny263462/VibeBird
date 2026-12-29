@@ -42,6 +42,11 @@ struct Device: Codable, Identifiable, Hashable {
     var isOurs: Bool { art == .desktop || art == .server }
     var hasScreen: Bool { art == .desktop }
 
+    var takesPost: Bool {
+        let parts = version.split(separator: ".").map { Int($0) ?? 0 } + [0, 0]
+        return isOurs && (parts[0], parts[1]) >= (0, 9)
+    }
+
     var isPhone: Bool {
         let words = name.lowercased()
         return ["iphone", "ipad", "android", "pixel", "galaxy"].contains { words.contains($0) }

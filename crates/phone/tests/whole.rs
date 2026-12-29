@@ -98,6 +98,7 @@ async fn the_phone_uses_a_whole_device() {
 
     screen(&door, &diary).await;
     files(&door, folder.path()).await;
+    post(&door, folder.path(), &diary).await;
     let notes = Arc::new(Notes::default());
     let shell = door.shell(80, 24, notes.clone()).await.unwrap();
     shell.resize(90, 20);
@@ -137,6 +138,29 @@ async fn screen(door: &Door, diary: &Diary) {
     screen.close();
     until("Ende", || has(|news| matches!(news, News::Closed { reason: None }))).await;
     assert!(!diary.lock().unwrap().iter().any(|line| line.contains("which: 1")));
+}
+
+async fn post(door: &Door, folder: &std::path::Path, diary: &Diary) {
+    let photo = folder.join("Foto.jpg");
+    std::fs::write(&photo, vec![5; 400_000]).unwrap();
+    let load = Load::new();
+    door.give_files(vec![photo.to_string_lossy().into()], load.clone()).await.unwrap();
+    assert_eq!((load.total(), load.done()), (400_000, 400_000));
+    door.give_text("Hallo".into()).await.unwrap();
+    assert_eq!(std::fs::read(folder.join("angekommen/Foto.jpg")).unwrap().len(), 400_000);
+    let post = door.post().await.unwrap();
+    let letters = post.letters().await;
+    assert_eq!((letters[0].names[0].as_str(), letters[1].text.as_deref()), ("Packliste.txt", Some("https://netbird.io")));
+    let inbox = folder.join("eingang");
+    let landed = post.take(letters[0].id.clone(), inbox.to_string_lossy().into(), Load::new()).await.unwrap();
+    assert_eq!(std::fs::read_to_string(&landed[0]).unwrap(), "Zelt\nLampe\n");
+    post.done(letters[0].id.clone()).await.unwrap();
+    assert_eq!(door.post().await.unwrap().letters().await.len(), 1);
+    until("Post", || {
+        let diary = diary.lock().unwrap();
+        ["Datei Foto.jpg", "Text Hallo", "Abgeholt brief-0"].iter().all(|line| diary.iter().any(|known| known == line))
+    })
+    .await;
 }
 
 async fn files(door: &Door, folder: &std::path::Path) {

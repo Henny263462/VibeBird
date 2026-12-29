@@ -40,7 +40,7 @@ app = {
     "downloadURL": version["downloadURL"],
     "size": version["size"],
     "appPermissions": {
-        "entitlements": [],
+        "entitlements": ["com.apple.security.application-groups"],
         "privacy": {key: text for key, text in about.items() if key.endswith("UsageDescription")},
     },
 }

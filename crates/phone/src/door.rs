@@ -69,7 +69,7 @@ impl Target {
 
 #[derive(uniffi::Object)]
 pub struct Door {
-    session: Session,
+    pub(crate) session: Session,
     peer: IpAddr,
     can_type: bool,
 }

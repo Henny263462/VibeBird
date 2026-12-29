@@ -2,17 +2,18 @@ use vibebird_speech::say;
 use super::{Start, ago, first, mark};
 use crate::device::Item;
 use crate::files::bytes;
+use crate::send::strip;
 use crate::theme::{Colors, MONO, colors};
 use crate::ui::devices::{Kind, Open};
 use crate::ui::widgets::icon;
-use gpui::{AnyElement, ClipboardItem, Context, Div, FontWeight, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, ClipboardItem, Context, Div, FontWeight, SharedString, Stateful, div, prelude::*, px};
 use std::time::Duration;
 
 impl Start {
     pub(super) fn detail(&self, cx: &mut Context<Self>) -> Div {
         let side = div().w(px(296.)).flex_none().h_full().pt(px(12.)).pb(px(20.)).pl(px(22.)).pr(px(24.));
         match self.current(cx) {
-            Some(item) => side.child(self.who(&item, cx)).child(self.actions(&item, cx)).child(self.facts(&item, cx)),
+            Some(item) => side.child(self.who(&item, cx)).child(self.actions(&item, cx)).children(self.sendings(&item, cx)).child(self.facts(&item, cx)),
             None => side,
         }
     }
@@ -43,6 +44,11 @@ impl Start {
     fn actions(&self, item: &Item, cx: &mut Context<Self>) -> Div {
         let c = colors(cx);
         let space = div().mt(px(18.)).flex().flex_col().gap(px(3.));
+        if item.target.picks_up() {
+            let hint = say("Das iPhone holt alles ab, sobald du dort VibeBird öffnest.");
+            let hint = div().pt(px(7.)).text_size(px(13.)).text_color(c.mid).child(hint);
+            return space.child(self.send(item, true, cx)).child(hint);
+        }
         if item.target.is_phone() {
             return space.child(div().text_size(px(13.)).text_color(c.mid).child(say("Handys lassen sich von außen nicht öffnen.")));
         }
@@ -74,6 +80,37 @@ impl Start {
                 .child(icon(symbol, 17., if on { gpui::white() } else { c.mid.into() }))
                 .child(label)
         }))
+        .when(item.target.vibebird, |space| space.child(self.send(item, false, cx)))
+    }
+
+    fn send(&self, item: &Item, on: bool, cx: &mut Context<Self>) -> Stateful<Div> {
+        let c = colors(cx);
+        let (target, ready) = (item.target.clone(), item.takes_post());
+        let hover = if on { c.main_hover } else { c.hover };
+        div()
+            .id("send-here")
+            .h(px(38.))
+            .px(px(14.))
+            .flex()
+            .items_center()
+            .gap(px(12.))
+            .rounded(px(8.))
+            .when(on, |row| row.bg(c.main).text_color(gpui::white()).font_weight(FontWeight::MEDIUM))
+            .when(!ready, |row| row.opacity(0.45))
+            .when(ready, |row| {
+                row.cursor_pointer()
+                    .hover(move |style| style.bg(hover))
+                    .on_click(move |_, _, cx| crate::windows::send(Some(target.clone()), None, cx))
+            })
+            .child(icon("plane", 17., if on { gpui::white() } else { c.mid.into() }))
+            .child(say("Senden"))
+    }
+
+    fn sendings(&self, item: &Item, cx: &mut Context<Self>) -> Option<Div> {
+        let c = colors(cx);
+        let sendings = &self.hub.read(cx).post.sendings;
+        let mine: Vec<_> = sendings.iter().filter(|sending| sending.address == item.target.address).rev().take(3).map(|one| strip(one, &c)).collect();
+        (!mine.is_empty()).then(|| div().mt(px(12.)).px(px(14.)).children(mine))
     }
 
     fn facts(&self, item: &Item, cx: &mut Context<Self>) -> Div {

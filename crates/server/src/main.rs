@@ -1,4 +1,6 @@
 #[cfg(unix)]
+mod mail;
+#[cfg(unix)]
 mod renew;
 #[cfg(unix)]
 mod roster;

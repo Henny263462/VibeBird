@@ -65,6 +65,7 @@ struct Saved: Codable {
     var hiddenFiles = false
     var sort = Sort.name
     var falling = false
+    var arrived: [Arrival] = []
 
     static var file: URL { URL.applicationSupportDirectory.appending(path: "einstellungen.json") }
 
@@ -76,6 +77,7 @@ struct Saved: Codable {
     func store() {
         try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
         try? JSONEncoder().encode(self).write(to: Self.file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        Card(devices: devices.filter(\.takesPost), language: Speech.code).store()
     }
 }
 

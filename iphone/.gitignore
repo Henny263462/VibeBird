@@ -1,5 +1,6 @@
 Core/
 VibeBird.xcodeproj/
 App/Info.plist
+Share/Info.plist
 App/lizenzen.txt
 bau/

@@ -30,17 +30,19 @@ for look in $looks; do
   xcrun simctl ui "$phone" appearance "$look"
   name=$([ "$look" = light ] && echo hell || echo dunkel)
   only=""
-  [ "$look" = dark ] && for test in PageTests/testStartAndDevice PageTests/testFiles PageTests/testTerminal PageTests/testSettings; do
+  [ "$look" = dark ] && for test in PageTests/testStartAndDevice PageTests/testFiles PageTests/testTerminal PageTests/testSettings \
+    PostTests/testShareMenu PostTests/testClipboard PostTests/testArrived; do
     only="$only -only-testing:VibeBirdTests/$test"
   done
   TEST_RUNNER_LOOK="$name" xcodebuild -project VibeBird.xcodeproj -scheme VibeBird -destination "platform=iOS Simulator,name=$phone" \
     -derivedDataPath bau/daten -clonedSourcePackagesDirPath bau/pakete -skipPackagePluginValidation -skipMacroValidation \
-    -resultBundlePath "bau/ergebnis-$name.xcresult" MARKETING_VERSION="$version" $only test > "bau/probe-$name.log" 2>&1 || failed=1
+    -resultBundlePath "bau/ergebnis-$name.xcresult" MARKETING_VERSION="$version" \
+    CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $only test > "bau/probe-$name.log" 2>&1 || failed=1
   grep -E "error:|Test Case.*(passed|failed)" "bau/probe-$name.log" | sort -u | head -60 || true
   xcrun xcresulttool export attachments --path "bau/ergebnis-$name.xcresult" --output-path "bau/roh-$name" || true
   python3 bilder.py "bau/roh-$name" bau/bilder || true
 done
 echo "Was am Geraet ankam:"
 sort bau/buehne.log | uniq -c | sort -rn | head -40
-case "$looks" in *light*) python3 zug.py bau/buehne.log || failed=1 ;; esac
+case "$looks" in *light*) python3 zug.py bau/buehne.log || failed=1; python3 ankunft.py bau/buehne.log || failed=1 ;; esac
 exit $failed

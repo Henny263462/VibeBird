@@ -118,12 +118,9 @@ struct FilesPage: View {
     private func take(_ picked: [PhotosPickerItem]) {
         photos = []
         Task {
-            var urls: [URL] = []
-            for photo in picked {
-                if let file = try? await photo.loadTransferable(type: Snapshot.self) { urls.append(file.url) }
-            }
+            let urls = await files(of: picked)
             await drawer.send(urls, to: folder)
-            for url in urls { try? FileManager.default.removeItem(at: url) }
+            for url in urls { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         }
     }
 }
@@ -141,19 +138,6 @@ extension Hub {
 struct Parcel: Identifiable {
     let url: URL
     var id: URL { url }
-}
-
-struct Snapshot: Transferable {
-    let url: URL
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(importedContentType: .item) { received in
-            let place = URL.temporaryDirectory.appending(path: received.file.lastPathComponent)
-            try? FileManager.default.removeItem(at: place)
-            try FileManager.default.copyItem(at: received.file, to: place)
-            return Snapshot(url: place)
-        }
-    }
 }
 
 struct ShareSheet: UIViewControllerRepresentable {

@@ -2,7 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use vibebird_speech::{Tongue, keys};
 
-const SHOWN: [&str; 5] = ["crates/app/src", "crates/phone/src", "crates/setup/src", "crates/server/src", "iphone/App"];
+const SHOWN: [&str; 7] =
+    ["crates/app/src", "crates/phone/src", "crates/setup/src", "crates/server/src", "iphone/App", "iphone/Both", "iphone/Share"];
 const CALLS: [&str; 7] = ["say(", "fill(", "input(", "field(", "heard(", "#[error(", "name:"];
 
 struct Literal {
@@ -121,7 +122,8 @@ fn no_german_text_slips_through() {
 
 #[test]
 fn no_translation_is_left_over() {
-    let used: BTreeSet<_> = literals("crates").into_iter().chain(literals("iphone/App")).map(|literal| nameless(&literal.text)).collect();
+    let places = SHOWN.into_iter().skip(4).chain(["crates"]);
+    let used: BTreeSet<_> = places.flat_map(literals).map(|literal| nameless(&literal.text)).collect();
     let left: Vec<_> = known().into_keys().filter(|key| !used.contains(*key)).collect();
     assert!(left.is_empty(), "{}", left.join("\n"));
 }

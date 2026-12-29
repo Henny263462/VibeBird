@@ -31,7 +31,7 @@ fn tried() -> PathBuf {
     folder().join("versucht.txt")
 }
 
-fn is_installed() -> bool {
+pub fn is_installed() -> bool {
     let home = dirs::data_local_dir().unwrap_or_default().join("Programs").join("VibeBird");
     std::env::current_exe().is_ok_and(|program| program.parent() == Some(home.as_path()))
 }
@@ -52,7 +52,7 @@ impl Hub {
                     if asked.is_none_or(|asked| asked.elapsed() > HOUR) {
                         asked = Some(Instant::now());
                         hub.look_for_news(cx);
-                    } else if cx.windows().is_empty() && !hub.reach.is_busy() {
+                    } else if cx.windows().is_empty() && !hub.reach.is_busy() && !hub.post.is_busy() {
                         hub.renew(false, cx);
                     }
                 });

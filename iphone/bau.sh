@@ -13,6 +13,10 @@ grep -E "App/.*warning:" bau/app.log | sort -u | head -40 || true
 rm -rf bau/Payload bau/VibeBird.ipa
 mkdir bau/Payload
 cp -R bau/daten/Build/Products/Release-iphoneos/VibeBird.app bau/Payload/
+for part in PlugIns/VibeBirdShare.appex ""; do
+  codesign -f -s - --entitlements Both/rechte.entitlements --generate-entitlement-der "bau/Payload/VibeBird.app/$part"
+done
+codesign -d --entitlements - bau/Payload/VibeBird.app/PlugIns/VibeBirdShare.appex
 cd bau
 zip -qry VibeBird.ipa Payload
 rm -rf Payload

@@ -22,7 +22,7 @@ pub struct Spot {
 }
 
 #[derive(Default, uniffi::Object)]
-pub struct Load(Progress);
+pub struct Load(pub(crate) Progress);
 
 #[uniffi::export]
 impl Load {

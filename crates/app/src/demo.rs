@@ -48,9 +48,13 @@ pub fn place(address: &str) -> String {
     if address == "100.64.0.11" { "127.0.0.1".into() } else { address.into() }
 }
 
+pub fn own(_: std::net::IpAddr) -> std::net::IpAddr {
+    std::net::Ipv4Addr::LOCALHOST.into()
+}
+
 pub fn met(name: &str) -> Met {
     let system = match name {
-        "Arbeitszimmer" | "Laptop" => "Windows 11",
+        "Arbeitszimmer" | "Laptop" | "spiegel" => "Windows 11",
         "Wohnzimmer" => "Windows 10",
         "Heimserver" => "Debian 13",
         "Webserver" => "Ubuntu 24.04",
@@ -61,7 +65,7 @@ pub fn met(name: &str) -> Met {
 
 pub fn kind(name: &str) -> Option<Kind> {
     match name {
-        "Arbeitszimmer" | "Laptop" | "Wohnzimmer" => Some(Kind::Desktop),
+        "Arbeitszimmer" | "Laptop" | "Wohnzimmer" | "spiegel" => Some(Kind::Desktop),
         "Heimserver" | "Webserver" => Some(Kind::Server),
         _ => Some(Kind::Plain),
     }

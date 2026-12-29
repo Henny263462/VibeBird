@@ -3,6 +3,7 @@ mod about;
 mod copy;
 mod door;
 mod files;
+mod freight;
 #[cfg(not(target_os = "ios"))]
 mod host;
 #[cfg(not(target_os = "ios"))]
@@ -10,9 +11,13 @@ mod host_door;
 #[cfg(not(target_os = "ios"))]
 mod host_files;
 #[cfg(not(target_os = "ios"))]
+mod host_mail;
+#[cfg(not(target_os = "ios"))]
 mod host_shell;
+mod parcel;
 #[cfg_attr(target_os = "ios", allow(dead_code))]
 mod roster;
+mod send;
 mod session;
 mod shell;
 
@@ -24,7 +29,11 @@ pub use files::{Entry, Place};
 pub use host::{Extra, HostKey, Meeting, serve};
 #[cfg(not(target_os = "ios"))]
 pub use host_door::answer;
+#[cfg(not(target_os = "ios"))]
+pub use host_mail::{Came, Mail};
+pub use parcel::{Packed, Parcel, Piece};
 pub use roster::Peer;
+pub use send::Mailbox;
 pub use session::{Access, Session};
 pub use shell::Shell;
 
