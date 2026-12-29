@@ -2,6 +2,7 @@ mod bar;
 mod frame;
 mod side;
 
+use vibebird_speech::{heard, say};
 use crate::device::Target;
 use crate::hub::hub;
 use crate::saved::View;
@@ -78,7 +79,7 @@ impl Screen {
         self.frame.detach();
         self.viewer = None;
         self.work = None;
-        self.state = State::Lost("NetBird ist getrennt.".into());
+        self.state = State::Lost(say("NetBird ist getrennt.").into());
         cx.notify();
     }
 
@@ -105,12 +106,12 @@ impl Screen {
         cx.notify();
         let (address, wish, monitor) = (self.target.place(), self.view.wish, self.monitor);
         let opening = hub(cx).read(cx).runtime.spawn(async move {
-            let peer: IpAddr = address.parse().map_err(|_| "Unbekannte Adresse".to_string())?;
-            let stream = session.screen().await.map_err(|error| error.to_string())?;
-            vibebird_screen::view::open(stream, peer, wish, monitor).await.map_err(|error| error.to_string())
+            let peer: IpAddr = address.parse().map_err(|_| say("Unbekannte Adresse").to_string())?;
+            let stream = session.screen().await.map_err(|error| heard(&error.to_string()))?;
+            vibebird_screen::view::open(stream, peer, wish, monitor).await.map_err(|error| heard(&error.to_string()))
         });
         self.work = Some(cx.spawn_in(window, async move |this, cx| {
-            let opened = opening.await.map_err(|error| error.to_string()).flatten();
+            let opened = opening.await.map_err(|error| heard(&error.to_string())).flatten();
             let mut events = match opened {
                 Ok((viewer, events)) => {
                     let live = this.update_in(cx, |screen, window, cx| {
@@ -147,13 +148,13 @@ impl Screen {
                 self.tries = 0;
                 self.about = format!("{} · {width} × {height}", codec.name());
             }
-            Event::Trouble(trouble) => self.trouble = trouble,
+            Event::Trouble(trouble) => self.trouble = trouble.map(|text| heard(&text)),
             Event::Stats(stats) => self.stats = stats,
             Event::Edge(near) if self.edge != near && window.is_fullscreen() => self.edge = near,
             Event::Edge(_) => return,
             Event::Full => self.full(window, cx),
             Event::Closed(reason) => {
-                let reason = reason.unwrap_or_else(|| "Die Verbindung wurde beendet.".into());
+                let reason = reason.map(|text| heard(&text)).unwrap_or_else(|| say("Die Verbindung wurde beendet.").into());
                 self.lose(reason, window, cx);
             }
         }
@@ -181,7 +182,7 @@ impl Screen {
                 Ok(session) => screen.begin(session, window, cx),
                 Err(_) => {
                     screen.target.stage = screen.target.deep && !screen.target.stage;
-                    screen.lose("Die Verbindung ist weg.".into(), window, cx);
+                    screen.lose(say("Die Verbindung ist weg.").into(), window, cx);
                 }
             });
         }));

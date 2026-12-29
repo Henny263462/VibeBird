@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use crate::saved::Met;
 use std::collections::{BTreeMap, HashMap};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -55,9 +56,9 @@ impl Target {
 impl Item {
     pub fn state(&self) -> String {
         match (self.online, self.linked) {
-            (false, _) => "Offline".into(),
-            (true, false) => "Online".into(),
-            (true, true) if self.latency < 0.05 => "Verbunden".into(),
+            (false, _) => say("Offline").into(),
+            (true, false) => say("Online").into(),
+            (true, true) if self.latency < 0.05 => say("Verbunden").into(),
             (true, true) if self.latency < 1.0 => "< 1 ms".into(),
             (true, true) => format!("{:.0} ms", self.latency),
         }
@@ -65,10 +66,10 @@ impl Item {
 
     pub fn way(&self) -> &'static str {
         match (self.online, self.linked, self.relayed) {
-            (false, ..) => "Offline",
-            (_, false, _) => "Online",
-            (.., true) => "Über Relay verbunden",
-            _ => "Direkt verbunden",
+            (false, ..) => say("Offline"),
+            (_, false, _) => say("Online"),
+            (.., true) => say("Über Relay verbunden"),
+            _ => say("Direkt verbunden"),
         }
     }
 }

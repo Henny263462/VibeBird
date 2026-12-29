@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::Settings;
 use crate::account::readable;
 use crate::system;
@@ -35,7 +36,7 @@ impl Settings {
                         tokio::task::spawn_blocking(move || system::change_as_admin(&format!("{} {}", system::CHANGE, change.to_text()))).await;
                     match asked {
                         Ok(true) => Ok(()),
-                        _ => Err(Error::NetBird("Ohne Administratorrechte lässt sich das nicht ändern.".into())),
+                        _ => Err(Error::NetBird(say("Ohne Administratorrechte lässt sich das nicht ändern.").into())),
                     }
                 }
                 other => other,

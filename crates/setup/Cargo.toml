@@ -5,6 +5,7 @@ license.workspace = true
 edition = "2024"
 
 [dependencies]
+vibebird-speech = { path = "../speech" }
 flate2 = "1"
 
 [dependencies.windows]

@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::Settings;
 use crate::theme::Colors;
 use crate::ui::widgets::{quiet_button, switch};
@@ -52,11 +53,11 @@ impl Settings {
             let text = read.read(cx).value().trim().to_string();
             match change(&text) {
                 Some(change) => settings.apply(change, window, cx),
-                None => settings.complain("Dieser Wert passt hier nicht.", cx),
+                None => settings.complain(say("Dieser Wert passt hier nicht."), cx),
             }
         });
         let control = div().flex().flex_none().gap(px(8.)).child(boxed(state, 190., c)).child(
-            quiet_button(SharedString::from(format!("save-{label}")), "Speichern", c).h(px(36.)).px(px(13.)).text_size(px(13.)).on_click(save),
+            quiet_button(SharedString::from(format!("save-{label}")), say("Speichern"), c).h(px(36.)).px(px(13.)).text_size(px(13.)).on_click(save),
         );
         line(label, about, control, c)
     }

@@ -2,14 +2,17 @@ mod access;
 mod general;
 mod help;
 mod internet;
+mod language;
 mod network;
 mod parts;
 mod profiles;
 mod safety;
 mod work;
 
+use vibebird_speech::say;
 use super::widgets::{icon, main_button, problem};
 use crate::hub::{Hub, hub};
+use crate::language::input;
 use crate::system;
 use crate::theme::{Colors, FONT, colors};
 use gpui::{AnyElement, Context, Div, Entity, FontWeight, Subscription, Window, WindowControlArea, div, prelude::*, px};
@@ -27,15 +30,17 @@ pub enum Page {
     Help,
 }
 
-const PAGES: [(Page, &str, &str); 7] = [
-    (Page::General, "cog", "Allgemein"),
-    (Page::Internet, "globe", "Internet"),
-    (Page::Network, "wire", "Verbindung"),
-    (Page::Safety, "shield", "Sicherheit"),
-    (Page::Access, "key", "SSH und VNC"),
-    (Page::Profiles, "user", "Profile"),
-    (Page::Help, "help", "Hilfe und Info"),
-];
+fn pages() -> [(Page, &'static str, &'static str); 7] {
+    [
+        (Page::General, "cog", say("Allgemein")),
+        (Page::Internet, "globe", "Internet"),
+        (Page::Network, "wire", say("Verbindung")),
+        (Page::Safety, "shield", say("Sicherheit")),
+        (Page::Access, "key", say("SSH und VNC")),
+        (Page::Profiles, "user", say("Profile")),
+        (Page::Help, "help", say("Hilfe und Info")),
+    ]
+}
 
 pub(super) struct Fields {
     port: Entity<InputState>,
@@ -52,6 +57,7 @@ pub struct Settings {
     page: Page,
     autostart: bool,
     leaving: bool,
+    choosing: bool,
     config: Option<Config>,
     networks: Vec<Network>,
     profiles: Vec<Profile>,
@@ -69,7 +75,7 @@ impl Settings {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hub = hub(cx);
         let watch = cx.observe(&hub, |_, _, cx| cx.notify());
-        let mut field = |hint: &'static str| cx.new(|cx| InputState::new(window, cx).placeholder(hint));
+        let mut field = |hint: &'static str| cx.new(|cx| input(hint, window, cx));
         let fields = Fields {
             port: field("51820"),
             mtu: field("1280"),
@@ -84,6 +90,7 @@ impl Settings {
             page: Page::General,
             autostart: system::starts_with_windows(),
             leaving: false,
+            choosing: false,
             config: None,
             networks: Vec::new(),
             profiles: Vec::new(),
@@ -101,7 +108,7 @@ impl Settings {
     }
 
     fn side(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let entries = PAGES.map(|(page, symbol, label)| {
+        let entries = pages().map(|(page, symbol, label)| {
             let on = self.page == page;
             let hover = c.hover;
             div()
@@ -138,7 +145,7 @@ impl Settings {
             (Page::Network, Some(config)) => self.network(config, c, cx),
             (Page::Safety, Some(config)) => self.safety(config, c, cx),
             (Page::Access, Some(config)) => self.access(config, c, cx),
-            _ => div().py(px(24.)).text_color(c.mid).child("NetBird antwortet gerade nicht.").into_any_element(),
+            _ => div().py(px(24.)).text_color(c.mid).child(say("NetBird antwortet gerade nicht.")).into_any_element(),
         }
     }
 
@@ -153,10 +160,10 @@ impl Settings {
             .border_t_1()
             .border_color(c.line)
             .child(
-                div().flex_1().text_size(px(13.)).text_color(c.mid).child("Gilt, sobald NetBird sich neu verbindet. Das dauert ein paar Sekunden."),
+                div().flex_1().text_size(px(13.)).text_color(c.mid).child(say("Gilt, sobald NetBird sich neu verbindet. Das dauert ein paar Sekunden.")),
             )
             .child(
-                main_button("again", if self.busy { "Verbinde …" } else { "Jetzt neu verbinden" }, c)
+                main_button("again", if self.busy { say("Verbinde …") } else { say("Jetzt neu verbinden") }, c)
                     .h(px(36.))
                     .on_click(cx.listener(|settings, _, window, cx| settings.reconnect(window, cx))),
             )
@@ -166,14 +173,14 @@ impl Settings {
 impl Render for Settings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = colors(cx);
-        let label = PAGES.iter().find(|(page, ..)| *page == self.page).map_or("", |(.., label)| label);
+        let label = pages().into_iter().find(|(page, ..)| *page == self.page).map_or("", |(.., label)| label);
         let content = self.page(&c, cx);
         let top = div()
             .h(px(46.))
             .flex_none()
             .flex()
             .items_center()
-            .child(div().flex_1().h_full().pl(px(24.)).flex().items_center().window_control_area(WindowControlArea::Drag).child("Einstellungen"))
+            .child(div().flex_1().h_full().pl(px(24.)).flex().items_center().window_control_area(WindowControlArea::Drag).child(say("Einstellungen")))
             .child(super::tabs::control("min", WindowControlArea::Min, &c))
             .child(super::tabs::control(if window.is_maximized() { "restore" } else { "max" }, WindowControlArea::Max, &c))
             .child(super::tabs::control("x", WindowControlArea::Close, &c));

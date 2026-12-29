@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::Settings;
 use super::parts::{line, title};
 use crate::account::exit_label;
@@ -10,10 +11,10 @@ impl Settings {
         let exits = self.hub.read(cx).exits.clone();
         let direct = exits.iter().all(|exit| !exit.selected);
         let rows = exits.into_iter().map(|exit| {
-            let about = "Dein ganzer Internetverkehr läuft über dieses Gerät.";
+            let about = say("Dein ganzer Internetverkehr läuft über dieses Gerät.");
             (Some(exit.id.clone()), exit_label(&exit.id).to_string(), about, exit.selected)
         });
-        let rows = std::iter::once((None, "Direkt".to_string(), "Ganz normal, ohne Umweg.", direct)).chain(rows);
+        let rows = std::iter::once((None, say("Direkt").to_string(), say("Ganz normal, ohne Umweg."), direct)).chain(rows);
         let ways = rows.map(|(id, label, about, on)| {
             let button = radio(SharedString::from(format!("way-{label}")), on, c);
             line(label, about, button, c).id(SharedString::from(id.clone().unwrap_or_default())).cursor_pointer().on_click(cx.listener(
@@ -27,7 +28,7 @@ impl Settings {
         let networks: Vec<_> = self.networks.iter().filter(|network| !network.is_exit()).cloned().collect();
         let all: Vec<String> = networks.iter().map(|network| network.id.clone()).collect();
         let empty = networks.is_empty();
-        let both = [("Alle an", true), ("Alle aus", false)].map(|(label, on)| {
+        let both = [(say("Alle an"), true), (say("Alle aus"), false)].map(|(label, on)| {
             let ids = all.clone();
             link(label, label, c).on_click(cx.listener(move |settings, _, window, cx| settings.choose(ids.clone(), on, window, cx)))
         });
@@ -42,10 +43,10 @@ impl Settings {
             })
             .collect();
         div()
-            .child(title("Internet über (Exit-Node)", c))
+            .child(title(say("Internet über (Exit-Node)"), c))
             .children(ways)
-            .child(title("Netzwerke hinter deinen Geräten", c))
-            .when(empty, |page| page.child(div().py(px(14.)).text_color(c.mid).child("Dein NetBird bietet keine weiteren Netzwerke an.")))
+            .child(title(say("Netzwerke hinter deinen Geräten"), c))
+            .when(empty, |page| page.child(div().py(px(14.)).text_color(c.mid).child(say("Dein NetBird bietet keine weiteren Netzwerke an."))))
             .children(rows)
             .when(!empty, |page| page.child(div().pt(px(8.)).flex().gap(px(18.)).children(both)))
             .into_any_element()

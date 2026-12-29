@@ -1,3 +1,4 @@
+use vibebird_speech::fill;
 use crate::words::{Kind, Trouble};
 use std::net::IpAddr;
 use std::time::Duration;
@@ -30,7 +31,7 @@ pub(crate) async fn resolve(address: &str) -> Result<IpAddr, Trouble> {
     if let Ok(found) = address.parse() {
         return Ok(found);
     }
-    let unknown = || Trouble::new(format!("„{address}“ ist keine Adresse, die ich finde."));
+    let unknown = || Trouble::new(fill("„{}“ ist keine Adresse, die ich finde.", &[&address]));
     let mut found = timeout(PATIENCE, lookup_host((address, 0))).await.map_err(|_| unknown())?.map_err(|_| unknown())?;
     let all: Vec<IpAddr> = found.by_ref().map(|place| place.ip()).collect();
     all.iter().find(|place| place.is_ipv4()).or(all.first()).copied().ok_or_else(unknown)

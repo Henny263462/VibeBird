@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::half::{Half, Step};
 use super::kind::Sort;
 use super::menu::Menu;
@@ -173,8 +174,8 @@ impl Half {
             .border_color(c.line)
             .text_size(px(12.))
             .text_color(c.low)
-            .child(div().flex_1().min_w_0().flex().child(head("Name", Sort::Name)))
-            .when(dates, |row| row.child(div().w(px(82.)).flex_none().child(head("Geändert", Sort::Changed))))
-            .child(div().w(px(62.)).flex_none().flex().justify_end().child(head("Größe", Sort::Size)))
+            .child(div().flex_1().min_w_0().flex().child(head(say("Name"), Sort::Name)))
+            .when(dates, |row| row.child(div().w(px(82.)).flex_none().child(head(say("Geändert"), Sort::Changed))))
+            .child(div().w(px(62.)).flex_none().flex().justify_end().child(head(say("Größe"), Sort::Size)))
     }
 }

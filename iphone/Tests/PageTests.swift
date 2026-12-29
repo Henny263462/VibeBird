@@ -78,4 +78,26 @@ final class PageTests: Walk {
         rest(1)
         snap("11-konsolenmenue")
     }
+
+    func testLanguages() {
+        for (language, settings, look, files) in [
+            ("en", "Settings", "Appearance", "Files"), ("fr", "Paramètres", "Apparence", "Fichiers"), ("pl", "Ustawienia", "Wygląd", "Pliki")
+        ] {
+            app.launchArguments = ["-buehne", "-AppleLanguages", "(\(language))"]
+            app.launch()
+            wait(app.staticTexts["Laptop"], 25)
+            rest(1)
+            snap("12-start-\(language)")
+            app.staticTexts["Arbeitszimmer"].firstMatch.tap()
+            wait(app.buttons[files])
+            snap("13-geraet-\(language)")
+            app.terminate()
+            app.launch()
+            wait(app.buttons[settings], 25).tap()
+            wait(app.staticTexts[look])
+            rest(1)
+            snap("14-einstellungen-\(language)")
+            app.terminate()
+        }
+    }
 }

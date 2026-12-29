@@ -4,6 +4,7 @@ use gpui::{AsyncApp, Context, WeakEntity};
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::{Duration, Instant};
+use vibebird_speech::heard;
 use vibebird_update::{SETUP, newest};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -74,8 +75,8 @@ impl Hub {
         cx.spawn(async move |this, cx| {
             let release = match asking.await {
                 Ok(Ok(release)) => release,
-                Ok(Err(reason)) => return this.update(cx, |hub, cx| hub.tell_news(News::Failed(reason), cx)),
-                Err(error) => return this.update(cx, |hub, cx| hub.tell_news(News::Failed(error.to_string()), cx)),
+                Ok(Err(reason)) => return this.update(cx, |hub, cx| hub.tell_news(News::Failed(heard(&reason)), cx)),
+                Err(error) => return this.update(cx, |hub, cx| hub.tell_news(News::Failed(heard(&error.to_string())), cx)),
             };
             if !release.is_newer_than(VERSION) {
                 let _ = std::fs::remove_dir_all(folder());
@@ -86,8 +87,8 @@ impl Hub {
             let loaded = runtime.spawn_blocking(move || release.fetch(SETUP, &folder().join(SETUP))).await;
             this.update(cx, |hub, cx| match loaded {
                 Ok(Ok(())) => hub.tell_news(News::Ready(version), cx),
-                Ok(Err(reason)) => hub.tell_news(News::Failed(reason), cx),
-                Err(error) => hub.tell_news(News::Failed(error.to_string()), cx),
+                Ok(Err(reason)) => hub.tell_news(News::Failed(heard(&reason)), cx),
+                Err(error) => hub.tell_news(News::Failed(heard(&error.to_string())), cx),
             })
         })
         .detach();
@@ -111,7 +112,7 @@ impl Hub {
         }
         match setup.spawn() {
             Ok(_) => cx.quit(),
-            Err(error) => self.tell_news(News::Failed(error.to_string()), cx),
+            Err(error) => self.tell_news(News::Failed(heard(&error.to_string())), cx),
         }
     }
 }

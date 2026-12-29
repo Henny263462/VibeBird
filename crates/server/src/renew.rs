@@ -1,3 +1,4 @@
+use vibebird_speech::fill;
 use crate::setup::{HOST, PROGRAM, tell};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -30,26 +31,26 @@ fn works() -> bool {
 pub fn renew() -> Result<(), String> {
     let release = newest()?;
     if !release.is_newer_than(VERSION) {
-        println!("VibeBird {VERSION} ist aktuell.");
+        println!("{}", fill("VibeBird {} ist aktuell.", &[&VERSION]));
         return Ok(());
     }
     if consoles_open() {
-        println!("Es ist noch eine Konsole offen, VibeBird {} kommt beim nächsten Mal.", release.version);
+        println!("{}", fill("Es ist noch eine Konsole offen, VibeBird {} kommt beim nächsten Mal.", &[&release.version]));
         return Ok(());
     }
     let (fresh, before) = (format!("{PROGRAM}.neu"), format!("{PROGRAM}.vorher"));
     release.fetch(SERVER, Path::new(&fresh))?;
     fs::set_permissions(&fresh, fs::Permissions::from_mode(0o755)).map_err(said)?;
     if version_of(&fresh).as_deref() != Some(release.version.as_str()) {
-        return Err(format!("VibeBird {} läuft hier nicht.", release.version));
+        return Err(fill("VibeBird {} läuft hier nicht.", &[&release.version]));
     }
     fs::copy(PROGRAM, &before).map_err(said)?;
     fs::rename(&fresh, PROGRAM).map_err(said)?;
     if tell("systemctl", &["restart", HOST]).is_ok() && works() {
-        println!("VibeBird {VERSION} auf {} aktualisiert", release.version);
+        println!("{}", fill("VibeBird {} auf {} aktualisiert", &[&VERSION, &release.version]));
         return fs::remove_file(before).map_err(said);
     }
     fs::rename(&before, PROGRAM).map_err(said)?;
     tell("systemctl", &["restart", HOST])?;
-    Err(format!("VibeBird {} startet nicht, {VERSION} läuft weiter.", release.version))
+    Err(fill("VibeBird {} startet nicht, {} läuft weiter.", &[&release.version, &VERSION]))
 }

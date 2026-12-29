@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, heard, say};
 use super::text;
 use crate::hub::hub;
 use crate::theme::{Colors, colors};
@@ -72,8 +73,8 @@ impl Moves {
                     Ok(Ok(true)) => cx.emit(Finished),
                     Ok(Ok(false)) => moves.question = Some(doubt),
                     Ok(Err(Error::Cancelled)) => cx.emit(Finished),
-                    Ok(Err(error)) => moves.problem = Some(format!("{} ging nicht: {error}", doubt.name)),
-                    Err(error) => moves.problem = Some(error.to_string()),
+                    Ok(Err(error)) => moves.problem = Some(fill("{} ging nicht: {}", &[&doubt.name, &heard(&error.to_string())])),
+                    Err(error) => moves.problem = Some(heard(&error.to_string())),
                 }
                 moves.next(cx);
             });
@@ -118,12 +119,12 @@ impl Moves {
         let (done, total) = (active.progress.done.load(Relaxed), active.progress.total.load(Relaxed));
         let part = if total == 0 { 0. } else { (done as f32 / total as f32).min(1.) };
         let passed = active.since.elapsed();
-        let mut state = format!("{} von {}", text::bytes(done), text::bytes(total));
+        let mut state = fill("{} von {}", &[&text::bytes(done), &text::bytes(total)]);
         if passed > Duration::from_secs(1) && done > 0 && total > done {
             state += &format!(", {}", text::rest(passed.mul_f64((total - done) as f64 / done as f64)));
         }
         if !self.waiting.is_empty() {
-            state += &format!(", {} weitere", self.waiting.len());
+            state += &format!(", {}", fill("{} weitere", &[&self.waiting.len()]));
         }
         bar(c)
             .child(icon("send", 18., c.mid))
@@ -137,7 +138,7 @@ impl Moves {
                             .flex()
                             .justify_between()
                             .gap(px(20.))
-                            .child(div().min_w_0().truncate().child(format!("{} nach {}", active.job.name, text::last(&active.job.folder))))
+                            .child(div().min_w_0().truncate().child(fill("{} nach {}", &[&active.job.name, &text::last(&active.job.folder)])))
                             .child(div().flex_none().text_color(c.mid).child(state)),
                     )
                     .child(div().h(px(4.)).rounded_full().bg(c.track).child(div().h_full().rounded_full().bg(c.main).w(relative(part)))),
@@ -155,9 +156,9 @@ impl Render for Moves {
         let c = colors(cx);
         if let Some(job) = &self.question {
             return bar(&c)
-                .child(div().flex_1().min_w_0().truncate().child(format!("{} gibt es in {} schon. Ersetzen?", job.name, text::last(&job.folder))))
-                .child(quiet_button("skip", "Überspringen", &c).h(px(36.)).on_click(cx.listener(|moves, _, _, cx| moves.decide(false, cx))))
-                .child(quiet_button("replace", "Ersetzen", &c).h(px(36.)).on_click(cx.listener(|moves, _, _, cx| moves.decide(true, cx))));
+                .child(div().flex_1().min_w_0().truncate().child(fill("{} gibt es in {} schon. Ersetzen?", &[&job.name, &text::last(&job.folder)])))
+                .child(quiet_button("skip", say("Überspringen"), &c).h(px(36.)).on_click(cx.listener(|moves, _, _, cx| moves.decide(false, cx))))
+                .child(quiet_button("replace", say("Ersetzen"), &c).h(px(36.)).on_click(cx.listener(|moves, _, _, cx| moves.decide(true, cx))));
         }
         if let Some(active) = &self.active {
             return self.progress(active, &c, cx);

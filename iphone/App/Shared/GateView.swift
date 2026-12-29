@@ -16,18 +16,18 @@ struct GateView: View {
                 LoginView(gate: gate, wrong: wrong)
             case .changed(let found):
                 message(
-                    "Andere Kennung", "exclamationmark.shield",
-                    "\(gate.device?.title ?? "Das Gerät") meldet sich mit einer anderen Kennung als beim letzten Mal. Das ist normal, wenn du es neu eingerichtet hast. Sonst brich lieber ab."
+                    say("Andere Kennung"), "exclamationmark.shield",
+                    say("{} meldet sich mit einer anderen Kennung als beim letzten Mal. Das ist normal, wenn du es neu eingerichtet hast. Sonst brich lieber ab.", gate.device?.title ?? gate.address)
                 )
-                Button("Neuer Kennung vertrauen") { gate.trust(found) }.buttonStyle(.glassProminent).controlSize(.large)
+                Button(say("Neuer Kennung vertrauen")) { gate.trust(found) }.buttonStyle(.glassProminent).controlSize(.large)
             case .failed(let reason):
-                message("Keine Verbindung", "wifi.exclamationmark", reason)
-                Button("Neu verbinden", systemImage: "arrow.clockwise") { gate.again() }
+                message(say("Keine Verbindung"), "wifi.exclamationmark", reason)
+                Button(say("Neu verbinden"), systemImage: "arrow.clockwise") { gate.again() }
                     .buttonStyle(.glassProminent)
                     .controlSize(.large)
             }
             if let leave, gate.state != .open {
-                Button("Abbrechen", action: leave).buttonStyle(.glass).controlSize(.large).padding(.top, 14)
+                Button(say("Abbrechen"), action: leave).buttonStyle(.glass).controlSize(.large).padding(.top, 14)
             }
         }
         .multilineTextAlignment(.center)
@@ -58,22 +58,22 @@ struct LoginView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Bei \(gate.device?.title ?? "") anmelden").font(.title3.weight(.medium))
-            Text(wrong ? "Benutzer oder Passwort stimmt nicht." : "Auf dem Gerät läuft kein VibeBird, deshalb braucht es die SSH-Anmeldung.")
+            Text(say("Bei {} anmelden", gate.device?.title ?? "")).font(.title3.weight(.medium))
+            Text(wrong ? say("Benutzer oder Passwort stimmt nicht.") : say("Auf dem Gerät läuft kein VibeBird, deshalb braucht es die SSH-Anmeldung."))
                 .font(.callout)
                 .foregroundStyle(wrong ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-            Picker("Art", selection: $withKey) {
-                Text("Passwort").tag(false)
-                Text("Schlüssel").tag(true)
+            Picker(say("Art"), selection: $withKey) {
+                Text(say("Passwort")).tag(false)
+                Text(say("Schlüssel")).tag(true)
             }
             .pickerStyle(.segmented)
-            field { TextField("Benutzer", text: $user).textContentType(.username) }
+            field { TextField(say("Benutzer"), text: $user).textContentType(.username) }
             if withKey {
-                field { TextField("Privater SSH-Schlüssel", text: $key, axis: .vertical).font(.caption.monospaced()).lineLimit(3...6) }
+                field { TextField(say("Privater SSH-Schlüssel"), text: $key, axis: .vertical).font(.caption.monospaced()).lineLimit(3...6) }
             } else {
-                field { SecureField("Passwort", text: $password).textContentType(.password).onSubmit(enter) }
+                field { SecureField(say("Passwort"), text: $password).textContentType(.password).onSubmit(enter) }
             }
-            Button(action: enter) { Text("Anmelden").frame(maxWidth: .infinity) }
+            Button(action: enter) { Text(say("Anmelden")).frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .disabled(!ready)

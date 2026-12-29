@@ -19,13 +19,13 @@ struct StartView: View {
             Group {
                 if hub.saved.devices.isEmpty { WelcomeView(adding: $adding) } else { list }
             }
-            .navigationTitle("Start")
+            .navigationTitle(say("Start"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Einstellungen", systemImage: "gearshape") { settings = true }
+                    Button(say("Einstellungen"), systemImage: "gearshape") { settings = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Gerät hinzufügen", systemImage: "plus") { adding = true }
+                    Button(say("Gerät hinzufügen"), systemImage: "plus") { adding = true }
                 }
             }
             .navigationDestination(for: Route.self) { route in
@@ -53,13 +53,13 @@ struct StartView: View {
                 ForEach(found) { device in DeviceRow(device: device) }
             } header: {
                 HStack {
-                    Text("Geräte")
+                    Text(say("Geräte"))
                     Spacer()
-                    Text("\(hub.online.count) online").monospacedDigit().fontWeight(.regular)
+                    Text(say("{} online", hub.online.count)).monospacedDigit().fontWeight(.regular)
                 }
             } footer: {
                 if let source = hub.saved.source.flatMap(hub.device), let listed = hub.listed {
-                    Text("Liste von \(source.title), \(ago(listed).lowercased())")
+                    Text(say("Liste von {}, {}", source.title, ago(listed).lowercased()))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .listRowSeparator(.hidden)
@@ -67,7 +67,7 @@ struct StartView: View {
             }
         }
         .listStyle(.plain)
-        .searchable(text: $search, prompt: "Name oder Adresse")
+        .searchable(text: $search, prompt: say("Name oder Adresse"))
         .refreshable { await hub.refresh() }
         .overlay {
             if found.isEmpty, !search.isEmpty { ContentUnavailableView.search(text: search) }
@@ -90,13 +90,13 @@ struct Net: View {
         HStack(spacing: 10) {
             Circle().fill(hub.ownAddress == nil ? AnyShapeStyle(.orange) : AnyShapeStyle(.green)).frame(width: 9, height: 9)
             if let address = hub.ownAddress {
-                Text("NetBird verbunden")
+                Text(say("NetBird verbunden"))
                 Spacer()
                 Text(address).font(.footnote.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
             } else {
-                Text("NetBird ist aus")
+                Text(say("NetBird ist aus"))
                 Spacer()
-                Button("Öffnen") { openURL(URL(string: "netbird://")!) }.buttonStyle(.glass)
+                Button(say("Öffnen")) { openURL(URL(string: "netbird://")!) }.buttonStyle(.glass)
             }
         }
         .font(.callout)
@@ -108,7 +108,7 @@ struct OpenTerminals: View {
     @Environment(Hub.self) private var hub
 
     var body: some View {
-        Section("Offene Konsolen") {
+        Section(say("Offene Konsolen")) {
             ForEach(hub.terminals.all) { session in
                 NavigationLink(value: Route.terminal(session.address, session.id)) {
                     Label {
@@ -121,7 +121,7 @@ struct OpenTerminals: View {
                     }
                 }
                 .swipeActions {
-                    Button("Beenden", systemImage: "xmark", role: .destructive) { hub.terminals.close(session.id) }
+                    Button(say("Beenden"), systemImage: "xmark", role: .destructive) { hub.terminals.close(session.id) }
                 }
             }
         }

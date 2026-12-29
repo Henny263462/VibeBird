@@ -10,6 +10,7 @@ mod view;
 
 pub use text::bytes;
 
+use vibebird_speech::{fill, heard, say};
 use crate::device::Target;
 use crate::hub::hub;
 use crate::theme::colors;
@@ -31,7 +32,7 @@ pub struct Files {
 
 impl Files {
     pub fn new(target: Target, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let left = cx.new(|cx| Half::new("Dieses Gerät", "home", cx));
+        let left = cx.new(|cx| Half::new(say("Dieses Gerät"), "home", cx));
         let right = cx.new(|cx| Half::new(target.name.clone(), target.icon(), cx));
         let moves = cx.new(|_| Moves::default());
         let watch = vec![
@@ -51,7 +52,7 @@ impl Files {
 
     pub fn part(&mut self, cx: &mut Context<Self>) {
         self.parted = true;
-        self.right.update(cx, |half, cx| half.fail("Getrennt.", cx));
+        self.right.update(cx, |half, cx| half.fail(say("Getrennt."), cx));
     }
 
     pub fn knock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -71,7 +72,7 @@ impl Files {
             let _ = this.update(cx, |files, cx| {
                 files.right.update(cx, |half, cx| match opened {
                     Ok(Ok(place)) => half.settle(place, cx),
-                    Ok(Err(error)) => half.fail(&format!("Dieses Gerät gibt keine Dateien frei: {error}"), cx),
+                    Ok(Err(error)) => half.fail(&fill("Dieses Gerät gibt keine Dateien frei: {}", &[&heard(&error.to_string())]), cx),
                     Err(error) => half.fail(&error.to_string(), cx),
                 })
             });
@@ -135,9 +136,9 @@ impl Files {
             for name in &dragged.names {
                 let target = dragged.place.join(&folder, name);
                 if dragged.place.exists(&target).await {
-                    return Err(format!("{name} gibt es dort schon."));
+                    return Err(fill("{} gibt es dort schon.", &[&name]));
                 }
-                dragged.place.rename(&dragged.place.join(&dragged.folder, name), &target).await.map_err(|error| error.to_string())?;
+                dragged.place.rename(&dragged.place.join(&dragged.folder, name), &target).await.map_err(|error| heard(&error.to_string()))?;
             }
             Ok(())
         });

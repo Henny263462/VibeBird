@@ -25,6 +25,7 @@ use screen::{Screen, Size};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc::Receiver;
 use vibebird_remote::{Session, Shell};
+use vibebird_speech::heard;
 
 const BATCH: usize = 256 * 1024;
 
@@ -119,8 +120,8 @@ impl Console {
                         window.focus(&console.focus, cx);
                         console.listen(output, cx);
                     }
-                    Ok(Err(error)) => console.say(&error.to_string()),
-                    Err(error) => console.say(&error.to_string()),
+                    Ok(Err(error)) => console.say(&heard(&error.to_string())),
+                    Err(error) => console.say(&heard(&error.to_string())),
                 }
                 cx.notify();
             });

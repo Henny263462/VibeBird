@@ -16,7 +16,7 @@ struct DeviceRow: View {
                 }
                 Spacer(minLength: 8)
                 if isOnline, !device.isPhone {
-                    Button(device.hasScreen ? "Bildschirm" : "Konsole", systemImage: device.hasScreen ? "display" : "terminal", action: start)
+                    Button(device.hasScreen ? say("Bildschirm") : say("Konsole"), systemImage: device.hasScreen ? "display" : "terminal", action: start)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
@@ -28,7 +28,7 @@ struct DeviceRow: View {
     }
 
     private var state: String {
-        guard isOnline else { return hub.asked.contains(device.id) ? "\(device.systemName) · \(ago(device.last))" : "Wird gesucht …" }
+        guard isOnline else { return hub.asked.contains(device.id) ? "\(device.systemName) · \(ago(device.last))" : say("Wird gesucht …") }
         let time = device.milliseconds < 1 ? "< 1 ms" : "\(Int(device.milliseconds.rounded())) ms"
         return "\(device.systemName) · \(time)"
     }
@@ -44,14 +44,14 @@ struct DeviceActions: View {
 
     var body: some View {
         if device.hasScreen {
-            Button("Bildschirm", systemImage: "display") { hub.showScreen(device.address) }
+            Button(say("Bildschirm"), systemImage: "display") { hub.showScreen(device.address) }
         }
         if !device.isPhone {
-            Button("Konsole", systemImage: "terminal") { hub.openTerminal(device.address) }
-            Button("Dateien", systemImage: "folder") { hub.openFiles(device.address) }
+            Button(say("Konsole"), systemImage: "terminal") { hub.openTerminal(device.address) }
+            Button(say("Dateien"), systemImage: "folder") { hub.openFiles(device.address) }
         }
         Divider()
-        Button("Adresse kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = device.address }
+        Button(say("Adresse kopieren"), systemImage: "doc.on.doc") { UIPasteboard.general.string = device.address }
     }
 }
 

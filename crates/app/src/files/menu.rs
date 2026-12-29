@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, heard, say};
 use super::half::Half;
 use super::text;
 use crate::hub::hub;
@@ -67,34 +68,34 @@ impl Half {
             rows.push(row.into_any_element());
         };
         if let Some(entry) = single.filter(|entry| entry.folder || here) {
-            add(if entry.folder { "folder" } else { "eye" }, "Öffnen", "Enter", |half, _, cx| {
+            add(if entry.folder { "folder" } else { "eye" }, say("Öffnen"), "Enter", |half, _, cx| {
                 if let Some(entry) = half.picked().first() {
                     half.open(entry, cx);
                 }
             });
         }
         if !picked.is_empty() {
-            let send = if here { "Auf das andere Gerät kopieren" } else { "Auf dieses Gerät kopieren" };
+            let send = if here { say("Auf das andere Gerät kopieren") } else { say("Auf dieses Gerät kopieren") };
             add(if here { "send" } else { "back" }, send, "", |half, _, cx| half.send(cx));
         }
         if here && !self.folder.is_empty() {
-            add("app", "Im Explorer zeigen", "", |half, _, cx| {
+            add("app", say("Im Explorer zeigen"), "", |half, _, cx| {
                 if let Some(path) = half.inside(half.chosen.iter().next().cloned().as_deref()) {
                     cx.reveal_path(path.as_ref());
                 }
             });
         }
-        add("copy", "Pfad kopieren", "Strg+Umschalt+C", |half, _, cx| half.copy_path(cx));
+        add("copy", say("Pfad kopieren"), say("Strg+Umschalt+C"), |half, _, cx| half.copy_path(cx));
         if single.is_some() {
-            add("pen", "Umbenennen", "F2", |half, window, cx| half.start_edit(half.chosen.iter().next().cloned(), window, cx));
+            add("pen", say("Umbenennen"), "F2", |half, window, cx| half.start_edit(half.chosen.iter().next().cloned(), window, cx));
         }
         if picked.is_empty() {
-            add("newfolder", "Neuer Ordner", "Strg+Umschalt+N", |half, window, cx| half.start_edit(None, window, cx));
-            add("again", "Aktualisieren", "F5", |half, _, cx| half.refresh(cx));
+            add("newfolder", say("Neuer Ordner"), say("Strg+Umschalt+N"), |half, window, cx| half.start_edit(None, window, cx));
+            add("again", say("Aktualisieren"), "F5", |half, _, cx| half.refresh(cx));
             let shown = hub(cx).read(cx).saved.hidden_files;
-            add("eye", if shown { "Verstecktes ausblenden" } else { "Verstecktes zeigen" }, "Strg+H", |half, _, cx| half.show_hidden(cx));
+            add("eye", if shown { say("Verstecktes ausblenden") } else { say("Verstecktes zeigen") }, say("Strg+H"), |half, _, cx| half.show_hidden(cx));
         } else {
-            add("trash", "Löschen", "Entf", |half, _, _| half.doubt = half.picked());
+            add("trash", say("Löschen"), say("Entf"), |half, _, _| half.doubt = half.picked());
         }
         rows
     }
@@ -112,7 +113,7 @@ impl Half {
         };
         let rows = self.spots.iter().map(|(label, folder)| {
             let folder = folder.clone();
-            let row = line(symbol(label), label.clone(), "", c).on_click(cx.listener(move |half, _, window, cx| {
+            let row = line(symbol(label), heard(label), "", c).on_click(cx.listener(move |half, _, window, cx| {
                 half.menu = None;
                 window.focus(&half.focus, cx);
                 half.visit(folder.clone(), super::half::Step::New, cx);
@@ -131,12 +132,12 @@ impl Half {
             if place.is_here() {
                 let paths = paths.into_iter().map(PathBuf::from).collect::<Vec<_>>();
                 let done = tokio::task::spawn_blocking(move || crate::system::recycle(&paths)).await.unwrap_or(false);
-                return if done { Ok(()) } else { Err("Das ließ sich nicht löschen. Vielleicht ist noch etwas davon geöffnet.".to_string()) };
+                return if done { Ok(()) } else { Err(say("Das ließ sich nicht löschen. Vielleicht ist noch etwas davon geöffnet.").to_string()) };
             }
             for (entry, path) in doubt.iter().zip(&paths) {
                 place.drop_entry(path, entry.folder).await.map_err(|_| match entry.folder {
-                    true => format!("{} ist nicht leer. Auf anderen Geräten löscht VibeBird nur leere Ordner.", entry.name),
-                    false => format!("{} ließ sich nicht löschen.", entry.name),
+                    true => fill("{} ist nicht leer. Auf anderen Geräten löscht VibeBird nur leere Ordner.", &[&entry.name]),
+                    false => fill("{} ließ sich nicht löschen.", &[&entry.name]),
                 })?;
             }
             Ok(())
@@ -159,27 +160,27 @@ impl Half {
             let here = self.place.as_ref().is_some_and(|place| place.is_here());
             let what = match self.doubt.as_slice() {
                 [one] => one.name.clone(),
-                many => format!("{} Objekte", many.len()),
+                many => fill("{} Objekte", &[&many.len()]),
             };
-            let text = if here { format!("{what} in den Papierkorb legen?") } else { format!("{what} endgültig löschen?") };
+            let text = if here { fill("{} in den Papierkorb legen?", &[&what]) } else { fill("{} endgültig löschen?", &[&what]) };
             let small = |button: Stateful<Div>| button.flex_none().h(px(32.)).px(px(13.)).text_size(px(13.));
             return line
                 .h(px(50.))
                 .bg(c.soft)
                 .child(div().flex_1().min_w_0().truncate().text_size(px(13.)).child(text))
-                .child(small(quiet_button("keep", "Abbrechen", c)).on_click(cx.listener(|half, _, _, cx| {
+                .child(small(quiet_button("keep", say("Abbrechen"), c)).on_click(cx.listener(|half, _, _, cx| {
                     half.doubt.clear();
                     cx.notify();
                 })))
-                .child(small(main_button("remove", "Löschen", c)).on_click(cx.listener(|half, _, _, cx| half.remove(cx))));
+                .child(small(main_button("remove", say("Löschen"), c)).on_click(cx.listener(|half, _, _, cx| half.remove(cx))));
         }
         let picked = self.picked();
         let size: u64 = picked.iter().map(|entry| entry.size).sum();
-        let count = |count: usize| if count == 1 { "1 Objekt".to_string() } else { format!("{count} Objekte") };
+        let count = |count: usize| if count == 1 { say("1 Objekt").to_string() } else { fill("{} Objekte", &[&count]) };
         let chosen = match (picked.len(), picked.iter().any(|entry| entry.folder)) {
             (0, _) => None,
-            (many, true) => Some(format!("{many} ausgewählt")),
-            (many, false) => Some(format!("{many} ausgewählt, {}", text::bytes(size))),
+            (many, true) => Some(fill("{} ausgewählt", &[&many])),
+            (many, false) => Some(fill("{} ausgewählt, {}", &[&many, &text::bytes(size)])),
         };
         let hidden = self.entries.iter().filter(|entry| entry.hidden).count();
         let shows = hub(cx).read(cx).saved.hidden_files;
@@ -195,7 +196,7 @@ impl Half {
                         .id("hidden-files")
                         .cursor_pointer()
                         .hover(move |style| style.text_color(hover))
-                        .child(if shows { "Verstecktes ausblenden".to_string() } else { format!("{hidden} versteckt") })
+                        .child(if shows { say("Verstecktes ausblenden").to_string() } else { fill("{} versteckt", &[&hidden]) })
                         .on_click(cx.listener(|half, _, _, cx| half.show_hidden(cx))),
                 )
             })

@@ -49,8 +49,8 @@ struct Device: Codable, Identifiable, Hashable {
 
     var systemName: String {
         if !system.isEmpty { return system }
-        if isPhone { return "Handy" }
-        return art == .plain ? "SSH" : "Unbekanntes System"
+        if isPhone { return say("Handy") }
+        return art == .plain ? "SSH" : say("Unbekanntes System")
     }
 
     var logo: Logo {

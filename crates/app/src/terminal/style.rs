@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::{Console, palette, palette::Theme};
 use crate::hub::hub;
 use crate::saved::Pen;
@@ -60,7 +61,7 @@ impl Console {
                     .child(div().mr(px(2.)).font_family(MONO).text_size(px(11.)).text_color(rgb(theme.front)).child("$"))
                     .children(dots),
             )
-            .child(div().flex_1().child(theme.name))
+            .child(div().flex_1().child(vibebird_speech::say(theme.name)))
             .when(self.pen.palette == index, |row| row.child(icon("check", 15., c.main)))
             .on_click(cx.listener(move |console, _, _, cx| console.restyle(|pen| pen.palette = index, cx)))
     }
@@ -71,10 +72,10 @@ impl Console {
         }
         let (airy, bar) = (self.pen.airy, self.pen.bar);
         let line = |label: &'static str| div().h(px(40.)).px(px(14.)).flex().items_center().justify_between().child(label);
-        let spacing = [("Eng", false), ("Luftig", true)].map(|(label, value)| {
+        let spacing = [(say("Eng"), false), (say("Luftig"), true)].map(|(label, value)| {
             choice(label, airy == value, c).on_click(cx.listener(move |console, _, _, cx| console.restyle(|pen| pen.airy = value, cx)))
         });
-        let cursor = [("Block", false), ("Strich", true)].map(|(label, value)| {
+        let cursor = [(say("Block"), false), (say("Strich"), true)].map(|(label, value)| {
             choice(label, bar == value, c).on_click(cx.listener(move |console, _, _, cx| console.restyle(|pen| pen.bar = value, cx)))
         });
         let size = div()
@@ -105,9 +106,9 @@ impl Console {
             }))
             .children(samples)
             .child(div().my(px(6.)).h(px(1.)).bg(c.line))
-            .child(line("Schriftgröße").child(size))
-            .child(line("Zeilen").child(choices(c).children(spacing)))
-            .child(line("Cursor").child(choices(c).children(cursor)));
+            .child(line(say("Schriftgröße")).child(size))
+            .child(line(say("Zeilen")).child(choices(c).children(spacing)))
+            .child(line(say("Cursor")).child(choices(c).children(cursor)));
         Some(card.into_any_element())
     }
 }

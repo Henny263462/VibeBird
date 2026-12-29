@@ -8,6 +8,7 @@ mod demo;
 mod device;
 mod files;
 mod hub;
+mod language;
 mod notice;
 mod reach;
 mod renew;

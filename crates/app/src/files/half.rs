@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, heard};
 use super::edit::Edit;
 use super::kind::{Sort, order};
 use super::menu::Menu;
@@ -123,7 +124,7 @@ impl Half {
 
     pub(super) fn fail(&mut self, problem: &str, cx: &mut Context<Self>) {
         self.loading = false;
-        self.problem = Some(problem.to_string());
+        self.problem = Some(heard(problem));
         cx.notify();
     }
 
@@ -143,8 +144,8 @@ impl Half {
                 half.loading = false;
                 match listed {
                     Ok(Ok(entries)) => half.arrive(folder, entries, step, cx),
-                    Ok(Err(error)) => half.problem = Some(format!("{} lässt sich nicht öffnen: {error}", text::path(&folder))),
-                    Err(error) => half.problem = Some(error.to_string()),
+                    Ok(Err(error)) => half.problem = Some(fill("{} lässt sich nicht öffnen: {}", &[&text::path(&folder), &heard(&error.to_string())])),
+                    Err(error) => half.problem = Some(heard(&error.to_string())),
                 }
                 cx.notify();
             });

@@ -1,3 +1,4 @@
+use vibebird_speech::fill;
 use crate::setup::tell;
 use std::path::Path;
 use std::process::Command;
@@ -25,7 +26,7 @@ pub fn update() -> Result<(), String> {
         }
         let (folder, files) = (look(FOLDER), look(FILES));
         if folder.is_empty() || files.is_empty() {
-            println!("{name} gehört zu keinem Compose-Projekt und bleibt, wie es ist.");
+            println!("{}", fill("{} gehört zu keinem Compose-Projekt und bleibt, wie es ist.", &[&name]));
             continue;
         }
         let mut compose = vec!["compose", "--project-directory", &folder];

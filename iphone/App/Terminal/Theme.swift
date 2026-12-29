@@ -68,7 +68,7 @@ struct Theme {
             ]
         ),
         Theme(
-            name: "Solarized Hell", back: 0xFDF6E3, front: 0x4C6068, cursor: 0xCB4B16, mark: 0xE2DBC3,
+            name: say("Solarized Hell"), back: 0xFDF6E3, front: 0x4C6068, cursor: 0xCB4B16, mark: 0xE2DBC3,
             colors: [
                 0x073642, 0xDC322F, 0x687500, 0x946F00, 0x1F76B5, 0xC02F79, 0x1F7D76, 0x657B83,
                 0x657B83, 0xCB4B16, 0x586E75, 0x657B83, 0x5F737A, 0x6C71C4, 0x4C6068, 0x002B36

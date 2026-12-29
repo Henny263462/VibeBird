@@ -9,17 +9,17 @@ struct ScreenOptions: View {
             Form {
                 PlanForm(plan: $model.plan)
                 Section {
-                    Toggle("Nur zusehen", isOn: $model.onlyWatch)
-                    Toggle("Werte einblenden", isOn: $model.plan.stats)
+                    Toggle(say("Nur zusehen"), isOn: $model.onlyWatch)
+                    Toggle(say("Werte einblenden"), isOn: $model.plan.stats)
                 }
                 if !model.codec.isEmpty {
-                    Section("Bild") {
-                        Fact(label: "Größe", text: "\(Int(model.size.width)) × \(Int(model.size.height))")
-                        Fact(label: "Format", text: model.codec)
-                        Fact(label: "Rechnet", text: model.encoder)
+                    Section(say("Bild")) {
+                        Fact(label: say("Größe"), text: "\(Int(model.size.width)) × \(Int(model.size.height))")
+                        Fact(label: say("Format"), text: model.codec)
+                        Fact(label: say("Rechnet"), text: model.encoder)
                     }
                 }
-                Section("Gesten") {
+                Section(say("Gesten")) {
                     ForEach(Hint.all(model.plan.touch)) { hint in
                         LabeledContent(hint.hand) { Text(hint.does) }.font(.callout)
                     }
@@ -27,7 +27,7 @@ struct ScreenOptions: View {
             }
             .navigationTitle(model.title)
             .toolbarTitleDisplayMode(.inline)
-            .toolbar { Button("Fertig", systemImage: "checkmark") { dismiss() } }
+            .toolbar { Button(say("Fertig"), systemImage: "checkmark") { dismiss() } }
         }
         .preferredColorScheme(.dark)
     }
@@ -38,32 +38,32 @@ struct PlanForm: View {
 
     var body: some View {
         Section {
-            Picker("Modus", selection: $plan.gaming) {
-                Text("Arbeiten").tag(false)
-                Text("Spielen").tag(true)
+            Picker(say("Modus"), selection: $plan.gaming) {
+                Text(say("Arbeiten")).tag(false)
+                Text(say("Spielen")).tag(true)
             }
             .pickerStyle(.segmented)
         } footer: {
-            Text(plan.gaming ? "Reaktion geht vor. Bei wenig Netz wird das Bild kurz gröber." : "Schärfe geht vor. Schrift bleibt gut lesbar.")
+            Text(plan.gaming ? say("Reaktion geht vor. Bei wenig Netz wird das Bild kurz gröber.") : say("Schärfe geht vor. Schrift bleibt gut lesbar."))
         }
         Section {
-            Picker("Bilder pro Sekunde", selection: $plan.frames) { ForEach([30, 60, 90, 120], id: \.self) { Text("\($0)").tag($0) } }
-            Picker("Datenrate", selection: $plan.megabits) {
-                Text("Automatisch").tag(0)
+            Picker(say("Bilder pro Sekunde"), selection: $plan.frames) { ForEach([30, 60, 90, 120], id: \.self) { Text("\($0)").tag($0) } }
+            Picker(say("Datenrate"), selection: $plan.megabits) {
+                Text(say("Automatisch")).tag(0)
                 ForEach([5, 15, 40, 100], id: \.self) { Text("\($0) Mbit/s").tag($0) }
             }
-            Picker("Bildgröße", selection: $plan.percent) {
-                Text("Voll").tag(100)
+            Picker(say("Bildgröße"), selection: $plan.percent) {
+                Text(say("Voll")).tag(100)
                 Text("75 %").tag(75)
-                Text("Halb").tag(50)
+                Text(say("Halb")).tag(50)
             }
-            Toggle("Ton", isOn: $plan.sound)
-            Toggle("Zwischenablage teilen", isOn: $plan.clipboard)
+            Toggle(say("Ton"), isOn: $plan.sound)
+            Toggle(say("Zwischenablage teilen"), isOn: $plan.clipboard)
         }
         Section {
-            Picker("Bedienung", selection: $plan.touch) { ForEach(Touch.allCases) { Text($0.label).tag($0) } }
+            Picker(say("Bedienung"), selection: $plan.touch) { ForEach(Touch.allCases) { Text($0.label).tag($0) } }
             if plan.touch == .pad {
-                LabeledContent("Tempo") { Slider(value: $plan.pace, in: 0.5...3) }
+                LabeledContent(say("Tempo")) { Slider(value: $plan.pace, in: 0.5...3) }
             }
         }
     }
@@ -75,18 +75,18 @@ struct Hint: Identifiable {
     var id: String { hand }
 
     static func all(_ touch: Touch) -> [Hint] {
-        let one = touch == .pad ? [Hint(hand: "Streichen", does: "Zeiger bewegen")] : [Hint(hand: "Streichen", does: "Scrollen")]
-        let two = touch == .pad ? "Scrollen" : "Scrollen, vergrößert verschieben"
+        let one = touch == .pad ? [Hint(hand: say("Streichen"), does: say("Zeiger bewegen"))] : [Hint(hand: say("Streichen"), does: say("Scrollen"))]
+        let two = touch == .pad ? say("Scrollen") : say("Scrollen, vergrößert verschieben")
         return one + [
-            Hint(hand: "Tippen", does: "Klick"),
-            Hint(hand: "Doppelt tippen", does: "Doppelklick"),
-            Hint(hand: "Doppelt tippen und ziehen", does: "Fenster ziehen, markieren"),
-            Hint(hand: "Halten", does: "Rechtsklick"),
-            Hint(hand: "Halten und ziehen", does: "Ziehen"),
-            Hint(hand: "Zwei Finger tippen", does: "Rechtsklick"),
-            Hint(hand: "Zwei Finger streichen", does: two),
-            Hint(hand: "Zwei Finger spreizen", does: "Vergrößern"),
-            Hint(hand: "Drei Finger tippen", does: "Tastatur")
+            Hint(hand: say("Tippen"), does: say("Klick")),
+            Hint(hand: say("Doppelt tippen"), does: say("Doppelklick")),
+            Hint(hand: say("Doppelt tippen und ziehen"), does: say("Fenster ziehen, markieren")),
+            Hint(hand: say("Halten"), does: say("Rechtsklick")),
+            Hint(hand: say("Halten und ziehen"), does: say("Ziehen")),
+            Hint(hand: say("Zwei Finger tippen"), does: say("Rechtsklick")),
+            Hint(hand: say("Zwei Finger streichen"), does: two),
+            Hint(hand: say("Zwei Finger spreizen"), does: say("Vergrößern")),
+            Hint(hand: say("Drei Finger tippen"), does: say("Tastatur"))
         ]
     }
 }

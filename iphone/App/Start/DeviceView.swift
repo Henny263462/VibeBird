@@ -16,23 +16,23 @@ struct DeviceView: View {
         List {
             head(device).listRowSeparator(.hidden).listRowBackground(Color.clear)
             if device.isPhone {
-                Text("Handys lassen sich von außen nicht öffnen.").foregroundStyle(.secondary).listRowSeparator(.hidden)
+                Text(say("Handys lassen sich von außen nicht öffnen.")).foregroundStyle(.secondary).listRowSeparator(.hidden)
             } else {
                 actions(device).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
-            Section("Verbindung") {
-                Fact(label: "Adresse", text: device.address, mono: true)
-                Fact(label: "Status", text: hub.online.contains(address) ? "Online" : "Offline")
+            Section(say("Verbindung")) {
+                Fact(label: say("Adresse"), text: device.address, mono: true)
+                Fact(label: say("Status"), text: hub.online.contains(address) ? say("Online") : say("Offline"))
                 if hub.online.contains(address) {
-                    Fact(label: "Antwortzeit", text: String(format: "%.0f ms", max(1, device.milliseconds)))
+                    Fact(label: say("Antwortzeit"), text: String(format: "%.0f ms", max(1, device.milliseconds)))
                 } else {
-                    Fact(label: "Zuletzt online", text: ago(device.last))
+                    Fact(label: say("Zuletzt online"), text: ago(device.last))
                 }
                 if !device.version.isEmpty { Fact(label: "VibeBird", text: device.version) }
                 if device.hasScreen {
-                    Fact(label: "Admin-Abfragen", text: device.stage ? "Auch aus der Ferne" : "Nur am Gerät")
+                    Fact(label: say("Admin-Abfragen"), text: device.stage ? say("Auch aus der Ferne") : say("Nur am Gerät"))
                 }
-                if device.art == .plain, !device.user.isEmpty { Fact(label: "SSH-Benutzer", text: device.user) }
+                if device.art == .plain, !device.user.isEmpty { Fact(label: say("SSH-Benutzer"), text: device.user) }
             }
         }
         .listStyle(.plain)
@@ -40,34 +40,34 @@ struct DeviceView: View {
         .navigationTitle(device.title)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
-            Menu("Mehr", systemImage: "ellipsis") {
-                Button("Umbenennen", systemImage: "pencil") {
+            Menu(say("Mehr"), systemImage: "ellipsis") {
+                Button(say("Umbenennen"), systemImage: "pencil") {
                     nick = device.title
                     renaming = true
                 }
                 if device.art == .plain, !device.user.isEmpty {
-                    Button("Anmeldung vergessen", systemImage: "key.slash") {
+                    Button(say("Anmeldung vergessen"), systemImage: "key.slash") {
                         Secrets.forget(address)
                         hub.change(address) { $0.user = "" }
                     }
                 }
-                Button("Entfernen", systemImage: "trash", role: .destructive) { forgetting = true }
+                Button(say("Entfernen"), systemImage: "trash", role: .destructive) { forgetting = true }
             }
         }
-        .alert("Umbenennen", isPresented: $renaming) {
-            TextField("Name", text: $nick)
-            Button("Abbrechen", role: .cancel) {}
-            Button("Sichern") { hub.change(address) { $0.nick = nick == $0.name ? "" : nick } }
+        .alert(say("Umbenennen"), isPresented: $renaming) {
+            TextField(say("Name"), text: $nick)
+            Button(say("Abbrechen"), role: .cancel) {}
+            Button(say("Sichern")) { hub.change(address) { $0.nick = nick == $0.name ? "" : nick } }
         } message: {
-            Text("Der Name gilt nur hier auf dem iPhone.")
+            Text(say("Der Name gilt nur hier auf dem iPhone."))
         }
-        .confirmationDialog("\(device.title) entfernen?", isPresented: $forgetting, titleVisibility: .visible) {
-            Button("Entfernen", role: .destructive) {
+        .confirmationDialog(say("{} entfernen?", device.title), isPresented: $forgetting, titleVisibility: .visible) {
+            Button(say("Entfernen"), role: .destructive) {
                 dismiss()
                 hub.forget(address)
             }
         } message: {
-            Text("Steht das Gerät in deinem NetBird, taucht es beim nächsten Suchen wieder auf.")
+            Text(say("Steht das Gerät in deinem NetBird, taucht es beim nächsten Suchen wieder auf."))
         }
     }
 
@@ -86,10 +86,10 @@ struct DeviceView: View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
                 if device.hasScreen {
-                    action("Bildschirm", "display", main: true) { hub.showScreen(address) }
+                    action(say("Bildschirm"), "display", main: true) { hub.showScreen(address) }
                 }
-                action("Konsole", "terminal", main: !device.hasScreen) { hub.openTerminal(address) }
-                action("Dateien", "folder", main: false) { hub.openFiles(address) }
+                action(say("Konsole"), "terminal", main: !device.hasScreen) { hub.openTerminal(address) }
+                action(say("Dateien"), "folder", main: false) { hub.openFiles(address) }
             }
         }
         .buttonStyle(.plain)

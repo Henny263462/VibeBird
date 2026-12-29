@@ -7,9 +7,9 @@ enum Look: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .system: "Wie das iPhone"
-        case .light: "Hell"
-        case .dark: "Dunkel"
+        case .system: say("Wie das iPhone")
+        case .light: say("Hell")
+        case .dark: say("Dunkel")
         }
     }
 
@@ -26,7 +26,7 @@ enum Touch: String, Codable, CaseIterable, Identifiable {
     case pad, finger
 
     var id: Self { self }
-    var label: String { self == .pad ? "Mauspad" : "Finger" }
+    var label: String { self == .pad ? say("Mauspad") : say("Finger") }
     var symbol: String { self == .pad ? "cursorarrow" : "hand.tap" }
 }
 
@@ -86,9 +86,9 @@ enum Sort: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .name: "Name"
-        case .changed: "Geändert"
-        case .size: "Größe"
+        case .name: say("Name")
+        case .changed: say("Geändert")
+        case .size: say("Größe")
         }
     }
 }

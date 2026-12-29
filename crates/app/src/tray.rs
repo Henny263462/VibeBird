@@ -1,3 +1,4 @@
+use vibebird_speech::{current, say};
 use crate::account::exit_label;
 use crate::hub::{Hub, Phase, hub};
 use gpui::{App, Entity};
@@ -20,6 +21,7 @@ pub enum Call {
 
 #[derive(Clone, PartialEq, Default)]
 struct Shown {
+    language: &'static str,
     ready: bool,
     exits: Vec<(String, bool)>,
 }
@@ -28,26 +30,26 @@ impl Shown {
     fn now(hub: &Hub) -> Self {
         let ready = hub.phase == Phase::Ready;
         let exits = hub.exits.iter().filter(|_| ready).map(|exit| (exit.id.clone(), exit.selected)).collect();
-        Self { ready, exits }
+        Self { language: current().code(), ready, exits }
     }
 
     fn menu(&self) -> tray_icon::menu::Result<Menu> {
         let menu = Menu::new();
-        menu.append(&MenuItem::with_id("show", "VibeBird öffnen", true, None))?;
+        menu.append(&MenuItem::with_id("show", say("VibeBird öffnen"), true, None))?;
         menu.append(&PredefinedMenuItem::separator())?;
-        menu.append(&CheckMenuItem::with_id("power", "Verbunden", true, self.ready, None))?;
+        menu.append(&CheckMenuItem::with_id("power", say("Verbunden"), true, self.ready, None))?;
         if !self.exits.is_empty() {
-            let ways = Submenu::new("Internet über", true);
+            let ways = Submenu::new(say("Internet über"), true);
             let direct = self.exits.iter().all(|(_, on)| !on);
-            ways.append(&CheckMenuItem::with_id(EXIT, "Direkt", true, direct, None))?;
+            ways.append(&CheckMenuItem::with_id(EXIT, say("Direkt"), true, direct, None))?;
             for (id, on) in &self.exits {
                 ways.append(&CheckMenuItem::with_id(format!("{EXIT}{id}"), exit_label(id), true, *on, None))?;
             }
             menu.append(&ways)?;
         }
-        menu.append(&MenuItem::with_id("settings", "Einstellungen", true, None))?;
+        menu.append(&MenuItem::with_id("settings", say("Einstellungen"), true, None))?;
         menu.append(&PredefinedMenuItem::separator())?;
-        menu.append(&MenuItem::with_id("quit", "Beenden", true, None))?;
+        menu.append(&MenuItem::with_id("quit", say("Beenden"), true, None))?;
         Ok(menu)
     }
 }

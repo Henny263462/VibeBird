@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, number, say};
 use super::{Screen, State};
 use crate::theme::{Colors, MONO, colors};
 use crate::ui::start::Cover;
@@ -25,7 +26,7 @@ impl Screen {
 
     fn wait(&self, text: String, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         self.frame.hide();
-        let again = stop("Jetzt neu verbinden", c, cx.listener(|screen, _, window, cx| screen.renew(window, cx)));
+        let again = stop(say("Jetzt neu verbinden"), c, cx.listener(|screen, _, window, cx| screen.renew(window, cx)));
         waiting(self.target.name.clone().into(), text, c).when(self.tries > 0, |page| page.child(again)).into_any_element()
     }
 
@@ -42,7 +43,7 @@ impl Screen {
             .child(div().max_w(px(460.)).text_center().text_color(c.mid).child(text))
             .when(again, |page| {
                 let renew = cx.listener(|screen, _, window, cx| screen.renew(window, cx));
-                page.child(main_button("again", "Jetzt neu verbinden", c).on_click(renew))
+                page.child(main_button("again", say("Jetzt neu verbinden"), c).on_click(renew))
             })
             .into_any_element()
     }
@@ -50,7 +51,7 @@ impl Screen {
     fn bar(&self, window: &Window, c: &Colors, cx: &mut Context<Self>) -> Div {
         let full = window.is_fullscreen();
         let wish = self.view.wish;
-        let modes = [(Mode::Work, "Arbeit"), (Mode::Game, "Gaming")]
+        let modes = [(Mode::Work, say("Arbeit")), (Mode::Game, say("Gaming"))]
             .map(|(mode, label)| choice(label, wish.mode == mode, c).on_click(cx.listener(move |screen, _, _, cx| screen.play(mode, cx))));
         let live = self.is_live();
         let many = self.monitors.len() > 1;
@@ -109,7 +110,7 @@ impl Screen {
 
     fn numbers(&self) -> String {
         let stats = &self.stats;
-        format!("{:.0} ms · {:.0} Bilder/s · {:.1} Mbit/s", stats.delay(), stats.frames, stats.megabits)
+        fill("{} ms · {} Bilder/s · {} Mbit/s", &[&number(stats.delay(), 0), &number(stats.frames, 0), &number(stats.megabits, 1)])
     }
 }
 
@@ -119,13 +120,13 @@ impl Render for Screen {
         let full = window.is_fullscreen();
         let content = match (&self.state, &self.trouble) {
             (State::Gate(gate, _), _) => gate.clone().into_any_element(),
-            (State::Opening, _) => self.wait("Der Bildschirm wird geholt …".into(), &c, cx),
+            (State::Opening, _) => self.wait(say("Der Bildschirm wird geholt …").into(), &c, cx),
             (State::Lost(reason), _) if self.work.is_some() && self.tries > 0 && self.tries < super::TRIES => {
-                self.wait(format!("{reason} Ich versuche es weiter …"), &c, cx)
+                self.wait(fill("{} Ich versuche es weiter …", &[&reason]), &c, cx)
             }
             (State::Lost(reason), _) => self.message(reason.clone(), true, &c, cx),
             (State::Live, Some(trouble)) => self.message(trouble.clone(), false, &c, cx),
-            (State::Live, None) if self.about.is_empty() => self.wait("Der Bildschirm wird geholt …".into(), &c, cx),
+            (State::Live, None) if self.about.is_empty() => self.wait(say("Der Bildschirm wird geholt …").into(), &c, cx),
             (State::Live, None) => self.picture(full),
         };
         let bar = if self.is_live() { !full || self.edge || self.options } else { self.alone || full };

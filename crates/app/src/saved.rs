@@ -73,6 +73,7 @@ pub struct Saved {
     pub met: BTreeMap<String, Met>,
     pub pen: Pen,
     pub hidden_files: bool,
+    pub language: String,
 }
 
 pub fn folder() -> PathBuf {

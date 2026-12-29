@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::UNIX_EPOCH;
 use vibebird_remote::{Place, Progress, copy};
+use vibebird_speech::heard;
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Item {
@@ -72,7 +73,7 @@ impl Files {
     }
 
     pub async fn spots(&self) -> Vec<Spot> {
-        self.0.spots().await.into_iter().map(|(name, path)| Spot { name, path }).collect()
+        self.0.spots().await.into_iter().map(|(name, path)| Spot { name: heard(&name), path }).collect()
     }
 
     pub fn join(&self, folder: String, name: String) -> String {

@@ -144,7 +144,7 @@ final class Hub {
     func add(_ address: String, name: String) async throws {
         let found = try await VibeBird.look(address: address)
         guard found.kind != .silent else {
-            throw Trouble.Failed(reason: "Unter \(address) antwortet niemand. Ist das Gerät an und NetBird auf dem iPhone verbunden?")
+            throw Trouble.Failed(reason: say("Unter {} antwortet niemand. Ist das Gerät an und NetBird auf dem iPhone verbunden?", address))
         }
         saved.devices.removeAll { $0.address == address }
         var device = Device(address: address, name: name.isEmpty ? address : name, nick: name, manual: true)

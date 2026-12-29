@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use crate::{HELPER, LIBRARY, NO_WINDOW, PROGRAM, REMOVER, ask, entries, folder, local, raise, stop};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
@@ -8,7 +9,7 @@ pub fn run(quiet: bool) {
     let mut forget = false;
     if !quiet {
         let answer = ask(
-            "VibeBird wird entfernt, zusammen mit der NetBird-Verbindung dieses PCs.\n\nSollen auch deine Einstellungen gelöscht werden?",
+            say("VibeBird wird entfernt, zusammen mit der NetBird-Verbindung dieses PCs.\n\nSollen auch deine Einstellungen gelöscht werden?"),
             MB_ICONQUESTION | MB_YESNOCANCEL,
         );
         if answer == IDCANCEL {

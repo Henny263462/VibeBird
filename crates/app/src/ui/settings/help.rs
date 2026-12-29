@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, say};
 use super::Settings;
 use super::parts::{line, title};
 use crate::account::readable;
@@ -8,25 +9,23 @@ use gpui::{AnyElement, Context, Div, div, prelude::*, px};
 use std::path::PathBuf;
 use vibebird_link::Report;
 
-const LEVELS: [&str; 3] = ["Nichts", "Adressen", "Alles"];
-
 impl Settings {
     pub(super) fn help(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let version = format!("Version {}", self.hub.read(cx).version);
-        let label = if self.busy { "Wird erstellt …" } else { "Erstellen" };
+        let version = fill("Version {}", &[&self.hub.read(cx).version]);
+        let label = if self.busy { say("Wird erstellt …") } else { say("Erstellen") };
         let make = quiet_button("report", label, c).h(px(36.)).on_click(cx.listener(|settings, _, _, cx| settings.make_report(cx)));
         let made = self.report.as_ref().map(|report| {
             let path = PathBuf::from(&report.path);
             let shown = report.path.clone();
-            let open = quiet_button("show-report", "Im Ordner zeigen", c).h(px(36.)).on_click(move |_, _, cx| cx.reveal_path(&path));
-            line("Fehlerbericht ist fertig", shown, open, c)
+            let open = quiet_button("show-report", say("Im Ordner zeigen"), c).h(px(36.)).on_click(move |_, _, cx| cx.reveal_path(&path));
+            line(say("Fehlerbericht ist fertig"), shown, open, c)
         });
         div()
-            .child(title("Fehlerbericht", c))
-            .child(line("Unkenntlich machen", "Was im Bericht durch Platzhalter ersetzt wird.", self.levels(c, cx), c))
-            .child(line("Fehlerbericht von NetBird", "Sammelt Protokolle in einer ZIP-Datei auf diesem PC. Es wird nichts verschickt.", make, c))
+            .child(title(say("Fehlerbericht"), c))
+            .child(line(say("Unkenntlich machen"), say("Was im Bericht durch Platzhalter ersetzt wird."), self.levels(c, cx), c))
+            .child(line(say("Fehlerbericht von NetBird"), say("Sammelt Protokolle in einer ZIP-Datei auf diesem PC. Es wird nichts verschickt."), make, c))
             .children(made)
-            .child(title("Über", c))
+            .child(title(say("Über"), c))
             .child(self.news(c, cx))
             .child(line("NetBird", version, div(), c))
             .into_any_element()
@@ -35,12 +34,12 @@ impl Settings {
     fn news(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let news = self.hub.read(cx).news.clone();
         let (state, label) = match &news {
-            News::Unknown => (String::new(), Some("Nach Updates suchen")),
-            News::Asking => ("Suche nach Updates …".into(), None),
-            News::Current => ("Du hast die neueste Version.".into(), Some("Nochmal suchen")),
-            News::Loading(version) => (format!("{version} wird geladen …"), None),
-            News::Ready(version) => (format!("{version} ist bereit."), Some("Jetzt aktualisieren")),
-            News::Failed(reason) => (format!("Update hat nicht geklappt: {reason}"), Some("Nochmal versuchen")),
+            News::Unknown => (String::new(), Some(say("Nach Updates suchen"))),
+            News::Asking => (say("Suche nach Updates …").into(), None),
+            News::Current => (say("Du hast die neueste Version.").into(), Some(say("Nochmal suchen"))),
+            News::Loading(version) => (fill("{} wird geladen …", &[&version]), None),
+            News::Ready(version) => (fill("{} ist bereit.", &[&version]), Some(say("Jetzt aktualisieren"))),
+            News::Failed(reason) => (fill("Update hat nicht geklappt: {}", &[&reason]), Some(say("Nochmal versuchen"))),
         };
         let button = label.map(|label| {
             quiet_button("renew", label, c).h(px(36.)).on_click(cx.listener(|settings, _, _, cx| {
@@ -50,11 +49,11 @@ impl Settings {
                 });
             }))
         });
-        line("VibeBird", format!("Version {VERSION}. {state}"), div().children(button), c)
+        line("VibeBird", fill("Version {}. {}", &[&VERSION, &state]), div().children(button), c)
     }
 
     fn levels(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        choices(c).children(LEVELS.into_iter().enumerate().map(|(level, label)| {
+        choices(c).children([say("Nichts"), say("Adressen"), say("Alles")].into_iter().enumerate().map(|(level, label)| {
             choice(label, self.level == level, c).on_click(cx.listener(move |settings, _, _, cx| {
                 settings.level = level;
                 cx.notify();

@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::Settings;
 use super::parts::{line, title};
 use crate::hub::Phase;
@@ -18,10 +19,11 @@ impl Settings {
         let (autostart, updates, fresh) = (self.autostart, !hub.saved.manual_updates, hub.saved.fresh);
         div()
             .child(title("VibeBird", c))
-            .child(line("Farben", "Wie Windows, immer dunkel oder immer hell.", self.looks(c, cx), c))
+            .child(line(say("Farben"), say("Wie Windows, immer dunkel oder immer hell."), self.looks(c, cx), c))
+            .child(self.language(c, cx))
             .child(line(
-                "Neues Design (Vorschau)",
-                "Eine aufgeräumte Startseite, und NetBird lässt sich oben rechts trennen und verbinden.",
+                say("Neues Design (Vorschau)"),
+                say("Eine aufgeräumte Startseite, und NetBird lässt sich oben rechts trennen und verbinden."),
                 switch("fresh", fresh, c).on_click(cx.listener(move |settings, _, _, cx| {
                     settings.hub.update(cx, |hub, cx| {
                         hub.saved.fresh = !fresh;
@@ -32,16 +34,16 @@ impl Settings {
                 c,
             ))
             .child(line(
-                "Für deine Geräte erreichbar",
-                "Geräte in deinem NetBird dürfen hier Bildschirm, Konsole und Dateien öffnen, ohne dass du zustimmst.",
+                say("Für deine Geräte erreichbar"),
+                say("Geräte in deinem NetBird dürfen hier Bildschirm, Konsole und Dateien öffnen, ohne dass du zustimmst."),
                 switch("reachable", reachable, c)
                     .on_click(cx.listener(move |settings, _, _, cx| settings.hub.update(cx, |hub, cx| Reach::switch(hub, !reachable, cx)))),
                 c,
             ))
             .when(reachable, |page| {
                 page.child(line(
-                    "Admin-Abfragen und Sperrbildschirm",
-                    "Auch das lässt sich aus der Ferne sehen und bedienen, sogar bevor sich hier jemand anmeldet. Windows fragt einmal nach.",
+                    say("Admin-Abfragen und Sperrbildschirm"),
+                    say("Auch das lässt sich aus der Ferne sehen und bedienen, sogar bevor sich hier jemand anmeldet. Windows fragt einmal nach."),
                     switch("stage", stage, c)
                         .on_click(cx.listener(move |settings, _, _, cx| settings.hub.update(cx, |hub, cx| Reach::stage(hub, !stage, cx)))),
                     c,
@@ -49,8 +51,8 @@ impl Settings {
             })
             .children(trouble.map(|text| problem(text, c)))
             .child(line(
-                "Mit Windows starten",
-                "VibeBird startet unsichtbar und wartet unten rechts neben der Uhr.",
+                say("Mit Windows starten"),
+                say("VibeBird startet unsichtbar und wartet unten rechts neben der Uhr."),
                 switch("autostart", autostart, c).on_click(cx.listener(move |settings, _, _, cx| {
                     system::start_with_windows(!autostart);
                     settings.autostart = system::starts_with_windows();
@@ -59,8 +61,8 @@ impl Settings {
                 c,
             ))
             .child(line(
-                "Von allein aktualisieren",
-                "Neue Versionen kommen von selbst, wenn kein Fenster offen ist und niemand zugreift.",
+                say("Von allein aktualisieren"),
+                say("Neue Versionen kommen von selbst, wenn kein Fenster offen ist und niemand zugreift."),
                 switch("updates", updates, c).on_click(cx.listener(move |settings, _, _, cx| {
                     settings.hub.update(cx, |hub, cx| {
                         hub.saved.manual_updates = updates;
@@ -72,19 +74,19 @@ impl Settings {
             ))
             .child(title("NetBird", c))
             .child(line(
-                "Verbunden",
-                "Alle Programme auf diesem PC erreichen deine Geräte, nicht nur VibeBird.",
+                say("Verbunden"),
+                say("Alle Programme auf diesem PC erreichen deine Geräte, nicht nur VibeBird."),
                 switch("power", ready, c).on_click(cx.listener(move |settings, _, _, cx| settings.hub.update(cx, |hub, cx| hub.power(!ready, cx)))),
                 c,
             ))
             .children(self.config.as_ref().map(|config| {
                 let auto = !config.manual_start;
-                let about = ("Von allein verbinden", "Sobald der PC an ist, auch bevor sich jemand anmeldet.");
+                let about = (say("Von allein verbinden"), say("Sobald der PC an ist, auch bevor sich jemand anmeldet."));
                 self.toggle(about, auto, |on| Change { manual_start: Some(!on), ..Default::default() }, c, cx)
             }))
             .child(line(
-                "Nach dem Beenden verbunden bleiben",
-                "Aus: Beendest du VibeBird, trennt sich auch NetBird.",
+                say("Nach dem Beenden verbunden bleiben"),
+                say("Aus: Beendest du VibeBird, trennt sich auch NetBird."),
                 switch("stay", stay, c).on_click(cx.listener(move |settings, _, _, cx| {
                     settings.hub.update(cx, |hub, _| {
                         hub.saved.drop_on_quit = stay;
@@ -95,16 +97,16 @@ impl Settings {
                 c,
             ))
             .children(self.config.as_ref().map(|config| {
-                let about = ("Benachrichtigungen", "Meldet sich, wenn die Verbindung abbricht oder die Anmeldung abläuft.");
+                let about = (say("Benachrichtigungen"), say("Meldet sich, wenn die Verbindung abbricht oder die Anmeldung abläuft."));
                 self.toggle(about, !config.silent, |on| Change { silent: Some(!on), ..Default::default() }, c, cx)
             }))
-            .when(ready, |page| page.child(line("Angemeldet", account, self.leave(cx), c)))
+            .when(ready, |page| page.child(line(say("Angemeldet"), account, self.leave(cx), c)))
             .into_any_element()
     }
 
     fn looks(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let now = self.hub.read(cx).saved.look;
-        let looks = [(Look::System, "System"), (Look::Dark, "Dunkel"), (Look::Light, "Hell")];
+        let looks = [(Look::System, say("System")), (Look::Dark, say("Dunkel")), (Look::Light, say("Hell"))];
         choices(c).children(looks.map(|(look, label)| {
             choice(label, look == now, c).on_click(cx.listener(move |settings, _, window, cx| {
                 settings.hub.update(cx, |hub, cx| {
@@ -120,7 +122,7 @@ impl Settings {
 
     fn leave(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let c = colors(cx);
-        let label = if self.leaving { "Wirklich abmelden?" } else { "Abmelden" };
+        let label = if self.leaving { say("Wirklich abmelden?") } else { say("Abmelden") };
         quiet_button("sign-out", label, &c).h(px(36.)).when(self.leaving, |button| button.text_color(c.danger)).on_click(cx.listener(
             |settings, _, _, cx| {
                 if settings.leaving {

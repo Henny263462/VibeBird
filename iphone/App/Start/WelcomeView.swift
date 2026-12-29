@@ -9,32 +9,32 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             Spacer()
             Image("logo").resizable().frame(width: 72, height: 72).foregroundStyle(.tint)
-            Text("Deine Geräte in der Hand").font(.title2.weight(.semibold)).padding(.top, 20)
-            Text("Bildschirm, Konsole und Dateien über dein eigenes NetBird.")
+            Text(say("Deine Geräte in der Hand")).font(.title2.weight(.semibold)).padding(.top, 20)
+            Text(say("Bildschirm, Konsole und Dateien über dein eigenes NetBird."))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
             VStack(alignment: .leading, spacing: 22) {
-                step(1, hub.ownAddress == nil ? "NetBird verbinden" : "NetBird ist verbunden", done: hub.ownAddress != nil) {
+                step(1, hub.ownAddress == nil ? say("NetBird verbinden") : say("NetBird ist verbunden"), done: hub.ownAddress != nil) {
                     if hub.ownAddress == nil {
-                        Text("Öffne die NetBird-App und schalte sie ein.")
+                        Text(say("Öffne die NetBird-App und schalte sie ein."))
                     } else {
-                        Text("Dieses iPhone ist \(hub.ownAddress ?? "").")
+                        Text(say("Dieses iPhone ist {}.", hub.ownAddress ?? ""))
                     }
                 }
-                step(2, "Ein Gerät eintragen", done: false) {
-                    Text("Eine Adresse reicht. Die anderen Geräte holt VibeBird von dort.")
+                step(2, say("Ein Gerät eintragen"), done: false) {
+                    Text(say("Eine Adresse reicht. Die anderen Geräte holt VibeBird von dort."))
                 }
             }
             .padding(.top, 36)
             Spacer()
             if hub.ownAddress == nil {
-                Button { openURL(URL(string: "netbird://")!) } label: { Text("NetBird öffnen").frame(maxWidth: .infinity) }
+                Button { openURL(URL(string: "netbird://")!) } label: { Text(say("NetBird öffnen")).frame(maxWidth: .infinity) }
                     .buttonStyle(.glass)
                     .controlSize(.large)
                     .padding(.bottom, 10)
             }
-            Button { adding = true } label: { Text("Gerät eintragen").frame(maxWidth: .infinity) }
+            Button { adding = true } label: { Text(say("Gerät eintragen")).frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
         }
@@ -75,26 +75,26 @@ struct AddView: View {
                         .keyboardType(.URL)
                         .focused($focused)
                         .accessibilityIdentifier("adresse")
-                    TextField("Name, wenn du magst", text: $name)
+                    TextField(say("Name, wenn du magst"), text: $name)
                 } footer: {
                     if let problem {
                         Text(problem).foregroundStyle(.red)
                     } else {
-                        Text("Die Adresse steht in der NetBird-App in der Liste der Geräte.")
+                        Text(say("Die Adresse steht in der NetBird-App in der Liste der Geräte."))
                     }
                 }
             }
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .navigationTitle("Gerät eintragen")
+            .navigationTitle(say("Gerät eintragen"))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(say("Abbrechen"), systemImage: "xmark", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if busy {
                         ProgressView()
                     } else {
-                        Button("Suchen", systemImage: "checkmark", action: add).disabled(address.isEmpty)
+                        Button(say("Suchen"), systemImage: "checkmark", action: add).disabled(address.isEmpty)
                     }
                 }
             }

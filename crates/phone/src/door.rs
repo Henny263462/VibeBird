@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, say};
 use crate::files::Files;
 use crate::look::{Peer, resolve};
 use crate::screen::{Screen, ScreenWatcher};
@@ -58,10 +59,10 @@ impl Target {
         let name = &self.name;
         Trouble::new(match kind {
             ErrorKind::ConnectionRefused if self.is_ours() => {
-                format!("{name} ist gerade nicht freigegeben. Schalte dort in VibeBird „Für deine Geräte erreichbar“ ein.")
+                fill("{} ist gerade nicht freigegeben. Schalte dort in VibeBird „Für deine Geräte erreichbar“ ein.", &[&name])
             }
-            ErrorKind::ConnectionRefused => format!("Auf {name} läuft kein SSH-Server. Installiere dort VibeBird oder schalte SSH ein."),
-            _ => format!("{name} antwortet nicht. Ist das Gerät an und NetBird auf dem iPhone verbunden?"),
+            ErrorKind::ConnectionRefused => fill("Auf {} läuft kein SSH-Server. Installiere dort VibeBird oder schalte SSH ein.", &[&name]),
+            _ => fill("{} antwortet nicht. Ist das Gerät an und NetBird auf dem iPhone verbunden?", &[&name]),
         })
     }
 }
@@ -87,7 +88,7 @@ impl Door {
         let _ = stream.set_nodelay(true);
         let opened = Session::open(stream, &target.access()).await;
         let session = opened.map_err(|error| match error {
-            Error::Denied if target.is_ours() => Trouble::new(format!("{} hat die Anmeldung abgelehnt.", target.name)),
+            Error::Denied if target.is_ours() => Trouble::new(fill("{} hat die Anmeldung abgelehnt.", &[&target.name])),
             Error::Denied => Trouble::Access { wrong: target.access().password.is_some() || target.access().key.is_some() },
             Error::Changed { found } => Trouble::Changed { found },
             _ if target.is_ours() => target.explain(ErrorKind::ConnectionRefused),
@@ -109,7 +110,7 @@ impl Door {
     }
 
     pub async fn peers(&self) -> Result<Vec<Peer>, Trouble> {
-        let all = timeout(PATIENCE, self.session.roster()).await.map_err(|_| Trouble::new("Die Liste kam nicht an."))??;
+        let all = timeout(PATIENCE, self.session.roster()).await.map_err(|_| Trouble::new(say("Die Liste kam nicht an.")))??;
         Ok(all.into_iter().map(|peer| Peer { name: peer.name, address: peer.address, linked: peer.linked, own: peer.own }).collect())
     }
 

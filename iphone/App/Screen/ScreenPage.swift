@@ -24,7 +24,7 @@ struct ScreenPage: View {
             ZStack {
                 PaneHost(model: model) { if wide, !beside { hidden = true } }.ignoresSafeArea().opacity(model.hasPicture ? 1 : 0)
                 if !model.hasPicture {
-                    GateView(gate: model.gate, text: model.isBack ? "Die Verbindung kommt gleich wieder …" : "Der Bildschirm wird geholt …") { leave() }
+                    GateView(gate: model.gate, text: model.isBack ? say("Die Verbindung kommt gleich wieder …") : say("Der Bildschirm wird geholt …")) { leave() }
                         .padding(.vertical, 20)
                 }
                 if model.hasPicture {
@@ -79,14 +79,14 @@ struct ScreenPage: View {
             Spacer()
             if let trouble = model.trouble { note(trouble, "exclamationmark.triangle") }
             if model.isTyping, !model.canWrite {
-                note("Buchstaben gehen erst, wenn \(model.title) VibeBird 0.7.0 hat.", "arrow.down.circle")
+                note(say("Buchstaben gehen erst, wenn {} VibeBird 0.7.0 hat.", model.title), "arrow.down.circle")
             }
             if model.isTyping {
                 ScreenKeys(model: model)
             } else if beside {
                 EmptyView()
             } else if wide, hidden {
-                Button("Leiste zeigen", systemImage: "slider.horizontal.3") { hidden = false }
+                Button(say("Leiste zeigen"), systemImage: "slider.horizontal.3") { hidden = false }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
@@ -130,10 +130,10 @@ struct Values: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text("\(Int(values.frames.rounded())) Bilder/s")
-            Text(String(format: "%.1f Mbit/s", locale: Locale(identifier: "de"), values.megabits))
+            Text(say("{} Bilder/s", Int(values.frames.rounded())))
+            Text(String(format: "%.1f Mbit/s", locale: .current, values.megabits))
             Text("\(Int(values.delay.rounded())) ms")
-            if values.loss >= 0.1 { Text(String(format: "%.1f %% weg", locale: Locale(identifier: "de"), values.loss)) }
+            if values.loss >= 0.1 { Text(say("{} % weg", String(format: "%.1f", locale: .current, values.loss))) }
         }
         .font(.caption.monospacedDigit())
         .padding(.horizontal, 14)
@@ -152,23 +152,23 @@ struct ScreenBar: View {
     var body: some View {
         let line = tall ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 2))
         line {
-            button("Schließen", "xmark", leave)
-            button("Tastatur", "keyboard") { model.isTyping = true }
+            button(say("Schließen"), "xmark", leave)
+            button(say("Tastatur"), "keyboard") { model.isTyping = true }
             button(model.plan.touch.label, model.plan.touch.symbol) { model.plan.touch = model.plan.touch == .pad ? .finger : .pad }
                 .accessibilityIdentifier("bedienung")
             if model.monitors.count > 1 { monitors }
-            button("Drehen", "rotate.right", turn)
+            button(say("Drehen"), "rotate.right", turn)
             Menu {
                 Section {
                     ForEach(Chord.all) { chord in Button(chord.label, systemImage: chord.symbol) { model.strike(chord) } }
-                    Button("Einfügen", systemImage: "doc.on.clipboard") { model.paste() }
-                    Button("Sperren", systemImage: "lock") { model.strike(Chord(label: "", symbol: "", keys: [Key.windows, 0x0F])) }
+                    Button(say("Einfügen"), systemImage: "doc.on.clipboard") { model.paste() }
+                    Button(say("Sperren"), systemImage: "lock") { model.strike(Chord(label: "", symbol: "", keys: [Key.windows, 0x0F])) }
                 }
-                Section { Button("Einstellungen", systemImage: "slider.horizontal.3") { options = true } }
+                Section { Button(say("Einstellungen"), systemImage: "slider.horizontal.3") { options = true } }
             } label: {
                 face("ellipsis")
             }
-            .accessibilityLabel("Mehr")
+            .accessibilityLabel(say("Mehr"))
             .accessibilityIdentifier("mehr-bild")
         }
         .padding(5)
@@ -178,7 +178,7 @@ struct ScreenBar: View {
 
     private var monitors: some View {
         Menu {
-            Picker("Monitor", selection: Binding(get: { Int(model.monitor) }, set: { model.choose($0) })) {
+            Picker(say("Monitor"), selection: Binding(get: { Int(model.monitor) }, set: { model.choose($0) })) {
                 ForEach(Array(model.monitors.enumerated()), id: \.offset) { index, monitor in
                     Text("\(index + 1): \(monitor.name), \(monitor.width) × \(monitor.height)").tag(index)
                 }
@@ -186,7 +186,7 @@ struct ScreenBar: View {
         } label: {
             face("display.2")
         }
-        .accessibilityLabel("Monitor wählen")
+        .accessibilityLabel(say("Monitor wählen"))
     }
 
     private func button(_ label: String, _ symbol: String, _ run: @escaping () -> Void) -> some View {

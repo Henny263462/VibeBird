@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, number, say};
 use std::time::Duration;
 
 pub fn bytes(size: u64) -> String {
@@ -8,14 +9,14 @@ pub fn bytes(size: u64) -> String {
         unit += 1;
     }
     let digits = if unit > 1 && value < 100. { 1 } else { 0 };
-    format!("{value:.digits$} {}", units[unit]).replace('.', ",")
+    format!("{} {}", number(value, digits), units[unit])
 }
 
 pub fn rest(left: Duration) -> String {
     match left.as_secs() {
-        0..60 => format!("noch {} s", left.as_secs().max(1)),
-        60..3600 => format!("noch {} min", left.as_secs().div_ceil(60)),
-        seconds => format!("noch {} h {} min", seconds / 3600, seconds % 3600 / 60),
+        0..60 => fill("noch {} s", &[&left.as_secs().max(1)]),
+        60..3600 => fill("noch {} min", &[&left.as_secs().div_ceil(60)]),
+        seconds => fill("noch {} h {} min", &[&(seconds / 3600), &(seconds % 3600 / 60)]),
     }
 }
 
@@ -23,7 +24,7 @@ pub fn path(folder: &str) -> String {
     let mut letters = folder.chars();
     let windows = letters.next() == Some('/') && letters.next().is_some_and(|letter| letter.is_ascii_alphabetic()) && letters.next() == Some(':');
     match folder {
-        "" => "Laufwerke".into(),
+        "" => say("Laufwerke").into(),
         _ if windows => folder[1..].replace('/', "\\"),
         _ => folder.into(),
     }
@@ -32,7 +33,7 @@ pub fn path(folder: &str) -> String {
 pub fn crumbs(folder: &str, here: bool) -> Vec<(String, String)> {
     let whole = path(folder);
     let windows = here || whole.as_bytes().get(1) == Some(&b':') || folder.is_empty();
-    let mut crumbs = vec![if windows { ("Laufwerke".to_string(), if here { String::new() } else { "/".into() }) } else { ("/".into(), "/".into()) }];
+    let mut crumbs = vec![if windows { (say("Laufwerke").to_string(), if here { String::new() } else { "/".into() }) } else { ("/".into(), "/".into()) }];
     if folder.is_empty() || folder == "/" {
         return crumbs;
     }

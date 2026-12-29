@@ -3,6 +3,7 @@ mod power;
 
 pub use power::{Cover, Menu};
 
+use vibebird_speech::{fill, say};
 use super::devices::{Kind, Open};
 use super::widgets::{icon, quiet_button};
 use crate::device::{Item, now};
@@ -44,17 +45,17 @@ pub fn first(item: &Item) -> Option<Kind> {
 fn ago(last: u64) -> String {
     match now().saturating_sub(last) {
         _ if last == 0 => String::new(),
-        0..3600 => "Gerade eben".into(),
-        3600..86400 => format!("Vor {} h", now().saturating_sub(last) / 3600),
-        86400..172_800 => "Gestern".into(),
-        passed => format!("Vor {} Tagen", passed / 86400),
+        0..3600 => say("Gerade eben").into(),
+        3600..86400 => fill("Vor {} h", &[&(now().saturating_sub(last) / 3600)]),
+        86400..172_800 => say("Gestern").into(),
+        passed => fill("Vor {} Tagen", &[&(passed / 86400)]),
     }
 }
 
 impl Start {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hub = hub(cx);
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Nach Name oder IP suchen"));
+        let search = cx.new(|cx| crate::language::input("Nach Name oder IP suchen", window, cx));
         let watch = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),
             cx.subscribe(&search, |start, _, event: &InputEvent, cx| match event {
@@ -101,8 +102,8 @@ impl Start {
         let way = match (item.online, item.linked, item.relayed) {
             (false, ..) => ago(item.met.last),
             (_, false, _) => String::new(),
-            (.., true) => "Umweg".into(),
-            _ => "Direkt".into(),
+            (.., true) => say("Umweg").into(),
+            _ => say("Direkt").into(),
         };
         div()
             .id(("start-device", index))
@@ -145,15 +146,15 @@ impl Start {
         let text = match (&hub.phase, returns) {
             (Phase::Ready, _) => return None,
             (Phase::Off, Some(left)) => {
-                format!("Getrennt. Gerade hat jemand auf diesen PC zugegriffen, deshalb verbindet er sich in {left} s wieder.")
+                fill("Getrennt. Gerade hat jemand auf diesen PC zugegriffen, deshalb verbindet er sich in {} s wieder.", &[&left])
             }
-            (Phase::Off, None) => hub.problem.clone().unwrap_or_else(|| "Getrennt. Deine Geräte sind gerade nicht erreichbar.".into()),
-            _ => "Einen Moment …".into(),
+            (Phase::Off, None) => hub.problem.clone().unwrap_or_else(|| say("Getrennt. Deine Geräte sind gerade nicht erreichbar.").into()),
+            _ => say("Einen Moment …").into(),
         };
         let off = hub.phase == Phase::Off;
         let small = |id: &'static str, label: &'static str| quiet_button(id, label, c).h(px(32.)).px(px(12.)).text_size(px(13.));
-        let stay = small("stay-off", "Getrennt bleiben").on_click(cx.listener(|start, _, _, cx| start.hub.update(cx, |hub, cx| hub.stay_off(cx))));
-        let join = small("join", "Verbinden").on_click(cx.listener(|start, _, _, cx| start.hub.update(cx, |hub, cx| hub.power(true, cx))));
+        let stay = small("stay-off", say("Getrennt bleiben")).on_click(cx.listener(|start, _, _, cx| start.hub.update(cx, |hub, cx| hub.stay_off(cx))));
+        let join = small("join", say("Verbinden")).on_click(cx.listener(|start, _, _, cx| start.hub.update(cx, |hub, cx| hub.power(true, cx))));
         let row = div().flex_none().flex().items_center().gap(px(10.)).px(px(20.)).py(px(10.)).bg(c.soft).text_size(px(13.));
         Some(
             row.child(div().flex_1().min_w_0().text_color(c.accent).child(text))
@@ -168,9 +169,9 @@ impl Start {
         let current = self.current(cx).map(|item| item.target.address);
         let online = shown.iter().filter(|item| item.online).count();
         let nothing = shown.is_empty().then(|| match self.hub.read(cx).items.is_empty() {
-            true if self.hub.read(cx).phase != Phase::Ready => "Sobald du verbunden bist, stehen hier deine Geräte.",
-            true => "In deinem NetBird ist noch kein anderes Gerät.",
-            false => "Kein Gerät gefunden.",
+            true if self.hub.read(cx).phase != Phase::Ready => say("Sobald du verbunden bist, stehen hier deine Geräte."),
+            true => say("In deinem NetBird ist noch kein anderes Gerät."),
+            false => say("Kein Gerät gefunden."),
         });
         let head = |label: &'static str, count: usize| {
             div().flex().gap(px(8.)).px(px(21.)).pt(px(10.)).pb(px(5.)).text_size(px(12.5)).text_color(c.low).child(label).child(count.to_string())
@@ -178,10 +179,10 @@ impl Start {
         let mut rows = Vec::new();
         for (index, item) in shown.iter().enumerate() {
             if index == 0 && online > 0 {
-                rows.push(head("Online", online).into_any_element());
+                rows.push(head(say("Online"), online).into_any_element());
             }
             if index == online {
-                rows.push(head("Offline", shown.len() - online).into_any_element());
+                rows.push(head(say("Offline"), shown.len() - online).into_any_element());
             }
             rows.push(self.row(index, item, current.as_ref() == Some(&item.target.address), cx));
         }

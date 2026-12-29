@@ -28,10 +28,10 @@ struct FilesPage: View {
             if drawer.gate.state == .open {
                 list
             } else {
-                GateView(gate: drawer.gate, text: "Die Dateien werden geholt …") { dismiss() }
+                GateView(gate: drawer.gate, text: say("Die Dateien werden geholt …")) { dismiss() }
             }
         }
-        .navigationTitle(drawer.crumbs(folder).last?.name ?? "Dateien")
+        .navigationTitle(drawer.crumbs(folder).last?.name ?? say("Dateien"))
         .toolbarTitleDisplayMode(.inline)
         .toolbar { if drawer.gate.state == .open { tools } }
         .onAppear { drawer.open() }
@@ -54,38 +54,38 @@ struct FilesPage: View {
                 FileRow(item: item) { open(item) }
                     .contextMenu { actions(item) }
                     .swipeActions(allowsFullSwipe: false) {
-                        Button("Löschen", systemImage: "trash", role: .destructive) { removing = item }
-                        Button("Umbenennen", systemImage: "pencil") { rename(item) }
+                        Button(say("Löschen"), systemImage: "trash", role: .destructive) { removing = item }
+                        Button(say("Umbenennen"), systemImage: "pencil") { rename(item) }
                     }
             }
         }
         .listStyle(.plain)
-        .searchable(text: $search, prompt: "In diesem Ordner")
+        .searchable(text: $search, prompt: say("In diesem Ordner"))
         .refreshable { await drawer.load(folder) }
         .overlay {
             if drawer.folders[place] == nil {
                 ProgressView()
             } else if items.isEmpty {
-                ContentUnavailableView(search.isEmpty ? "Leerer Ordner" : "Nichts gefunden", systemImage: "folder")
+                ContentUnavailableView(search.isEmpty ? say("Leerer Ordner") : say("Nichts gefunden"), systemImage: "folder")
             }
         }
     }
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Menu("Neu", systemImage: "plus") {
-                Button("Neuer Ordner", systemImage: "folder.badge.plus") {
+            Menu(say("Neu"), systemImage: "plus") {
+                Button(say("Neuer Ordner"), systemImage: "folder.badge.plus") {
                     name = ""
                     making = true
                 }
-                Button("Dateien senden", systemImage: "arrow.up.doc") { picking = true }
-                Button("Fotos senden", systemImage: "photo") { photographing = true }
+                Button(say("Dateien senden"), systemImage: "arrow.up.doc") { picking = true }
+                Button(say("Fotos senden"), systemImage: "photo") { photographing = true }
             }
-            Menu("Ansicht", systemImage: "ellipsis") {
-                Picker("Sortieren", selection: Bindable(hub).saved.sort) { ForEach(Sort.allCases) { Text($0.label).tag($0) } }
-                Toggle("Absteigend", isOn: Bindable(hub).saved.falling)
-                Toggle("Versteckte zeigen", isOn: Bindable(hub).saved.hiddenFiles)
-                Section("Orte") {
+            Menu(say("Ansicht"), systemImage: "ellipsis") {
+                Picker(say("Sortieren"), selection: Bindable(hub).saved.sort) { ForEach(Sort.allCases) { Text($0.label).tag($0) } }
+                Toggle(say("Absteigend"), isOn: Bindable(hub).saved.falling)
+                Toggle(say("Versteckte zeigen"), isOn: Bindable(hub).saved.hiddenFiles)
+                Section(say("Orte")) {
                     ForEach(drawer.spots, id: \.path) { spot in Button(spot.name) { hub.go(to: spot.path, in: drawer) } }
                 }
             }
@@ -94,15 +94,15 @@ struct FilesPage: View {
 
     @ViewBuilder private func actions(_ item: Item) -> some View {
         if !item.folder {
-            Button("Ansehen", systemImage: "eye") { open(item) }
+            Button(say("Ansehen"), systemImage: "eye") { open(item) }
         }
-        Button("Teilen oder sichern", systemImage: "square.and.arrow.up") {
+        Button(say("Teilen oder sichern"), systemImage: "square.and.arrow.up") {
             Task { if let url = await drawer.fetch(item) { sharing = Parcel(url: url) } }
         }
-        Button("Umbenennen", systemImage: "pencil") { rename(item) }
-        Button("Pfad kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = item.path }
+        Button(say("Umbenennen"), systemImage: "pencil") { rename(item) }
+        Button(say("Pfad kopieren"), systemImage: "doc.on.doc") { UIPasteboard.general.string = item.path }
         Divider()
-        Button("Löschen", systemImage: "trash", role: .destructive) { removing = item }
+        Button(say("Löschen"), systemImage: "trash", role: .destructive) { removing = item }
     }
 
     private func open(_ item: Item) {

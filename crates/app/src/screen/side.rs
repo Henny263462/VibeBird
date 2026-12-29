@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, number, say};
 use super::Screen;
 use crate::theme::Colors;
 use crate::ui::widgets::{choice, choices, quiet_button, switch};
@@ -39,24 +40,24 @@ impl Screen {
             .bg(c.panel)
             .border_l_1()
             .border_color(c.line)
-            .child(head("Bilder pro Sekunde", c))
+            .child(head(say("Bilder pro Sekunde"), c))
             .child(self.pick(frames, wish.frames, |wish, value| wish.frames = value, c, cx))
-            .child(head("Datenmenge in Mbit/s", c))
+            .child(head(say("Datenmenge in Mbit/s"), c))
             .child(self.pick(rates, wish.megabits, |wish, value| wish.megabits = value, c, cx))
-            .child(head("Auflösung", c))
+            .child(head(say("Auflösung"), c))
             .child(self.pick(sizes, wish.percent.into(), |wish, value| wish.percent = value as u8, c, cx))
-            .child(head("Mitnehmen", c))
+            .child(head(say("Mitnehmen"), c))
             .child(row(
-                "Ton",
+                say("Ton"),
                 switch("sound-on", wish.sound, c).on_click(cx.listener(|screen, _, _, cx| screen.change(|wish| wish.sound = !wish.sound, cx))),
             ))
             .child(row(
-                "Zwischenablage",
+                say("Zwischenablage"),
                 switch("clip-on", wish.clipboard, c)
                     .on_click(cx.listener(|screen, _, _, cx| screen.change(|wish| wish.clipboard = !wish.clipboard, cx))),
             ))
             .child(row(
-                "Windows-Taste und Alt+Tab",
+                say("Windows-Taste und Alt+Tab"),
                 switch("grab-on", grab, c).on_click(cx.listener(move |screen, _, _, cx| {
                     screen.view.grab = !grab;
                     if let Some(viewer) = &screen.viewer {
@@ -66,7 +67,7 @@ impl Screen {
                 })),
             ))
             .child(row(
-                "Nur zusehen",
+                say("Nur zusehen"),
                 switch("watch-on", watch, c).on_click(cx.listener(move |screen, _, _, cx| {
                     screen.view.watch = !watch;
                     if let Some(viewer) = &screen.viewer {
@@ -75,16 +76,16 @@ impl Screen {
                     cx.notify();
                 })),
             ))
-            .child(head("Anzeige", c))
+            .child(head(say("Anzeige"), c))
             .child(row(
-                "Werte in der Leiste",
+                say("Werte in der Leiste"),
                 switch("stats-on", self.view.stats, c).on_click(cx.listener(|screen, _, _, cx| {
                     screen.view.stats = !screen.view.stats;
                     screen.remember(cx);
                 })),
             ))
             .child(self.details(c))
-            .child(quiet_button("tasks", "Task-Manager öffnen", c).mt(px(14.)).w_full().h(px(36.)).on_click(cx.listener(|screen, _, _, _| {
+            .child(quiet_button("tasks", say("Task-Manager öffnen"), c).mt(px(14.)).w_full().h(px(36.)).on_click(cx.listener(|screen, _, _, _| {
                 if let Some(viewer) = &screen.viewer {
                     TASKS.iter().for_each(|(code, down)| viewer.act(Act::Key { code: *code, down: *down }));
                 }
@@ -95,7 +96,7 @@ impl Screen {
                     .mt(px(14.))
                     .text_size(px(12.5))
                     .text_color(c.low)
-                    .child("Vollbild: Strg+Alt+Enter. Die Leiste kommt, wenn du mit der Maus ganz nach oben fährst."),
+                    .child(say("Vollbild: Strg+Alt+Enter. Die Leiste kommt, wenn du mit der Maus ganz nach oben fährst.")),
             )
             .into_any_element()
     }
@@ -104,9 +105,9 @@ impl Screen {
         let stats = &self.stats;
         let lines = [
             self.about.clone(),
-            format!("Weg hin und zurück {:.1} ms", stats.trip),
-            format!("Packen {:.1} ms, entpacken {:.1} ms", stats.encode, stats.decode),
-            format!("Verlust {:.1} %", stats.loss),
+            fill("Weg hin und zurück {} ms", &[&number(stats.trip, 1)]),
+            fill("Packen {} ms, entpacken {} ms", &[&number(stats.encode, 1), &number(stats.decode, 1)]),
+            fill("Verlust {} %", &[&number(stats.loss, 1)]),
         ];
         div().text_size(px(12.5)).line_height(px(19.)).text_color(c.mid).children(lines)
     }

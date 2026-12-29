@@ -119,7 +119,7 @@ final class ScreenModel {
     private func lost(_ reason: String?) {
         shut()
         guard tries < 5 else {
-            gate.state = .failed(reason ?? "Die Verbindung ist abgerissen.")
+            gate.state = .failed(reason ?? say("Die Verbindung ist abgerissen."))
             tries = 0
             return
         }

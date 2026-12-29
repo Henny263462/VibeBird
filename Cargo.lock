@@ -7404,6 +7404,7 @@ dependencies = [
  "vibebird-link",
  "vibebird-remote",
  "vibebird-screen",
+ "vibebird-speech",
  "vibebird-update",
  "windows-sys 0.61.2",
  "winresource",
@@ -7434,6 +7435,7 @@ dependencies = [
  "uniffi",
  "vibebird-remote",
  "vibebird-screen",
+ "vibebird-speech",
 ]
 
 [[package]]
@@ -7476,6 +7478,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "vibebird-remote",
+ "vibebird-speech",
  "vibebird-update",
 ]
 
@@ -7498,8 +7501,16 @@ name = "vibebird-setup"
 version = "0.7.1"
 dependencies = [
  "flate2",
+ "vibebird-speech",
  "windows 0.62.2",
  "winresource",
+]
+
+[[package]]
+name = "vibebird-speech"
+version = "0.7.1"
+dependencies = [
+ "sys-locale",
 ]
 
 [[package]]

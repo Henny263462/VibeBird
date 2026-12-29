@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use crate::account::exit_label;
 use crate::hub::{Phase, hub};
 use crate::theme::{Colors, MONO};
@@ -25,9 +26,9 @@ impl Main {
     pub(in crate::ui) fn pill(&self, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
         let phase = &hub(cx).read(cx).phase;
         let label = match phase {
-            Phase::Ready => "Verbunden",
-            Phase::Off => "Getrennt",
-            _ => "Verbinde …",
+            Phase::Ready => say("Verbunden"),
+            Phase::Off => say("Getrennt"),
+            _ => say("Verbinde …"),
         };
         let hover = c.hover;
         div()
@@ -98,7 +99,7 @@ impl Main {
         let exits = if on { hub.exits.clone() } else { Vec::new() };
         let guests = hub.has_guests();
         let direct = exits.iter().all(|exit| !exit.selected);
-        let ways = std::iter::once((None, "Direkt".to_string(), direct))
+        let ways = std::iter::once((None, say("Direkt").to_string(), direct))
             .chain(exits.iter().map(|exit| (Some(exit.id.clone()), exit_label(&exit.id).to_string(), exit.selected)));
         let ways: Vec<_> = ways
             .map(|(id, label, chosen)| {
@@ -114,7 +115,7 @@ impl Main {
             .iter()
             .map(|profile| {
                 let id = profile.id.clone();
-                let name = if id == "default" { "Standard".into() } else { profile.name.clone() };
+                let name = if id == "default" { say("Standard").into() } else { profile.name.clone() };
                 option("profile", name, profile.active, c).on_click(cx.listener(move |main, _, _, cx| {
                     let id = id.clone();
                     crate::hub::hub(cx).update(cx, |hub, cx| hub.choose_profile(id, cx));
@@ -154,9 +155,9 @@ impl Main {
                     .child(switch("power-switch", on, c).on_click(cx.listener(move |main, _, _, cx| main.turn(!on, cx)))),
             )
             .when(self.menu.sure, |card| card.child(self.doubt(guests, c, cx)))
-            .when(!exits.is_empty(), |card| card.child(head("Internet über", c)).children(ways))
-            .when(self.menu.profiles.len() > 1, |card| card.child(head("Profil", c)).children(profiles))
-            .child(div().mt(px(6.)).pt(px(6.)).border_t_1().border_color(c.line).child(option("all", "Alle Einstellungen", false, c).on_click(
+            .when(!exits.is_empty(), |card| card.child(head(say("Internet über"), c)).children(ways))
+            .when(self.menu.profiles.len() > 1, |card| card.child(head(say("Profil"), c)).children(profiles))
+            .child(div().mt(px(6.)).pt(px(6.)).border_t_1().border_color(c.line).child(option("all", say("Alle Einstellungen"), false, c).on_click(
                 cx.listener(|main, _, _, cx| {
                     main.close_menu(cx);
                     crate::windows::settings(cx);
@@ -167,8 +168,8 @@ impl Main {
 
     fn doubt(&self, guests: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         let text = match guests {
-            true => "Gerade greift jemand auf diesen PC zu. Nach einer Minute verbindet er sich von selbst wieder.",
-            false => "Offene Verbindungen brechen dabei ab. Sie kommen wieder, sobald du dich verbindest.",
+            true => say("Gerade greift jemand auf diesen PC zu. Nach einer Minute verbindet er sich von selbst wieder."),
+            false => say("Offene Verbindungen brechen dabei ab. Sie kommen wieder, sobald du dich verbindest."),
         };
         let small = |button: Stateful<Div>| button.h(px(32.)).px(px(13.)).text_size(px(13.));
         div().mx(px(8.)).mb(px(6.)).p(px(10.)).rounded(px(8.)).bg(c.soft).text_size(px(13.)).line_height(px(18.)).child(text).child(
@@ -176,8 +177,8 @@ impl Main {
                 .mt(px(10.))
                 .flex()
                 .gap(px(8.))
-                .child(small(main_button("part", "Trennen", c)).on_click(cx.listener(|main, _, _, cx| main.turn(false, cx))))
-                .child(small(quiet_button("stay", "Abbrechen", c)).on_click(cx.listener(|main, _, _, cx| {
+                .child(small(main_button("part", say("Trennen"), c)).on_click(cx.listener(|main, _, _, cx| main.turn(false, cx))))
+                .child(small(quiet_button("stay", say("Abbrechen"), c)).on_click(cx.listener(|main, _, _, cx| {
                     main.menu.sure = false;
                     cx.notify();
                 }))),

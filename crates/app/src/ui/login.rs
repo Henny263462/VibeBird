@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, say};
 use super::widgets::{field, link, logo, main_button, problem, quiet_button};
 use crate::hub::{Hub, Phase, hub};
 use crate::theme::colors;
@@ -53,15 +54,15 @@ impl Login {
             .flex()
             .flex_col()
             .gap(px(14.))
-            .child(field("NetBird-Server", &self.server, &c))
-            .when(with_key, |form| form.child(field("Setup-Schlüssel", &self.key, &c)))
+            .child(field(say("NetBird-Server"), &self.server, &c))
+            .when(with_key, |form| form.child(field(say("Setup-Schlüssel"), &self.key, &c)))
             .children(self.hub.read(cx).problem.clone().map(|text| problem(text, &c)))
             .child(
-                main_button("go", if with_key { "Anmelden" } else { "Im Browser anmelden" }, &c)
+                main_button("go", if with_key { say("Anmelden") } else { say("Im Browser anmelden") }, &c)
                     .on_click(cx.listener(|login, _, _, cx| login.go(cx))),
             )
             .child(div().flex().justify_center().pt(px(4.)).child(
-                link("other", if with_key { "Lieber im Browser anmelden" } else { "Stattdessen einen Setup-Schlüssel eingeben" }, &c).on_click(
+                link("other", if with_key { say("Lieber im Browser anmelden") } else { say("Stattdessen einen Setup-Schlüssel eingeben") }, &c).on_click(
                     cx.listener(|login, _, _, cx| {
                         login.with_key = !login.with_key;
                         cx.notify();
@@ -80,7 +81,7 @@ impl Login {
             .flex_col()
             .items_center()
             .gap(px(16.))
-            .child(div().text_color(c.mid).child("Bestätige diesen Code im Browser:"))
+            .child(div().text_color(c.mid).child(say("Bestätige diesen Code im Browser:")))
             .child(
                 div()
                     .w_full()
@@ -94,8 +95,8 @@ impl Login {
                     .font_family(crate::theme::MONO)
                     .child(code),
             )
-            .child(div().flex().gap(px(8.)).child(quiet_button("again", "Browser öffnen", &c).on_click(move |_, _, cx| cx.open_url(&address))).child(
-                quiet_button("copy", "Link kopieren", &c).on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()))),
+            .child(div().flex().gap(px(8.)).child(quiet_button("again", say("Browser öffnen"), &c).on_click(move |_, _, cx| cx.open_url(&address))).child(
+                quiet_button("copy", say("Link kopieren"), &c).on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()))),
             ))
             .child(self.cancel(cx))
             .into_any_element()
@@ -103,7 +104,7 @@ impl Login {
 
     fn cancel(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let c = colors(cx);
-        link("cancel", "Abbrechen", &c).on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.cancel(cx))))
+        link("cancel", say("Abbrechen"), &c).on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.cancel(cx))))
     }
 
     fn off(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -115,20 +116,20 @@ impl Login {
             .flex_col()
             .items_center()
             .gap(px(18.))
-            .child(div().text_color(c.mid).child("Dieses Gerät ist gerade von NetBird getrennt."))
+            .child(div().text_color(c.mid).child(say("Dieses Gerät ist gerade von NetBird getrennt.")))
             .children(self.hub.read(cx).problem.clone().map(|text| problem(text, &c).text_center()))
             .children(returns.map(|left| {
-                let text = format!("Gerade hat jemand auf diesen PC zugegriffen, deshalb verbindet er sich in {left} s wieder.");
+                let text = fill("Gerade hat jemand auf diesen PC zugegriffen, deshalb verbindet er sich in {} s wieder.", &[&left]);
                 div().text_center().text_size(px(13.)).text_color(c.accent).child(text)
             }))
             .child(
-                main_button("up", "Verbinden", &c)
+                main_button("up", say("Verbinden"), &c)
                     .w_full()
                     .on_click(cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.power(true, cx)))),
             )
             .when(returns.is_some(), |page| {
                 let stay = cx.listener(|login, _, _, cx| login.hub.update(cx, |hub, cx| hub.stay_off(cx)));
-                page.child(link("stay-off", "Getrennt bleiben", &c).on_click(stay))
+                page.child(link("stay-off", say("Getrennt bleiben"), &c).on_click(stay))
             })
             .into_any_element()
     }
@@ -139,7 +140,7 @@ impl Login {
             .w(px(380.))
             .text_center()
             .text_color(c.mid)
-            .child("Der NetBird-Dienst läuft noch nicht. Falls das Setup gerade arbeitet, warte einen Moment. Sonst starte es noch einmal, es richtet ihn ein.")
+            .child(say("Der NetBird-Dienst läuft noch nicht. Falls das Setup gerade arbeitet, warte einen Moment. Sonst starte es noch einmal, es richtet ihn ein."))
             .into_any_element()
     }
 
@@ -156,8 +157,8 @@ impl Render for Login {
         let first = matches!(phase, Phase::SignedOut);
         let content = match phase {
             Phase::Browser(login) => self.browser(login.code, login.link, cx),
-            Phase::Asking => self.waiting("Der Server wird gefragt …", cx),
-            Phase::Starting => self.waiting("Verbinde mit deinem NetBird …", cx),
+            Phase::Asking => self.waiting(say("Der Server wird gefragt …"), cx),
+            Phase::Starting => self.waiting(say("Verbinde mit deinem NetBird …"), cx),
             Phase::Off => self.off(cx),
             Phase::Missing => self.missing(cx),
             _ => self.form(cx),
@@ -170,13 +171,13 @@ impl Render for Login {
             .justify_center()
             .pb(px(40.))
             .child(logo(58., cx))
-            .child(div().mt(px(22.)).text_size(px(25.)).font_weight(FontWeight::SEMIBOLD).child("Willkommen bei VibeBird"))
+            .child(div().mt(px(22.)).text_size(px(25.)).font_weight(FontWeight::SEMIBOLD).child(say("Willkommen bei VibeBird")))
             .child(
                 div()
                     .mt(px(6.))
                     .mb(px(26.))
                     .text_color(c.mid)
-                    .when(first, |line| line.child("Melde dich mit deinem NetBird an, dann siehst du alle deine Geräte.")),
+                    .when(first, |line| line.child(say("Melde dich mit deinem NetBird an, dann siehst du alle deine Geräte."))),
             )
             .child(content)
     }

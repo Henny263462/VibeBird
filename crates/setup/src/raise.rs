@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, heard, say};
 use crate::{HELPER, PROGRAM, ask, folder, local};
 use std::path::PathBuf;
 use windows::Win32::Foundation::CloseHandle;
@@ -6,7 +7,9 @@ use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, Shel
 use windows::Win32::UI::WindowsAndMessaging::{IDOK, MB_ICONINFORMATION, MB_ICONWARNING, MB_OKCANCEL, SW_HIDE};
 use windows::core::{HSTRING, PCWSTR, w};
 
-const ABOUT: &str = "VibeBird verbindet jetzt den ganzen PC und hält NetBird selbst aktuell.\n\nIst „Für deine Geräte erreichbar“ an, können deine Geräte danach auch Admin-Abfragen und den Sperrbildschirm bedienen.\n\nFalls die NetBird-App installiert ist, wird sie dabei ersetzt. Deine Anmeldung und deine Adresse bleiben. Die Verbindung ist kurz weg.\n\nWindows fragt gleich nach Administratorrechten.";
+fn about() -> &'static str {
+    say("VibeBird verbindet jetzt den ganzen PC und hält NetBird selbst aktuell.\n\nIst „Für deine Geräte erreichbar“ an, können deine Geräte danach auch Admin-Abfragen und den Sperrbildschirm bedienen.\n\nFalls die NetBird-App installiert ist, wird sie dabei ersetzt. Deine Anmeldung und deine Adresse bleiben. Die Verbindung ist kurz weg.\n\nWindows fragt gleich nach Administratorrechten.")
+}
 
 fn programs() -> PathBuf {
     std::env::var_os("ProgramFiles").map_or_else(|| r"C:\Program Files".into(), PathBuf::from).join("VibeBird")
@@ -48,7 +51,7 @@ pub fn run(words: &str) -> Option<u32> {
 }
 
 pub fn service() {
-    if current() || ask(ABOUT, MB_ICONINFORMATION | MB_OKCANCEL) != IDOK {
+    if current() || ask(about(), MB_ICONINFORMATION | MB_OKCANCEL) != IDOK {
         return;
     }
     let app = folder().join(PROGRAM);
@@ -56,12 +59,12 @@ pub fn service() {
     match run(&format!("install \"{}\"{screen}", app.display())) {
         Some(0) => {}
         None => {
-            ask("Ohne Administratorrechte bleibt alles, wie es war. Starte das Setup einfach noch einmal.", MB_ICONWARNING);
+            ask(say("Ohne Administratorrechte bleibt alles, wie es war. Starte das Setup einfach noch einmal."), MB_ICONWARNING);
         }
         Some(_) => {
             let log = std::fs::read_to_string(programs().join("service.log")).unwrap_or_default();
             let reason = log.lines().last().and_then(|line| line.split_once(' ')).map_or("", |(_, reason)| reason);
-            ask(&format!("Der Dienst konnte nicht eingerichtet werden.\n\n{reason}\n\nStarte das Setup bitte noch einmal."), MB_ICONWARNING);
+            ask(&fill("Der Dienst konnte nicht eingerichtet werden.\n\n{}\n\nStarte das Setup bitte noch einmal.", &[&heard(reason)]), MB_ICONWARNING);
         }
     }
 }

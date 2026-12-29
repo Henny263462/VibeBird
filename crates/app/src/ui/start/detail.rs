@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::{Start, ago, first, mark};
 use crate::device::Item;
 use crate::files::bytes;
@@ -20,8 +21,8 @@ impl Start {
         let c = colors(cx);
         let (symbol, color) = mark(item, &c);
         let system = match (item.met.system.as_str(), item.target.is_phone()) {
-            ("", true) => "Handy",
-            ("", false) => "Unbekanntes System",
+            ("", true) => say("Handy"),
+            ("", false) => say("Unbekanntes System"),
             (system, _) => system,
         };
         div()
@@ -43,11 +44,11 @@ impl Start {
         let c = colors(cx);
         let space = div().mt(px(18.)).flex().flex_col().gap(px(3.));
         if item.target.is_phone() {
-            return space.child(div().text_size(px(13.)).text_color(c.mid).child("Handys lassen sich von außen nicht öffnen."));
+            return space.child(div().text_size(px(13.)).text_color(c.mid).child(say("Handys lassen sich von außen nicht öffnen.")));
         }
         let main = first(item);
         let lead = if item.target.desktop { Kind::Screen } else { Kind::Terminal };
-        let all = [(Kind::Screen, "mon", "Bildschirm"), (Kind::Terminal, "term", "Konsole"), (Kind::Files, "folder", "Dateien")];
+        let all = [(Kind::Screen, "mon", say("Bildschirm")), (Kind::Terminal, "term", say("Konsole")), (Kind::Files, "folder", say("Dateien"))];
         let shown = all.into_iter().filter(|(kind, ..)| item.target.desktop || *kind != Kind::Screen);
         space.children(shown.map(|(kind, symbol, label)| {
             let target = item.target.clone();
@@ -79,14 +80,14 @@ impl Start {
         let c = colors(cx);
         let mut facts: Vec<(&'static str, String)> = Vec::new();
         if item.linked {
-            facts.push(("Verbindung", if item.relayed { "Umweg" } else { "Direkt" }.into()));
+            facts.push((say("Verbindung"), if item.relayed { say("Umweg") } else { say("Direkt") }.into()));
             if item.latency >= 0.05 {
-                facts.push(("Antwortzeit", item.state()));
+                facts.push((say("Antwortzeit"), item.state()));
             }
-            facts.push(("Empfangen", bytes(item.received)));
-            facts.push(("Gesendet", bytes(item.sent)));
+            facts.push((say("Empfangen"), bytes(item.received)));
+            facts.push((say("Gesendet"), bytes(item.sent)));
         } else if item.met.last > 0 {
-            facts.push(("Zuletzt online", ago(item.met.last)));
+            facts.push((say("Zuletzt online"), ago(item.met.last)));
         }
         if !item.met.version.is_empty() {
             facts.push(("VibeBird", item.met.version.clone()));
@@ -103,7 +104,7 @@ impl Start {
     fn address(&self, item: &Item, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let address = item.target.address.clone();
         let (hover, copied) = (c.text, self.copied);
-        fact("Adresse", c)
+        fact(say("Adresse"), c)
             .child(
                 div()
                     .id("copy-address")
@@ -114,7 +115,7 @@ impl Start {
                     .text_color(c.text)
                     .hover(move |style| style.text_color(hover))
                     .when(!copied, |line| line.font_family(MONO).text_size(px(12.5)))
-                    .child(SharedString::from(if copied { "Kopiert".into() } else { address.clone() }))
+                    .child(SharedString::from(if copied { say("Kopiert").into() } else { address.clone() }))
                     .child(icon(if copied { "check" } else { "copy" }, 13., if copied { c.ok } else { c.low }))
                     .on_click(cx.listener(move |start, _, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(address.clone()));

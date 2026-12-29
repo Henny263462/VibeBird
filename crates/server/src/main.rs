@@ -11,16 +11,24 @@ mod update;
 mod run;
 
 #[cfg(unix)]
-const HELP: &str = "VibeBird für Server
+use vibebird_speech::say;
+
+#[cfg(unix)]
+fn help() -> &'static str {
+    say(
+        "VibeBird für Server
 
   sudo vibebird-server install --user NAME --from ADRESSE[,ADRESSE]
   sudo vibebird-server remove
 
 --user  Als dieser Benutzer öffnen sich Konsole und Dateien.
---from  Nur diese NetBird-Adressen dürfen herein, ohne Passwort.";
+--from  Nur diese NetBird-Adressen dürfen herein, ohne Passwort.",
+    )
+}
 
 #[cfg(unix)]
 fn main() {
+    vibebird_speech::begin("");
     let given: Vec<String> = std::env::args().skip(1).collect();
     let value = |name: &str| given.iter().position(|word| word == name).and_then(|index| given.get(index + 1)).cloned();
     let done = match (given.first().map(String::as_str), value("--user"), value("--from")) {
@@ -32,7 +40,7 @@ fn main() {
             println!("{}", renew::VERSION);
             Ok(())
         }
-        _ => Err(HELP.into()),
+        _ => Err(help().into()),
     };
     if let Err(problem) = done {
         eprintln!("{problem}");

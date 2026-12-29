@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, heard};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
@@ -12,7 +13,7 @@ type Done = Result<(), String>;
 
 pub fn tell(program: &str, words: &[&str]) -> Done {
     let ended = Command::new(program).args(words).status().map_err(|error| format!("{program}: {error}"))?;
-    if ended.success() { Ok(()) } else { Err(format!("{program} {} ist fehlgeschlagen.", words.join(" "))) }
+    if ended.success() { Ok(()) } else { Err(fill("{} {} ist fehlgeschlagen.", &[&program, &words.join(" ")])) }
 }
 
 fn write(path: &str, text: &str) -> Done {
@@ -21,7 +22,7 @@ fn write(path: &str, text: &str) -> Done {
 
 fn shell_of(user: &str) -> Result<String, String> {
     let people = fs::read_to_string("/etc/passwd").map_err(|error| error.to_string())?;
-    let line = people.lines().find(|line| line.split(':').next() == Some(user)).ok_or(format!("Den Benutzer {user} gibt es nicht."))?;
+    let line = people.lines().find(|line| line.split(':').next() == Some(user)).ok_or(fill("Den Benutzer {} gibt es nicht.", &[&user]))?;
     Ok(line.rsplit(':').next().filter(|shell| !shell.is_empty()).unwrap_or("/bin/sh").to_string())
 }
 
@@ -32,7 +33,7 @@ pub fn install(user: &str, from: &str) -> Done {
     let source = std::env::current_exe().map_err(|error| error.to_string())?;
     if source != std::path::Path::new(PROGRAM) {
         let fresh = format!("{PROGRAM}.new");
-        fs::copy(&source, &fresh).map_err(|error| format!("{fresh}: {error}. Mit sudo starten."))?;
+        fs::copy(&source, &fresh).map_err(|error| fill("{}: {}. Mit sudo starten.", &[&fresh, &heard(&error.to_string())]))?;
         fs::set_permissions(&fresh, fs::Permissions::from_mode(0o755)).map_err(|error| error.to_string())?;
         fs::rename(&fresh, PROGRAM).map_err(|error| error.to_string())?;
     }

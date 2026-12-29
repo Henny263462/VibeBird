@@ -10,6 +10,7 @@ use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
 use vibebird_link::{Error, Login, NetBird, Network, Overview, State};
 use vibebird_remote::{Access, HOST_USER, Session};
+use vibebird_speech::heard;
 
 const PULSE: Duration = Duration::from_millis(1500);
 const GRACE: Duration = Duration::from_secs(25);
@@ -77,13 +78,15 @@ impl Hub {
             let _inside = runtime.enter();
             NetBird::new()
         };
+        let saved = Saved::load();
+        crate::language::apply(&saved.language, cx);
         let hub = cx.new(|cx| {
             Self::watch(cx);
             Self::keep_fresh(cx);
             Self {
                 net,
                 runtime,
-                saved: Saved::load(),
+                saved,
                 phase: Phase::Starting,
                 problem: None,
                 server: String::new(),
@@ -247,7 +250,7 @@ impl Hub {
         let access = Access { user: user.clone(), password, known: identity, ..Default::default() };
         let opening = self.runtime.spawn(connect::open(target, access));
         cx.spawn(async move |this, cx| {
-            let session = opening.await.map_err(|error| Trouble::Failed(error.to_string()))??;
+            let session = opening.await.map_err(|error| Trouble::Failed(heard(&error.to_string())))??;
             let _ = this.update(cx, |hub, cx| {
                 match given {
                     Some(given) if given.remember && !given.password.is_empty() => {

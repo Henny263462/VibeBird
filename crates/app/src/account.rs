@@ -1,3 +1,4 @@
+use vibebird_speech::{heard, say};
 use crate::hub::{Hub, Phase};
 use gpui::Context;
 use std::time::{Duration, Instant};
@@ -193,14 +194,14 @@ pub fn readable(error: &Error) -> String {
     let lower = text.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|word| lower.contains(word));
     if has(&["setup key", "setupkey"]) {
-        "Der Setup-Schlüssel ist ungültig oder abgelaufen.".into()
+        say("Der Setup-Schlüssel ist ungültig oder abgelaufen.").into()
     } else if has(&["no such host", "deadline", "unavailable", "refused", "timeout"]) {
-        "Der NetBird-Server ist nicht erreichbar.".into()
+        say("Der NetBird-Server ist nicht erreichbar.").into()
     } else if has(&["privileg", "administrator"]) {
-        "Dafür braucht Windows Administratorrechte.".into()
+        say("Dafür braucht Windows Administratorrechte.").into()
     } else if has(&["expired", "permission"]) {
-        "Die Anmeldung gilt nicht mehr. Bitte melde dich neu an.".into()
+        say("Die Anmeldung gilt nicht mehr. Bitte melde dich neu an.").into()
     } else {
-        text
+        heard(&text)
     }
 }

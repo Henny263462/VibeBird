@@ -23,14 +23,14 @@ struct Chord: Identifiable {
     var id: String { label }
 
     static let all = [
-        Chord(label: "Kopieren", symbol: "doc.on.doc", keys: [Key.control, 0x06]),
-        Chord(label: "Rückgängig", symbol: "arrow.uturn.backward", keys: [Key.control, 0x1C]),
-        Chord(label: "Fenster wechseln", symbol: "rectangle.on.rectangle", keys: [Key.option, Key.tab]),
-        Chord(label: "Desktop zeigen", symbol: "menubar.dock.rectangle", keys: [Key.windows, 0x07]),
-        Chord(label: "Explorer öffnen", symbol: "folder", keys: [Key.windows, 0x08]),
-        Chord(label: "Fenster schließen", symbol: "xmark.square", keys: [Key.option, 0x3D]),
-        Chord(label: "Task-Manager", symbol: "chart.bar", keys: [Key.control, Key.shift, Key.escape]),
-        Chord(label: "Bildschirmfoto", symbol: "camera.viewfinder", keys: [Key.windows, Key.shift, 0x16])
+        Chord(label: say("Kopieren"), symbol: "doc.on.doc", keys: [Key.control, 0x06]),
+        Chord(label: say("Rückgängig"), symbol: "arrow.uturn.backward", keys: [Key.control, 0x1C]),
+        Chord(label: say("Fenster wechseln"), symbol: "rectangle.on.rectangle", keys: [Key.option, Key.tab]),
+        Chord(label: say("Desktop zeigen"), symbol: "menubar.dock.rectangle", keys: [Key.windows, 0x07]),
+        Chord(label: say("Explorer öffnen"), symbol: "folder", keys: [Key.windows, 0x08]),
+        Chord(label: say("Fenster schließen"), symbol: "xmark.square", keys: [Key.option, 0x3D]),
+        Chord(label: say("Task-Manager"), symbol: "chart.bar", keys: [Key.control, Key.shift, Key.escape]),
+        Chord(label: say("Bildschirmfoto"), symbol: "camera.viewfinder", keys: [Key.windows, Key.shift, 0x16])
     ]
 }
 
@@ -109,25 +109,25 @@ struct ScreenKeys: View {
                 HStack(spacing: 3) {
                     key("Esc") { model.strike(Key.escape) }
                     key("Tab") { model.strike(Key.tab) }
-                    hold("Strg", Key.control)
+                    hold(say("Strg"), Key.control)
                     hold("Alt", Key.option)
                     hold("Win", Key.windows)
                     KeyCap(on: model.held.contains(Key.shift), run: { model.toggle(Key.shift) }) { Image(systemName: "shift") }
-                        .accessibilityLabel("Umschalt")
-                    symbol("Links", "arrow.left", Key.left)
-                    symbol("Hoch", "arrow.up", Key.up)
-                    symbol("Runter", "arrow.down", Key.down)
-                    symbol("Rechts", "arrow.right", Key.right)
-                    key("Entf") { model.strike(Key.delete) }
-                    key("Pos1") { model.strike(0x4A) }
-                    key("Ende") { model.strike(0x4D) }
+                        .accessibilityLabel(say("Umschalt"))
+                    symbol(say("Links"), "arrow.left", Key.left)
+                    symbol(say("Hoch"), "arrow.up", Key.up)
+                    symbol(say("Runter"), "arrow.down", Key.down)
+                    symbol(say("Rechts"), "arrow.right", Key.right)
+                    key(say("Entf")) { model.strike(Key.delete) }
+                    key(say("Pos1")) { model.strike(0x4A) }
+                    key(say("Ende")) { model.strike(0x4D) }
                     ForEach(1..<13) { number in key("F\(number)") { model.strike(0x39 + UInt16(number)) } }
                 }
                 .font(.callout.weight(.medium))
                 .padding(5)
             }
             KeyCap(run: { model.isTyping = false }) { Image(systemName: "keyboard.chevron.compact.down") }
-                .accessibilityLabel("Tastatur schließen")
+                .accessibilityLabel(say("Tastatur schließen"))
                 .padding(.trailing, 5)
         }
         .glassEffect(.regular, in: .capsule)

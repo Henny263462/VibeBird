@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::devices::{Devices, Kind, Open};
 use super::widgets::{dot, icon, switch};
 use crate::account::exit_label;
@@ -57,16 +58,16 @@ impl Devices {
                     .when(item.linked, |line| line.child(div().text_color(c.ok).child(item.state()))),
             )
             .when(item.target.is_phone(), |about| {
-                about.child(div().text_size(px(13.5)).text_color(c.mid).child("Handys lassen sich von außen nicht öffnen."))
+                about.child(div().text_size(px(13.5)).text_color(c.mid).child(say("Handys lassen sich von außen nicht öffnen.")))
             })
             .when(!item.target.is_phone(), |about| {
                 about.child(
                     div()
                         .flex()
                         .gap(px(8.))
-                        .when(desktop, |row| row.child(self.action(&item, Kind::Screen, "mon", "Bildschirm", true, usable, cx)))
-                        .child(self.action(&item, Kind::Terminal, "term", "Konsole", !desktop, usable, cx))
-                        .child(self.action(&item, Kind::Files, "folder", "Dateien", false, usable, cx)),
+                        .when(desktop, |row| row.child(self.action(&item, Kind::Screen, "mon", say("Bildschirm"), true, usable, cx)))
+                        .child(self.action(&item, Kind::Terminal, "term", say("Konsole"), !desktop, usable, cx))
+                        .child(self.action(&item, Kind::Files, "folder", say("Dateien"), false, usable, cx)),
                 )
             })
     }
@@ -96,7 +97,7 @@ impl Devices {
             return None;
         }
         let direct = exits.iter().all(|exit| !exit.selected);
-        let ways = std::iter::once((None, "Direkt".to_string(), direct))
+        let ways = std::iter::once((None, say("Direkt").to_string(), direct))
             .chain(exits.into_iter().map(|exit| (Some(exit.id.clone()), exit_label(&exit.id).to_string(), exit.selected)));
         let chips = ways.map(|(id, label, on)| {
             let hover = c.hover;
@@ -136,7 +137,7 @@ impl Devices {
                         .items_center()
                         .gap(px(13.))
                         .child(icon("globe", 20., c.mid))
-                        .child(div().font_weight(FontWeight::MEDIUM).child("Internet über")),
+                        .child(div().font_weight(FontWeight::MEDIUM).child(say("Internet über"))),
                 )
                 .child(div().mt(px(10.)).flex().flex_wrap().gap(px(6.)).children(chips)),
         )
@@ -147,8 +148,8 @@ impl Devices {
         let on = hub.saved.reachable;
         let text = match (&hub.reach.problem, on) {
             (Some(problem), true) => problem.clone(),
-            (_, true) => "Für deine Geräte erreichbar".into(),
-            _ => "Für andere nicht erreichbar".into(),
+            (_, true) => say("Für deine Geräte erreichbar").into(),
+            _ => say("Für andere nicht erreichbar").into(),
         };
         div()
             .flex()
@@ -165,7 +166,7 @@ impl Devices {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .child(div().font_weight(FontWeight::MEDIUM).child("Dieses Gerät"))
+                    .child(div().font_weight(FontWeight::MEDIUM).child(say("Dieses Gerät")))
                     .child(div().text_size(px(12.5)).text_color(c.mid).child(text)),
             )
             .child(

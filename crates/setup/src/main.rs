@@ -5,6 +5,7 @@ mod raise;
 mod remove;
 mod renew;
 
+use vibebird_speech::{fill, heard, say};
 use flate2::read::DeflateDecoder;
 use std::io::{Error, Read, Result};
 use std::os::windows::process::CommandExt;
@@ -24,6 +25,12 @@ const REMOVER: &str = "deinstallieren.exe";
 
 fn local() -> PathBuf {
     std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_default()
+}
+
+fn wish() -> String {
+    let saved = std::fs::read_to_string(local().join("VibeBird").join("settings.json")).unwrap_or_default();
+    let line = saved.lines().find_map(|line| line.trim().strip_prefix("\"language\": \""));
+    line.and_then(|rest| rest.split('"').next()).unwrap_or_default().to_string()
 }
 
 fn folder() -> PathBuf {
@@ -46,7 +53,7 @@ fn unpack(data: &[u8], target: &Path) -> Result<()> {
     let mut whole = Vec::new();
     DeflateDecoder::new(data).read_to_end(&mut whole)?;
     if whole.is_empty() {
-        return Err(Error::other("Das Setup ist unvollständig."));
+        return Err(Error::other(say("Das Setup ist unvollständig.")));
     }
     let fresh = target.with_extension("neu");
     std::fs::write(&fresh, &whole)?;
@@ -72,6 +79,7 @@ fn install() -> Result<()> {
 }
 
 fn main() {
+    vibebird_speech::begin(&wish());
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let has = |wanted: &str| arguments.iter().any(|argument| argument == wanted);
     if has("--remove") {
@@ -89,7 +97,7 @@ fn main() {
             raise::service();
         }
         Err(error) => {
-            ask(&format!("VibeBird konnte nicht installiert werden.\n\n{error}"), MB_ICONERROR);
+            ask(&fill("VibeBird konnte nicht installiert werden.\n\n{}", &[&heard(&error.to_string())]), MB_ICONERROR);
             std::process::exit(1);
         }
     }

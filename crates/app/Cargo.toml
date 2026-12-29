@@ -9,6 +9,7 @@ mirror = []
 demo = []
 
 [dependencies]
+vibebird-speech = { path = "../speech" }
 alacritty_terminal = "0.26"
 dirs = "6"
 gpui = "0.3"

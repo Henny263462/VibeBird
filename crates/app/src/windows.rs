@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use crate::device::Target;
 use crate::hub::hub;
 use crate::screen::Screen;
@@ -59,6 +60,6 @@ pub fn screen(target: Target, monitor: u32, cx: &mut App) {
 
 pub fn settings(cx: &mut App) {
     if !raise(cx.default_global::<Open>().settings, cx) {
-        open("VibeBird Einstellungen", (900., 680.), Settings::new, |handle, cx| cx.global_mut::<Open>().settings = Some(handle), cx);
+        open(say("VibeBird Einstellungen"), (900., 680.), Settings::new, |handle, cx| cx.global_mut::<Open>().settings = Some(handle), cx);
     }
 }

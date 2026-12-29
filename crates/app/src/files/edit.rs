@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, say};
 use super::half::{Half, Step};
 use super::text;
 use crate::hub::hub;
@@ -18,7 +19,7 @@ impl Half {
                 None
             }
             None => {
-                let input = cx.new(|cx| InputState::new(window, cx).placeholder("In diesem Ordner suchen"));
+                let input = cx.new(|cx| crate::language::input("In diesem Ordner suchen", window, cx));
                 input.update(cx, |input, cx| input.focus(window, cx));
                 let watch = cx.subscribe_in(&input, window, |half, _, event: &InputEvent, window, cx| match event {
                     InputEvent::Change => half.arrange(cx),
@@ -35,7 +36,7 @@ impl Half {
     }
 
     pub(super) fn start_edit(&mut self, old: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
-        let text = old.clone().unwrap_or_else(|| "Neuer Ordner".into());
+        let text = old.clone().unwrap_or_else(|| say("Neuer Ordner").into());
         let folder = self.entries.iter().any(|entry| entry.folder && Some(&entry.name) == old.as_ref());
         let stem = text.rfind('.').filter(|at| *at > 0 && old.is_some() && !folder).unwrap_or(text.len());
         let input = cx.new(|cx| InputState::new(window, cx).default_value(text));
@@ -63,12 +64,12 @@ impl Half {
             return;
         }
         if !text::is_valid(&name) {
-            self.problem = Some("Dieser Name geht nicht.".into());
+            self.problem = Some(say("Dieser Name geht nicht.").into());
             return;
         }
         let taken = self.entries.iter().any(|entry| entry.name == name);
         if taken {
-            self.problem = Some(format!("{name} gibt es hier schon."));
+            self.problem = Some(fill("{} gibt es hier schon.", &[&name]));
             return;
         }
         let target = place.join(&self.folder, &name);

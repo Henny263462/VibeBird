@@ -1,3 +1,4 @@
+use vibebird_speech::fill;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::process::Command;
@@ -5,7 +6,7 @@ use std::time::Duration;
 use vibebird_remote::{Extra, HOST_PORT, HostKey, answer};
 
 pub fn guests(from: &str) -> Result<Vec<IpAddr>, String> {
-    let read = |word: &str| word.trim().parse::<IpAddr>().ok().filter(inside).ok_or(format!("{word} ist keine NetBird-Adresse."));
+    let read = |word: &str| word.trim().parse::<IpAddr>().ok().filter(inside).ok_or(fill("{} ist keine NetBird-Adresse.", &[&word]));
     from.split(',').map(read).collect()
 }
 
@@ -32,7 +33,7 @@ pub fn run(from: &str) -> Result<(), String> {
                 tokio::time::sleep(Duration::from_secs(3)).await;
                 continue;
             };
-            println!("Erreichbar unter {own}:{HOST_PORT}");
+            println!("{}", fill("Erreichbar unter {}:{}", &[&own, &HOST_PORT]));
             let allowed = guests.clone();
             let extra = Extra::default().roster(crate::roster::peers);
             tokio::select! {

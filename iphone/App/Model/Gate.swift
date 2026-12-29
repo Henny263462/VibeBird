@@ -93,8 +93,8 @@ final class Gate {
 extension Trouble {
     var words: String {
         switch self {
-        case .Access(let wrong): wrong ? "Benutzer oder Passwort stimmt nicht." : "Benutzer oder Passwort fehlt."
-        case .Changed: "Das Gerät hat eine andere Kennung als beim letzten Mal."
+        case .Access(let wrong): wrong ? say("Benutzer oder Passwort stimmt nicht.") : say("Benutzer oder Passwort fehlt.")
+        case .Changed: say("Das Gerät hat eine andere Kennung als beim letzten Mal.")
         case .Failed(let reason): reason
         }
     }

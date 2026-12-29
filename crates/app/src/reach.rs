@@ -1,3 +1,4 @@
+use vibebird_speech::{heard, say};
 use crate::hub::{Hub, Phase};
 use crate::{saved, system};
 use gpui::Context;
@@ -48,7 +49,7 @@ impl Reach {
                 (true, true) => Self::set(hub, false, cx),
                 (_, true) => cx.notify(),
                 _ => {
-                    hub.reach.problem = Some("Ohne Administratorrechte lässt sich das nicht ändern.".into());
+                    hub.reach.problem = Some(say("Ohne Administratorrechte lässt sich das nicht ändern.").into());
                     cx.notify();
                 }
             })
@@ -96,7 +97,7 @@ impl Reach {
                 hub.reach.guests = extra;
                 hub.reach.open = Some((hub.own_address.clone(), hub.runtime.spawn(answering).abort_handle()));
             }
-            Err(error) => hub.reach.problem = Some(error.to_string()),
+            Err(error) => hub.reach.problem = Some(heard(&error.to_string())),
         }
     }
 

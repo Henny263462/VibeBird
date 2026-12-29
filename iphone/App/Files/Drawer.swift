@@ -43,7 +43,7 @@ final class Drawer {
     }
 
     private func use<T>(_ work: (Files) async throws -> T) async throws -> T {
-        guard let files else { throw Trouble.Failed(reason: "Die Verbindung ist zu.") }
+        guard let files else { throw Trouble.Failed(reason: say("Die Verbindung ist zu.")) }
         return try await work(files)
     }
 
@@ -58,7 +58,7 @@ final class Drawer {
         var crumbs: [Spot] = []
         var place: String? = path(folder)
         while let now = place, crumbs.count < 40 {
-            let name = now.split(separator: "/").last.map(String.init) ?? (isWindows ? "Laufwerke" : "/")
+            let name = now.split(separator: "/").last.map(String.init) ?? (isWindows ? say("Laufwerke") : "/")
             crumbs.insert(Spot(name: name, path: now), at: 0)
             place = now == "/" ? nil : files?.parent(folder: now)
         }
@@ -159,12 +159,12 @@ final class Transfer: Identifiable {
         while !Task.isCancelled {
             let (done, total) = (load.done(), load.total())
             part = total == 0 ? 0 : Double(done) / Double(total)
-            words = total == 0 ? "Wird vorbereitet …" : "\(size(done)) von \(size(total))"
+            words = total == 0 ? say("Wird vorbereitet …") : say("{} von {}", size(done), size(total))
             try? await Task.sleep(for: .milliseconds(150))
         }
     }
 }
 
 func size(_ bytes: UInt64) -> String {
-    Int64(clamping: bytes).formatted(.byteCount(style: .file).locale(Locale(identifier: "de")))
+    Int64(clamping: bytes).formatted(.byteCount(style: .file))
 }

@@ -47,7 +47,7 @@ final class TerminalSession: Identifiable {
     let id = UUID()
     let address: String
     let gate: Gate
-    var line = "Läuft"
+    var line = say("Läuft")
     var title = ""
     var isOver = false
     var control = false
@@ -74,12 +74,12 @@ final class TerminalSession: Identifiable {
 
     func connect() {
         isOver = false
-        line = "Verbindet …"
+        line = say("Verbindet …")
         round += 1
         gate.pass { [weak self] door in
             guard let self else { return }
             shell = try await door.shell(columns: UInt32(size.columns), rows: UInt32(size.rows), watcher: ShellEar(self))
-            line = "Läuft"
+            line = say("Läuft")
             shell?.resize(columns: UInt32(size.columns), rows: UInt32(size.rows))
         }
     }
@@ -92,7 +92,7 @@ final class TerminalSession: Identifiable {
         guard shell != nil else { return }
         shell = nil
         isOver = true
-        line = "Beendet"
+        line = say("Beendet")
         _ = view.resignFirstResponder()
         gate.leave()
     }
@@ -148,9 +148,9 @@ final class TerminalSession: Identifiable {
             return ""
         }
         let found = back ? view.findPrevious(text) : view.findNext(text)
-        guard found else { return "Nichts" }
+        guard found else { return say("Nichts gefunden") }
         let place = view.searchMatchSummary(text)
-        return "\(place.index) von \(place.total)"
+        return say("{} von {}", place.index, place.total)
     }
 }
 

@@ -27,6 +27,6 @@ jobs:
         run: |
           ! find crates iphone \( -name '*.rs' -o -name '*.swift' \) -print0 | xargs -0 wc -l | awk '$2 != "total" && $1 > 300' | grep .
           ! grep -rnE '^\s*//' crates iphone --include='*.rs' --include='*.swift'
-      - run: cargo test --locked -p vibebird-server -p vibebird-remote -p vibebird-update
+      - run: cargo test --locked -p vibebird-speech -p vibebird-server -p vibebird-remote -p vibebird-update
       - run: cargo test --locked -p vibebird-screen --lib --tests
       - run: cargo test --locked -p vibebird-phone

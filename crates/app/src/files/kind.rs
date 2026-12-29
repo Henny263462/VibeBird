@@ -1,3 +1,4 @@
+use vibebird_speech::fill;
 use crate::theme::Colors;
 use gpui::{Rgba, rgb};
 use std::cmp::Ordering;
@@ -74,8 +75,8 @@ pub fn date(changed: Option<SystemTime>) -> String {
     let Some((then, now)) = local else { return String::new() };
     let day = |time: &SYSTEMTIME| (time.wYear, time.wMonth, time.wDay);
     match day(&then) == day(&now) {
-        true => format!("Heute {:02}:{:02}", then.wHour, then.wMinute),
-        false => format!("{:02}.{:02}.{}", then.wDay, then.wMonth, then.wYear),
+        true => fill("Heute {}", &[&format!("{:02}:{:02}", then.wHour, then.wMinute)]),
+        false => vibebird_speech::date(then.wYear, then.wMonth, then.wDay),
     }
 }
 

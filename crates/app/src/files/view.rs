@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, say};
 use super::half::{Dragged, Ghost, Half};
 use super::{kind, text};
 use crate::theme::{Colors, colors};
@@ -67,7 +68,7 @@ impl Half {
             row = row.on_drag(dragged, |dragged: &Dragged, _, _, cx| {
                 let label = match dragged.names.as_slice() {
                     [one] => one.clone(),
-                    many => format!("{} Dateien", many.len()),
+                    many => fill("{} Dateien", &[&many.len()]),
                 };
                 cx.new(|_| Ghost(label.into()))
             });
@@ -98,9 +99,9 @@ impl Half {
         let count = self.shown.len();
         if count == 0 {
             let text = match (self.loading, self.search.is_some()) {
-                (true, _) => "Wird geladen …",
-                (_, true) => "Nichts gefunden.",
-                _ => "Dieser Ordner ist leer.",
+                (true, _) => say("Wird geladen …"),
+                (_, true) => say("Nichts gefunden."),
+                _ => say("Dieser Ordner ist leer."),
             };
             return div().flex_1().p(px(20.)).text_size(px(13.5)).text_color(c.low).child(text).into_any_element();
         }

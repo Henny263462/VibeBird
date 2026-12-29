@@ -1,5 +1,6 @@
 use vibebird_screen::view::Event;
 use vibebird_screen::words::{self, Codec, Mode};
+use vibebird_speech::heard;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error, uniffi::Error)]
 pub enum Trouble {
@@ -13,7 +14,7 @@ pub enum Trouble {
 
 impl Trouble {
     pub fn new(reason: impl ToString) -> Self {
-        Self::Failed { reason: reason.to_string() }
+        Self::Failed { reason: heard(&reason.to_string()) }
     }
 }
 
@@ -96,15 +97,15 @@ impl News {
     pub fn from(event: Event) -> Option<Self> {
         Some(match event {
             Event::Monitors(all) => Self::Monitors {
-                all: all.into_iter().map(|about| Monitor { name: about.name, width: about.width, height: about.height, main: about.main }).collect(),
+                all: all.into_iter().map(|about| Monitor { name: heard(&about.name), width: about.width, height: about.height, main: about.main }).collect(),
             },
             Event::Picture { codec, width, height, monitor, encoder } => {
                 let codec = if codec == Codec::Hevc { "HEVC" } else { "H.264" }.into();
                 Self::Picture { codec, width, height, monitor, encoder }
             }
-            Event::Trouble(reason) => Self::Trouble { reason },
+            Event::Trouble(reason) => Self::Trouble { reason: reason.map(|text| heard(&text)) },
             Event::Stats(stats) => Self::Stats { frames: stats.frames, megabits: stats.megabits, delay: stats.delay(), loss: stats.loss },
-            Event::Closed(reason) => Self::Closed { reason },
+            Event::Closed(reason) => Self::Closed { reason: reason.map(|text| heard(&text)) },
             Event::Edge(_) | Event::Full => return None,
         })
     }

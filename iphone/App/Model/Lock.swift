@@ -34,7 +34,7 @@ final class Lock {
         guard !asking else { return }
         asking = true
         Task {
-            let opened = try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "VibeBird öffnen")
+            let opened = try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: say("VibeBird öffnen"))
             if opened == true { isClosed = false }
             asking = false
         }
@@ -51,7 +51,7 @@ struct LockView: View {
                 VStack(spacing: 28) {
                     Image("logo").resizable().frame(width: 64, height: 64).foregroundStyle(.tint)
                     if lock.isClosed {
-                        Button("Entsperren", systemImage: "faceid") { lock.ask() }
+                        Button(say("Entsperren"), systemImage: "faceid") { lock.ask() }
                             .buttonStyle(.glassProminent)
                             .controlSize(.large)
                     }

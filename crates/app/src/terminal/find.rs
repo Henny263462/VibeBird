@@ -44,7 +44,7 @@ impl Console {
         let input = match &self.find {
             Some(find) => find.input.clone(),
             None => {
-                let input = cx.new(|cx| InputState::new(window, cx).placeholder("In der Konsole suchen"));
+                let input = cx.new(|cx| crate::language::input("In der Konsole suchen", window, cx));
                 let watch = cx.subscribe(&input, |console, _, event: &InputEvent, cx| match event {
                     InputEvent::Change => console.seek(true, true, cx),
                     InputEvent::PressEnter { shift, .. } => console.seek(!shift, false, cx),

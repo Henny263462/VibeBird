@@ -49,7 +49,7 @@ final class Pane: UIView, UIKeyInput {
         clipsToBounds = true
         isAccessibilityElement = true
         accessibilityIdentifier = "bild"
-        accessibilityLabel = "Bild von \(model.title)"
+        accessibilityLabel = say("Bild von {}", model.title)
         layer.addSublayer(model.feed.layer)
         layer.addSublayer(cursor)
         cursor.magnificationFilter = .nearest

@@ -9,7 +9,7 @@ struct TerminalPage: View {
         if let session = hub.terminals.find(id) {
             TerminalStage(session: session)
         } else {
-            ContentUnavailableView("Konsole beendet", systemImage: "terminal")
+            ContentUnavailableView(say("Konsole beendet"), systemImage: "terminal")
         }
     }
 }
@@ -32,12 +32,12 @@ struct TerminalStage: View {
             Color(hex: theme.back).ignoresSafeArea()
             TerminalHost(session: session).padding(.horizontal, 6).opacity(isOpen || session.isOver ? 1 : 0)
             if !isOpen, !session.isOver {
-                GateView(gate: session.gate, text: "Die Konsole wird geöffnet …") { leave() }
+                GateView(gate: session.gate, text: say("Die Konsole wird geöffnet …")) { leave() }
                     .background(.background)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { foot }
-        .navigationTitle(session.title.isEmpty ? hub.device(session.address)?.title ?? "Konsole" : session.title)
+        .navigationTitle(session.title.isEmpty ? hub.device(session.address)?.title ?? say("Konsole") : session.title)
         .toolbarTitleDisplayMode(.inline)
         .toolbar { menu }
         .simultaneousGesture(
@@ -60,9 +60,9 @@ struct TerminalStage: View {
     @ViewBuilder private var foot: some View {
         if session.isOver {
             HStack {
-                Text("Die Verbindung ist zu Ende.").font(.callout)
+                Text(say("Die Verbindung ist zu Ende.")).font(.callout)
                 Spacer()
-                Button("Neu verbinden") { session.connect() }.buttonStyle(.glassProminent)
+                Button(say("Neu verbinden")) { session.connect() }.buttonStyle(.glassProminent)
             }
             .padding(12)
             .glassEffect(.regular, in: .rect(cornerRadius: 24))
@@ -79,15 +79,15 @@ struct TerminalStage: View {
     private var finder: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Suchen", text: $search)
+            TextField(say("Suchen"), text: $search)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .onSubmit { place = session.find(search, back: true) }
             Text(place).font(.footnote).foregroundStyle(.secondary)
-            Button("Vorheriger", systemImage: "chevron.up") { place = session.find(search, back: true) }
-            Button("Nächster", systemImage: "chevron.down") { place = session.find(search, back: false) }
-            Button("Fertig", systemImage: "xmark") {
+            Button(say("Vorheriger"), systemImage: "chevron.up") { place = session.find(search, back: true) }
+            Button(say("Nächster"), systemImage: "chevron.down") { place = session.find(search, back: false) }
+            Button(say("Fertig"), systemImage: "xmark") {
                 finding = false
                 _ = session.find("", back: false)
             }
@@ -100,20 +100,20 @@ struct TerminalStage: View {
     }
 
     private var menu: some View {
-        Menu("Mehr", systemImage: "ellipsis") {
-            Picker("Farben", systemImage: "paintpalette", selection: Bindable(hub).saved.pen.theme) {
+        Menu(say("Mehr"), systemImage: "ellipsis") {
+            Picker(say("Farben"), systemImage: "paintpalette", selection: Bindable(hub).saved.pen.theme) {
                 ForEach(Array(Theme.all(dark: scheme == .dark).enumerated()), id: \.offset) { index, theme in Text(theme.name).tag(index) }
             }
             .pickerStyle(.menu)
-            ControlGroup("Schriftgröße") {
-                Button("Kleiner", systemImage: "textformat.size.smaller") { hub.saved.pen.size = max(8, hub.saved.pen.size - 1) }
-                Button("Größer", systemImage: "textformat.size.larger") { hub.saved.pen.size = min(28, hub.saved.pen.size + 1) }
+            ControlGroup(say("Schriftgröße")) {
+                Button(say("Kleiner"), systemImage: "textformat.size.smaller") { hub.saved.pen.size = max(8, hub.saved.pen.size - 1) }
+                Button(say("Größer"), systemImage: "textformat.size.larger") { hub.saved.pen.size = min(28, hub.saved.pen.size + 1) }
             }
-            Button("Suchen", systemImage: "magnifyingglass") { finding = true }
-            Button("Neue Konsole", systemImage: "plus") { hub.openTerminal(session.address) }
-            Button("Dateien", systemImage: "folder") { hub.openFiles(session.address) }
+            Button(say("Suchen"), systemImage: "magnifyingglass") { finding = true }
+            Button(say("Neue Konsole"), systemImage: "plus") { hub.openTerminal(session.address) }
+            Button(say("Dateien"), systemImage: "folder") { hub.openFiles(session.address) }
             Divider()
-            Button("Beenden", systemImage: "xmark", role: .destructive) { leave() }
+            Button(say("Beenden"), systemImage: "xmark", role: .destructive) { leave() }
         }
     }
 
@@ -142,15 +142,15 @@ struct TerminalKeys: View {
             HStack(spacing: 4) {
                 key("Esc") { session.press("\u{1B}") }
                 key("Tab") { session.press("\t") }
-                key("Strg", on: session.control) { session.toggleControl() }
-                symbol("Links", "arrow.left") { session.arrow("D") }
-                symbol("Hoch", "arrow.up") { session.arrow("A") }
-                symbol("Runter", "arrow.down") { session.arrow("B") }
-                symbol("Rechts", "arrow.right") { session.arrow("C") }
-                symbol("Einfügen", "doc.on.clipboard") { session.view.paste(nil) }
+                key(say("Strg"), on: session.control) { session.toggleControl() }
+                symbol(say("Links"), "arrow.left") { session.arrow("D") }
+                symbol(say("Hoch"), "arrow.up") { session.arrow("A") }
+                symbol(say("Runter"), "arrow.down") { session.arrow("B") }
+                symbol(say("Rechts"), "arrow.right") { session.arrow("C") }
+                symbol(say("Einfügen"), "doc.on.clipboard") { session.view.paste(nil) }
                 ForEach(["/", "|", "-", "~", "_", "$", "\\", "*"], id: \.self) { sign in key(sign) { session.press(sign) } }
-                key("Strg+C") { session.press("\u{3}") }
-                symbol("Tastatur", "keyboard.chevron.compact.down") {
+                key(say("Strg+C")) { session.press("\u{3}") }
+                symbol(say("Tastatur"), "keyboard.chevron.compact.down") {
                     _ = session.view.isFirstResponder ? session.view.resignFirstResponder() : session.view.becomeFirstResponder()
                 }
             }

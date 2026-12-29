@@ -43,9 +43,8 @@ struct FileRow: View {
     }
 
     private func short(_ date: Date) -> String {
-        let german = Locale(identifier: "de")
-        if Calendar.current.isDateInToday(date) { return "Heute " + date.formatted(.dateTime.hour().minute().locale(german)) }
-        return date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().locale(german))
+        if Calendar.current.isDateInToday(date) { return say("Heute {}", date.formatted(.dateTime.hour().minute())) }
+        return date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year())
     }
 }
 
@@ -97,7 +96,7 @@ struct TransferBar: View {
                 .font(.footnote)
                 ProgressView(value: transfer.part)
             }
-            Button("Abbrechen", systemImage: "xmark") { transfer.cancel() }.labelStyle(.iconOnly).buttonStyle(.plain)
+            Button(say("Abbrechen"), systemImage: "xmark") { transfer.cancel() }.labelStyle(.iconOnly).buttonStyle(.plain)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 13)
@@ -120,30 +119,30 @@ struct Questions: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert("Neuer Ordner", isPresented: $making) {
-                TextField("Name", text: $name)
-                Button("Abbrechen", role: .cancel) {}
-                Button("Anlegen") {
+            .alert(say("Neuer Ordner"), isPresented: $making) {
+                TextField(say("Name"), text: $name)
+                Button(say("Abbrechen"), role: .cancel) {}
+                Button(say("Anlegen")) {
                     let (name, place) = (name, drawer.path(folder))
                     drawer.change(folder) { files in try await files.makeFolder(path: files.join(folder: place, name: name)) }
                 }
             }
-            .alert("Umbenennen", isPresented: isOn($renaming), presenting: renaming) { item in
-                TextField("Name", text: $name)
-                Button("Abbrechen", role: .cancel) {}
-                Button("Sichern") {
+            .alert(say("Umbenennen"), isPresented: isOn($renaming), presenting: renaming) { item in
+                TextField(say("Name"), text: $name)
+                Button(say("Abbrechen"), role: .cancel) {}
+                Button(say("Sichern")) {
                     let (name, place) = (name, drawer.path(folder))
                     drawer.change(folder) { files in try await files.rename(from: item.path, to: files.join(folder: place, name: name)) }
                 }
             }
-            .confirmationDialog("Löschen?", isPresented: isOn($removing), titleVisibility: .visible, presenting: removing) { item in
-                Button("„\(item.name)“ löschen", role: .destructive) {
+            .confirmationDialog(say("Löschen?"), isPresented: isOn($removing), titleVisibility: .visible, presenting: removing) { item in
+                Button(say("„{}“ löschen", item.name), role: .destructive) {
                     drawer.change(folder) { try await $0.remove(path: item.path, folder: item.folder) }
                 }
             } message: { item in
-                Text(item.folder ? "Das geht nur bei leeren Ordnern und lässt sich nicht rückgängig machen." : "Das lässt sich nicht rückgängig machen.")
+                Text(item.folder ? say("Das geht nur bei leeren Ordnern und lässt sich nicht rückgängig machen.") : say("Das lässt sich nicht rückgängig machen."))
             }
-            .alert("Das ging nicht", isPresented: Binding(get: { isTop && drawer.problem != nil }, set: { if !$0, isTop { drawer.problem = nil } })) {
+            .alert(say("Das ging nicht"), isPresented: Binding(get: { isTop && drawer.problem != nil }, set: { if !$0, isTop { drawer.problem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(drawer.problem ?? "")

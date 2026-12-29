@@ -1,3 +1,4 @@
+use vibebird_speech::{fill, say};
 use super::devices::{Kind, Open};
 use super::widgets::{icon, logo, main_button, small_icon};
 use super::window::Main;
@@ -113,7 +114,7 @@ impl Main {
     pub(super) fn header(&self, window: &Window, cx: &mut Context<Self>) -> Div {
         let c = colors(cx);
         let fresh = hub(cx).read(cx).saved.fresh;
-        let (home, symbol) = if fresh { ("Start", "home") } else { ("Geräte", "grid") };
+        let (home, symbol) = if fresh { (say("Start"), "home") } else { (say("Geräte"), "grid") };
         div()
             .h(px(46.))
             .flex_none()
@@ -183,7 +184,7 @@ impl Main {
 
 fn offer(cx: &Context<Main>) -> Option<Stateful<Div>> {
     let News::Ready(version) = &hub(cx).read(cx).news else { return None };
-    let button = main_button("offer", format!("Update auf {version}"), &colors(cx)).h(px(28.)).px(px(12.)).rounded(px(8.)).text_size(px(12.5));
+    let button = main_button("offer", fill("Update auf {}", &[&version]), &colors(cx)).h(px(28.)).px(px(12.)).rounded(px(8.)).text_size(px(12.5));
     Some(button.on_click(|_, _, cx| hub(cx).update(cx, |hub, cx| hub.renew(true, cx))))
 }
 

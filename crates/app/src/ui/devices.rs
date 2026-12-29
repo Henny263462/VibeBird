@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::widgets::{dot, icon};
 use crate::device::{Item, Target};
 use crate::hub::{Hub, hub};
@@ -33,7 +34,7 @@ impl EventEmitter<Open> for Devices {}
 impl Devices {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hub = hub(cx);
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Nach Name oder IP suchen"));
+        let search = cx.new(|cx| crate::language::input("Nach Name oder IP suchen", window, cx));
         let watch = vec![
             cx.observe(&hub, |_, _, cx| cx.notify()),
             cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
@@ -161,9 +162,9 @@ impl Devices {
         let shown = self.shown(cx);
         let empty = match (shown.is_empty(), self.page, self.hub.read(cx).items.is_empty()) {
             (false, ..) => None,
-            (_, _, true) => Some("In deinem NetBird ist noch kein anderes Gerät."),
-            (_, Page::Recent, _) => Some("Hier stehen die Geräte, die du zuletzt geöffnet hast."),
-            _ => Some("Kein Gerät gefunden."),
+            (_, _, true) => Some(say("In deinem NetBird ist noch kein anderes Gerät.")),
+            (_, Page::Recent, _) => Some(say("Hier stehen die Geräte, die du zuletzt geöffnet hast.")),
+            _ => Some(say("Kein Gerät gefunden.")),
         };
         div()
             .flex_1()
@@ -225,8 +226,8 @@ impl Render for Devices {
                         .flex()
                         .border_b_1()
                         .border_color(c.line)
-                        .child(self.tab(Page::All, "mon", "Geräte", cx))
-                        .child(self.tab(Page::Recent, "clock", "Zuletzt", cx)),
+                        .child(self.tab(Page::All, "mon", say("Geräte"), cx))
+                        .child(self.tab(Page::Recent, "clock", say("Zuletzt"), cx)),
                 )
                 .child(content),
         )

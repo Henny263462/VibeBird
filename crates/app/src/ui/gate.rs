@@ -1,3 +1,4 @@
+use vibebird_speech::say;
 use super::whirl::waiting;
 use super::widgets::{check, field, icon, main_button, problem, quiet_button};
 use crate::connect::Trouble;
@@ -32,8 +33,8 @@ impl EventEmitter<Opened> for Gate {}
 impl Gate {
     pub fn new(target: Target, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let known = hub(cx).read(cx).saved.known.get(&target.address).cloned().unwrap_or_default();
-        let user = cx.new(|cx| InputState::new(window, cx).placeholder("Benutzername").default_value(known.user));
-        let password = cx.new(|cx| InputState::new(window, cx).placeholder("Leer lassen für SSH-Schlüssel").masked(true));
+        let user = cx.new(|cx| crate::language::input("Benutzername", window, cx).default_value(known.user));
+        let password = cx.new(|cx| crate::language::input("Leer lassen für SSH-Schlüssel", window, cx).masked(true));
         let watch = vec![cx.subscribe_in(&user, window, Self::typed), cx.subscribe_in(&password, window, Self::typed)];
         let mut gate = Self { target, state: State::Connecting, user, password, remember: true, trusted: None, _watch: watch };
         gate.open(false, window, cx);
@@ -81,14 +82,14 @@ impl Gate {
             .flex()
             .flex_col()
             .gap(px(14.))
-            .child(field("Benutzer", &self.user, &c))
-            .child(field("Passwort", &self.password, &c))
-            .child(check("remember", self.remember, "Passwort auf diesem PC merken", &c).on_click(cx.listener(|gate, _, _, cx| {
+            .child(field(say("Benutzer"), &self.user, &c))
+            .child(field(say("Passwort"), &self.password, &c))
+            .child(check("remember", self.remember, say("Passwort auf diesem PC merken"), &c).on_click(cx.listener(|gate, _, _, cx| {
                 gate.remember = !gate.remember;
                 cx.notify();
             })))
             .children(trouble.map(|text| problem(text, &c)))
-            .child(main_button("open", "Verbinden", &c).on_click(cx.listener(|gate, _, window, cx| gate.open(true, window, cx))))
+            .child(main_button("open", say("Verbinden"), &c).on_click(cx.listener(|gate, _, window, cx| gate.open(true, window, cx))))
             .into_any_element()
     }
 
@@ -99,9 +100,9 @@ impl Gate {
             .flex()
             .flex_col()
             .gap(px(14.))
-            .child("Das Gerät hat eine andere Kennung als beim letzten Mal. Das ist normal, wenn es neu installiert wurde. Sonst brich hier ab.")
+            .child(say("Das Gerät hat eine andere Kennung als beim letzten Mal. Das ist normal, wenn es neu installiert wurde. Sonst brich hier ab."))
             .child(div().text_size(px(12.)).font_family(crate::theme::MONO).text_color(c.mid).child(found))
-            .child(quiet_button("trust", "Neue Kennung übernehmen", &c).on_click(cx.listener(move |gate, _, window, cx| {
+            .child(quiet_button("trust", say("Neue Kennung übernehmen"), &c).on_click(cx.listener(move |gate, _, window, cx| {
                 gate.trusted = Some(trust.clone());
                 gate.open(false, window, cx);
             })))
@@ -115,7 +116,7 @@ impl Gate {
             .flex_col()
             .gap(px(18.))
             .child(div().text_color(c.mid).child(text))
-            .child(main_button("retry", "Erneut versuchen", &c).on_click(cx.listener(|gate, _, window, cx| gate.open(false, window, cx))))
+            .child(main_button("retry", say("Erneut versuchen"), &c).on_click(cx.listener(|gate, _, window, cx| gate.open(false, window, cx))))
             .into_any_element()
     }
 }
@@ -124,7 +125,7 @@ impl Render for Gate {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = colors(cx);
         let content = match &self.state {
-            State::Connecting => return waiting(self.target.name.clone().into(), "Verbinde …", &c),
+            State::Connecting => return waiting(self.target.name.clone().into(), say("Verbinde …"), &c),
             State::Asking(problem) => self.form(problem.clone(), cx),
             State::Changed(found) => self.changed(found.clone(), cx),
             State::Failed(text) => self.failed(text.clone(), cx),

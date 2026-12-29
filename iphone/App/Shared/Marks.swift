@@ -68,7 +68,7 @@ struct Fact: View {
 }
 
 func ago(_ date: Date?) -> String {
-    guard let date else { return "Noch nie gesehen" }
-    if Date.now.timeIntervalSince(date) < 90 { return "Gerade eben" }
-    return date.formatted(.relative(presentation: .named, unitsStyle: .wide).locale(Locale(identifier: "de")))
+    guard let date else { return say("Noch nie gesehen") }
+    if Date.now.timeIntervalSince(date) < 90 { return say("Gerade eben") }
+    return date.formatted(.relative(presentation: .named, unitsStyle: .wide))
 }
