@@ -48,6 +48,14 @@ struct Fit: Equatable {
         return CGPoint(x: (place.x - origin.x) / size.width, y: (place.y - origin.y) / size.height)
     }
 
+    func beside(_ spot: CGPoint, along way: CGVector) -> CGPoint {
+        guard picture.width > 0, picture.height > 0 else { return spot }
+        if abs(way.dx) > abs(way.dy) {
+            return CGPoint(x: spot.x, y: spot.y + (spot.y < 0.5 ? 5 : -5) / picture.height)
+        }
+        return CGPoint(x: spot.x + (spot.x < 0.5 ? 5 : -5) / picture.width, y: spot.y)
+    }
+
     func point(at spot: CGPoint) -> CGPoint {
         CGPoint(x: origin.x + spot.x * size.width, y: origin.y + spot.y * size.height)
     }

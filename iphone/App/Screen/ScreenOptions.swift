@@ -79,6 +79,8 @@ struct Hint: Identifiable {
         let two = touch == .pad ? "Scrollen" : "Scrollen, vergrößert verschieben"
         return one + [
             Hint(hand: "Tippen", does: "Klick"),
+            Hint(hand: "Doppelt tippen", does: "Doppelklick"),
+            Hint(hand: "Doppelt tippen und ziehen", does: "Fenster ziehen, markieren"),
             Hint(hand: "Halten", does: "Rechtsklick"),
             Hint(hand: "Halten und ziehen", does: "Ziehen"),
             Hint(hand: "Zwei Finger tippen", does: "Rechtsklick"),

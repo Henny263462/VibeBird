@@ -37,6 +37,17 @@ final class ScreenTests: Walk {
         rest(0.6)
     }
 
+    func testTapAndDrag() throws {
+        let frame = openScreen().frame
+        let place = CGPoint(x: frame.midX, y: frame.midY)
+        let way = (0...12).map { (CGPoint(x: place.x + CGFloat($0) * 6, y: place.y), 0.2 + Double($0) * 0.03) }
+        let fingers = Fingers()
+        try fingers.touch([(place, 0)], until: 0.06)
+        try fingers.touch(way, until: 0.7)
+        try fingers.play()
+        rest(1)
+    }
+
     func testKeyboard() {
         _ = openScreen()
         app.buttons["Tastatur"].tap()

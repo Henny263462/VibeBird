@@ -183,6 +183,10 @@ final class Pane: UIView, UIKeyInput {
             case .drag(let down, let place):
                 if hands.finger { point(place) }
                 model.button(0, down: down)
+            case .grab(let place, let way):
+                if hands.finger { point(place) }
+                if !model.isPlaying { model.point(fit.beside(model.spot, along: way)) }
+                model.button(0, down: true)
             case .scroll(let step): scroll(step)
             case .fling(let speed): fling(speed)
             case .pan(let step):

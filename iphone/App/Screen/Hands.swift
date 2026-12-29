@@ -7,6 +7,7 @@ struct Hands {
         case place(CGPoint)
         case click(UInt8, at: CGPoint)
         case drag(down: Bool, at: CGPoint)
+        case grab(CGPoint, along: CGVector)
         case scroll(CGVector)
         case fling(CGVector)
         case pan(CGVector)
@@ -18,11 +19,13 @@ struct Hands {
     private enum State { case idle, undecided, moving, scrolling, pinching, held, dragging, spent }
 
     static let patience = 0.42
+    static let again = 0.3
     var finger = false
     var zoomed = false
     private var state = State.idle
     private var fingers = 0
     private var most = 0
+    private var second = false
     private var began = 0.0
     private var start = CGPoint.zero
     private var last = CGPoint.zero
@@ -46,7 +49,11 @@ struct Hands {
     mutating func down(_ places: [CGPoint], at time: Double) -> [Deed] {
         var deeds: [Deed] = []
         if state == .dragging { deeds.append(.drag(down: false, at: last)) }
-        if fingers == 0 { (state, began, most, loose) = (.undecided, time, 0, nil) }
+        if fingers == 0 {
+            (state, began, most, loose) = (.undecided, time, 0, nil)
+            second = time - tapped.time < Hands.again && Hands.middle(places).far(from: tapped.place) < (finger ? 26 : 40)
+        }
+        if places.count > 1 { second = false }
         if state == .dragging || state == .held { state = .spent }
         if state == .moving || state == .scrolling { state = fingers == 0 ? state : .undecided }
         rest(places, time)
@@ -65,7 +72,12 @@ struct Hands {
         let now = Hands.middle(places)
         let wide = Hands.gap(places)
         var deeds: [Deed] = []
-        if state == .undecided {
+        if second, state == .undecided || state == .held, now.far(from: start) > 6 {
+            if state == .undecided { deeds.append(.held) }
+            deeds.append(.grab(finger ? tapped.place : start, along: now - start))
+            (state, last) = (.dragging, start)
+        }
+        if state == .undecided, !second {
             decide(now, wide)
             guard state != .undecided else { return [] }
             if state == .moving || state == .scrolling { last = start }
@@ -106,7 +118,7 @@ struct Hands {
     mutating func wait(_ time: Double) -> [Deed] {
         guard state == .undecided, fingers == 1, most == 1, time - began >= Hands.patience else { return [] }
         state = .held
-        return finger ? [.place(start), .held] : [.held]
+        return finger && !second ? [.place(start), .held] : [.held]
     }
 
     mutating func up(_ places: [CGPoint], at time: Double, broken: Bool = false) -> [Deed] {
@@ -127,10 +139,11 @@ struct Hands {
         }
         let was = state
         (state, fingers) = (.idle, 0)
+        if was != .undecided || broken { tapped.time = 0 }
         guard !broken else { return deeds }
         switch was {
         case .undecided where time - began < 0.5: deeds += tap(time)
-        case .held: deeds.append(.click(1, at: start))
+        case .held: deeds.append(.click(second ? 0 : 1, at: start))
         default: if let loose, time - loose.time < 0.12 { deeds.append(.fling(loose.speed)) }
         }
         return deeds

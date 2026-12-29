@@ -41,4 +41,5 @@ for look in light dark; do
 done
 echo "Was am Geraet ankam:"
 sort bau/buehne.log | uniq -c | sort -rn | head -40
+python3 zug.py bau/buehne.log || failed=1
 exit $failed

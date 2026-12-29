@@ -1,5 +1,7 @@
 pub mod awake;
 mod desk;
+#[cfg(test)]
+mod dragging;
 mod ears;
 mod film;
 mod post;

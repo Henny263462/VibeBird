@@ -63,7 +63,10 @@ targets:
   VibeBirdTests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [Tests]
+    sources:
+      - Tests
+      - App/Screen/Hands.swift
+      - App/Screen/Fit.swift
     dependencies:
       - target: VibeBird
     settings:
