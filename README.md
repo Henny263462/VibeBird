@@ -30,6 +30,9 @@ VibeBird is written from scratch in Rust, without a web view.
 - **Admin prompts and lock screen:** see and use them on Windows from afar, even before anyone signs in.
 - **Console:** SSH terminal, without a password between devices with VibeBird, with your SSH keys everywhere else.
 - **Files:** two sides with clickable paths, copy files and folders in both directions.
+- **Send:** files, folders, links and text to another device, from the app, the Explorer or the share menu of the iPhone.
+- **Consoles that stay:** close the app or lose the connection, your command keeps running. Open it again later, also from another device.
+- **Switch on and off:** lock, sleep, restart or shut down a Windows PC, and wake it again through another device in the same network.
 - **NetBird built in:** sign in, pick an exit node, change every setting of the client.
 - **Linux servers:** a small program gives you console and files there.
 - **iPhone app:** screen with touch gestures, console and files, in Liquid Glass.
@@ -60,9 +63,17 @@ Then enter the address of one of your devices. VibeBird gets the list of the oth
 
 ## Access
 
-A device lets others in only after you switch on "Für deine Geräte erreichbar". From then on every device in your NetBird network that you can see may open its screen, console and files without asking. VibeBird listens only on the NetBird address, never on the local network or the internet.
+A device lets others in only after you switch on "Für deine Geräte erreichbar". From then on every device in your NetBird network that you can see may open its screen, console and files, send things to it and switch it off, without asking. VibeBird listens only on the NetBird address, never on the local network or the internet.
 
 Admin prompts and the lock screen come from the Windows service, because ordinary programs cannot reach them. Switch this on or off with "Admin-Abfragen und Sperrbildschirm". On devices that are already reachable the setup does it. It runs with system rights but only hands out the screen, no console and no files.
+
+## Sending
+
+Files land in the downloads folder of a PC and in the home folder of a server. Text goes to the clipboard of the PC. Nothing is replaced, a second `photo.jpg` becomes `photo (2).jpg`. In the Explorer the entry is in the right-click menu, on Windows 11 under "Show more options". What you send to the iPhone waits on the PC until you open VibeBird there.
+
+## Switching on from afar
+
+A sleeping PC hears nothing over the internet, only from its own network. So another device with VibeBird has to be running there, for example a small server. It sends the wake-up call (Wake on LAN). The PC needs a network cable and "Wake on LAN" switched on in its BIOS. VibeBird learns the rest as soon as it has seen the PC online once.
 
 ## Updates
 

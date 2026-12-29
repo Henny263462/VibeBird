@@ -30,6 +30,9 @@ VibeBird ist von null an in Rust geschrieben, ohne eingebauten Browser.
 - **Admin-Abfragen und Sperrbildschirm:** auf Windows auch aus der Ferne sehen und bedienen, sogar vor der Anmeldung.
 - **Konsole:** SSH-Terminal, zwischen Geräten mit VibeBird ohne Passwort, sonst mit deinen SSH-Schlüsseln.
 - **Dateien:** zwei Seiten mit anklickbaren Pfaden, Dateien und Ordner in beide Richtungen kopieren.
+- **Senden:** Dateien, Ordner, Links und Text an ein anderes Gerät, aus der App, dem Explorer oder dem Teilen-Menü des iPhones.
+- **Konsolen, die bleiben:** App zu oder Verbindung weg, dein Befehl läuft weiter. Später öffnest du ihn wieder, auch von einem anderen Gerät.
+- **Ein- und ausschalten:** einen Windows-PC sperren, schlafen legen, neu starten oder herunterfahren und über ein anderes Gerät im selben Netz wieder wecken.
 - **NetBird eingebaut:** anmelden, Exit Node wählen, alle Einstellungen des Clients ändern.
 - **Linux-Server:** ein kleines Programm öffnet dir dort Konsole und Dateien.
 - **iPhone-App:** Bildschirm mit Gesten, Konsole und Dateien, in Liquid Glass.
@@ -60,9 +63,17 @@ Danach trägst du die Adresse eines Geräts ein. Die Liste der anderen holt Vibe
 
 ## Wer hereindarf
 
-Ein Gerät lässt andere erst herein, wenn du „Für deine Geräte erreichbar“ einschaltest. Dann darf jedes Gerät, das du in deinem NetBird siehst, dort Bildschirm, Konsole und Dateien öffnen, ohne zu fragen. VibeBird lauscht nur auf der NetBird-Adresse, nie im lokalen Netz oder im Internet.
+Ein Gerät lässt andere erst herein, wenn du „Für deine Geräte erreichbar“ einschaltest. Dann darf jedes Gerät, das du in deinem NetBird siehst, dort Bildschirm, Konsole und Dateien öffnen, etwas hinschicken und es ausschalten, ohne zu fragen. VibeBird lauscht nur auf der NetBird-Adresse, nie im lokalen Netz oder im Internet.
 
 Admin-Abfragen und den Sperrbildschirm zeigt der Windows-Dienst, weil normale Programme dort nicht hinkommen. Das schaltest du mit „Admin-Abfragen und Sperrbildschirm“ ein oder aus. Bei Geräten, die schon erreichbar sind, macht es das Setup. Er läuft mit Systemrechten, gibt aber nur den Bildschirm heraus, keine Konsole und keine Dateien.
+
+## Senden
+
+Dateien landen auf einem PC im Ordner „Downloads“ und auf einem Server im persönlichen Ordner. Text liegt am PC in der Zwischenablage. Ersetzt wird nichts, ein zweites `Foto.jpg` heißt dann `Foto (2).jpg`. Im Explorer steht der Eintrag im Rechtsklick-Menü, bei Windows 11 unter „Weitere Optionen anzeigen“. Was du ans iPhone schickst, wartet auf dem PC, bis du dort VibeBird öffnest.
+
+## Aus der Ferne einschalten
+
+Ein schlafender PC hört nichts aus dem Internet, nur aus seinem eigenen Netz. Deshalb muss dort ein anderes Gerät mit VibeBird an sein, zum Beispiel ein kleiner Server. Es schickt das Wecksignal (Wake on LAN). Der PC braucht ein Netzwerkkabel und „Wake on LAN“ im BIOS. Den Rest merkt sich VibeBird, sobald es den PC einmal online gesehen hat.
 
 ## Updates
 
