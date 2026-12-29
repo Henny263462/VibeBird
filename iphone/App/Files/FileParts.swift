@@ -66,14 +66,14 @@ struct Crumbs: View {
                             .foregroundStyle(index == crumbs.count - 1 ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 8)
-                            .disabled(index == crumbs.count - 1)
+                            .allowsHitTesting(index < crumbs.count - 1)
                             .id(index)
                     }
                 }
                 .font(.subheadline)
                 .padding(.horizontal, 14)
             }
-            .defaultScrollAnchor(.trailing)
+            .defaultScrollAnchor(.trailing, for: .initialOffset)
             .task(id: crumbs.count) {
                 try? await Task.sleep(for: .milliseconds(60))
                 reader.scrollTo(crumbs.count - 1, anchor: .trailing)

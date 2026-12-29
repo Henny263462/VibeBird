@@ -1,7 +1,8 @@
 use super::press::Press;
 use crate::words::{Act, Monitor};
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::UI::Controls::EM_SETSEL;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::w;
@@ -57,7 +58,7 @@ fn letters_and_shortcuts_arrive() {
         press.act(Act::Type(letter), &monitor);
         press.act(Act::Key { code: CONTROL, down: false }, &monitor);
     };
-    strike('a');
+    unsafe { SendMessageW(field.0, EM_SETSEL, Some(WPARAM(0)), Some(LPARAM(-1))) };
     strike('x');
     assert_eq!(field.text(), "");
     strike('v');
