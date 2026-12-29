@@ -42,6 +42,9 @@ for look in $looks; do
   xcrun xcresulttool export attachments --path "bau/ergebnis-$name.xcresult" --output-path "bau/roh-$name" || true
   python3 bilder.py "bau/roh-$name" bau/bilder || true
 done
+for crash in "$HOME"/Library/Logs/DiagnosticReports/VibeBird*; do
+  if [ -f "$crash" ]; then cp "$crash" "bau/absturz-$(basename "$crash").log"; fi
+done
 echo "Was am Geraet ankam:"
 sort bau/buehne.log | uniq -c | sort -rn | head -40
 case "$looks" in *light*) python3 zug.py bau/buehne.log || failed=1; python3 ankunft.py bau/buehne.log || failed=1 ;; esac

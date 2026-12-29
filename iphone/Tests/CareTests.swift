@@ -7,6 +7,14 @@ final class CareTests: Walk {
         rest(2)
     }
 
+    private func openPower() {
+        app.buttons["Mehr"].firstMatch.tap()
+        wait(app.buttons["Ausschalten"])
+        rest(1.5)
+        app.buttons["Ausschalten"].firstMatch.tap()
+        rest(1.5)
+    }
+
     func testLastingConsole() {
         start()
         openDevice()
@@ -33,15 +41,13 @@ final class CareTests: Walk {
     func testPower() {
         start()
         openDevice()
-        app.buttons["Mehr"].firstMatch.tap()
-        wait(app.buttons["Ausschalten"]).tap()
+        openPower()
         wait(app.buttons["Sperren"])
         rest(1)
         snap("43-ausschalten")
         app.buttons["Sperren"].tap()
         rest(3)
-        app.buttons["Mehr"].firstMatch.tap()
-        wait(app.buttons["Ausschalten"]).tap()
+        openPower()
         wait(app.buttons["Neu starten"]).tap()
         wait(text("Wirklich neu starten?"))
         rest(1)

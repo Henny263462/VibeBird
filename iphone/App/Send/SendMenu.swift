@@ -14,7 +14,7 @@ struct SendMenu<Face: View>: View {
         Menu {
             Button(say("Fotos"), systemImage: "photo.on.rectangle") { photographing = true }
             Button(say("Dateien"), systemImage: "folder") { picking = true }
-            Button(say("Zwischenablage"), systemImage: "doc.on.clipboard", action: paste)
+            Button(say("Zwischenablage"), systemImage: "doc.on.clipboard") { Task { await paste() } }
         } label: {
             face
         }
@@ -36,10 +36,13 @@ struct SendMenu<Face: View>: View {
         }
     }
 
-    private func paste() {
-        let board = UIPasteboard.general
-        if let text = board.string, !text.isEmpty { return hub.send(.text(text), to: address) }
-        guard let data = board.image?.pngData() else { return empty = true }
+    private func paste() async {
+        let (text, data) = await Task.detached {
+            let text = UIPasteboard.general.string ?? ""
+            return (text, text.isEmpty ? UIPasteboard.general.image?.pngData() : nil)
+        }.value
+        if !text.isEmpty { return hub.send(.text(text), to: address) }
+        guard let data else { return empty = true }
         let stamp = Date.now.formatted(.verbatim(
             "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits)",
             timeZone: .current, calendar: .current

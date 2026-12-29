@@ -31,8 +31,9 @@ final class PostTests: Walk {
         rest(1)
         snap("33-senden")
         wait(app.buttons["Zwischenablage"]).tap()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Einsetzen erlauben"]
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+            .matching(NSPredicate(format: "label IN %@", ["Einsetzen erlauben", "Allow Paste"])).firstMatch
+        if allow.waitForExistence(timeout: 6) { allow.tap() }
         wait(text("Gesendet"))
         snap("34-gesendet")
     }

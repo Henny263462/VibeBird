@@ -186,6 +186,7 @@ async fn post(door: &Door, folder: &std::path::Path, diary: &Diary) {
     assert_eq!(std::fs::read_to_string(&landed[0]).unwrap(), "Zelt\nLampe\n");
     post.done(letters[0].id.clone()).await.unwrap();
     assert_eq!(door.post().await.unwrap().letters().await.len(), 1);
+    std::thread::spawn(move || drop(post)).join().expect("Wegwerfen ohne Laufzeit");
     until("Post", || {
         let diary = diary.lock().unwrap();
         ["Datei Foto.jpg", "Text Hallo", "Abgeholt brief-0"].iter().all(|line| diary.iter().any(|known| known == line))
