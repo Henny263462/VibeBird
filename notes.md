@@ -1,4 +1,2 @@
-- **VibeBird fürs iPhone:** Bildschirm, Konsole und Dateien deiner Geräte in einer eigenen App mit Liquid Glass (ab iOS 26). Du trägst die Adresse eines Geräts ein, die Liste der anderen holt sie sich von dort. Die NetBird-App muss auf dem iPhone verbunden sein.
-- **Bildschirm auf dem iPhone:** Zeiger wie auf einem Mauspad oder direkt mit dem Finger, Vergrößern, Ziehen, Rechtsklick, Tastatur mit Strg, Alt und Win, Tastenkürzel, Ton, Zwischenablage und mehrere Monitore.
-- **Installieren mit SideStore:** Quelle `https://github.com/Henny263462/VibeBird/releases/latest/download/sidestore.json` eintragen. Neue Versionen bietet SideStore dann von selbst an. Die Dateien fürs iPhone sind einige Minuten nach der Veröffentlichung da.
-- **PC und Server:** geben ihre Geräteliste an das iPhone weiter und nehmen getippten Text samt Umlauten und Emojis an. Dafür brauchen sie diese Version.
+- **Fenster ziehen auf dem iPhone:** einmal antippen, sofort nochmal aufsetzen und ziehen. So verschiebst du Fenster und Dateien oder markierst Text. Zweimal kurz tippen bleibt ein Doppelklick.
+- **Updates bleiben nicht mehr hängen:** Ein Gerät merkte manchmal nicht, dass eine Konsole oder ein Dateifenster schon geschlossen war, und hat sich dann nicht aktualisiert, solange die Verbindung offen blieb.

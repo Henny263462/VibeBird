@@ -7389,7 +7389,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vibebird"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "alacritty_terminal",
  "dirs",
@@ -7411,7 +7411,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-link"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "hyper-util",
  "prost",
@@ -7424,7 +7424,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-phone"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "if-addrs",
@@ -7438,7 +7438,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-remote"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "dirs",
  "getrandom 0.4.4",
@@ -7454,7 +7454,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-screen"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -7470,7 +7470,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-server"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -7481,7 +7481,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-service"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde_json",
  "tokio",
@@ -7495,7 +7495,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-setup"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "flate2",
  "windows 0.62.2",
@@ -7504,7 +7504,7 @@ dependencies = [
 
 [[package]]
 name = "vibebird-update"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "ring",
  "serde",
