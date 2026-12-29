@@ -27,12 +27,18 @@ final class Care {
         while !Task.isCancelled {
             if door?.isClosed() ?? true { door = try? await open(address) }
             if let door {
-                if let all = try? await door.shells(), !Task.isCancelled { shells[address] = all }
+                if let all = try? await door.shells(), !Task.isCancelled { show(all, on: address) }
                 await learn(address, from: door)
             }
             try? await Task.sleep(for: .seconds(6))
         }
         await door?.close()
+    }
+
+    private func show(_ all: [Running], on address: String) {
+        let old = shells[address] ?? []
+        guard !all.elementsEqual(old, by: { $0.looksLike($1) }) else { return }
+        shells[address] = all
     }
 
     func end(_ running: Running, on address: String) {
@@ -82,5 +88,11 @@ final class Care {
         problems[address] = called
             ? say("{} ist nicht aufgewacht. Ist „Wake on LAN“ dort im BIOS eingeschaltet?", device.title)
             : say("Zum Einschalten muss ein anderes Gerät mit VibeBird im selben Netz wie {} an sein.", device.title)
+    }
+}
+
+private extension Running {
+    func looksLike(_ other: Running) -> Bool {
+        id == other.id && title == other.title && busy == other.busy && age / 60 == other.age / 60
     }
 }

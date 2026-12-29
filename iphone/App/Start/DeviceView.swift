@@ -22,7 +22,8 @@ struct DeviceView: View {
                 Text(say("Handys lassen sich von außen nicht öffnen.")).foregroundStyle(.secondary).listRowSeparator(.hidden)
             } else {
                 if !isOnline, !device.wires.isEmpty { WakeButton(address: address).listRowSeparator(.hidden) }
-                actions(device).listRowSeparator(.hidden).listRowBackground(Color.clear)
+                Actions(address: address, hasScreen: device.hasScreen, canSend: device.isCurrent)
+                    .listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             if let problem = hub.care.problems[address] {
                 Text(problem).font(.callout).foregroundStyle(.red).listRowSeparator(.hidden)
@@ -97,16 +98,23 @@ struct DeviceView: View {
         }
         .padding(.vertical, 8)
     }
+}
 
-    private func actions(_ device: Device) -> some View {
+private struct Actions: View {
+    let address: String
+    let hasScreen: Bool
+    let canSend: Bool
+    @Environment(Hub.self) private var hub
+
+    var body: some View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
-                if device.hasScreen {
+                if hasScreen {
                     action(say("Bildschirm"), "display", main: true) { hub.showScreen(address) }
                 }
-                action(say("Konsole"), "terminal", main: !device.hasScreen) { hub.openTerminal(address) }
+                action(say("Konsole"), "terminal", main: !hasScreen) { hub.openTerminal(address) }
                 action(say("Dateien"), "folder", main: false) { hub.openFiles(address) }
-                if device.isCurrent {
+                if canSend {
                     SendMenu(address: address) { face(say("Senden"), "paperplane", main: false) }
                         .modifier(Tile(main: false))
                 }
