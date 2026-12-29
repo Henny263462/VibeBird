@@ -2,3 +2,4 @@
 - **Konsolen laufen weiter:** Geht die App zu oder die Verbindung weg, arbeitet der Befehl weiter. Unter dem Gerät steht die laufende Konsole, ein Klick öffnet sie mit dem bisherigen Verlauf, auch von einem anderen Gerät.
 - **Aus- und Einschalten:** Windows-PCs aus der Ferne sperren, schlafen legen, neu starten und herunterfahren. Einschalten geht über ein anderes Gerät mit VibeBird im selben Netz.
 - **Neues Design für alle:** Die neue Startseite ist jetzt immer an. Die frühere gibt es unter Einstellungen, Allgemein, „Altes Design verwenden“.
+- **Neues Logo:** Das V ist jetzt ein Vogel und genauso groß wie die Logos der anderen Vibe-Apps.

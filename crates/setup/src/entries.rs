@@ -2,7 +2,7 @@ use crate::{PROGRAM, REMOVER};
 use std::path::{Path, PathBuf};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, IPersistFile};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_DWORD, REG_SZ, RegDeleteKeyValueW, RegDeleteTreeW, RegSetKeyValueW};
-use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+use windows::Win32::UI::Shell::{IShellLinkW, SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify, ShellLink};
 use vibebird_speech::say;
 use windows::core::{HSTRING, Interface, PCWSTR, Result, w};
 
@@ -40,7 +40,9 @@ pub fn create(folder: &Path) -> Result<()> {
     text(w!("UninstallString"), &format!("\"{}\" --remove", remover.display()))?;
     text(w!("QuietUninstallString"), &format!("\"{}\" --remove --quiet", remover.display()))?;
     number(w!("NoModify"), 1)?;
-    number(w!("NoRepair"), 1)
+    number(w!("NoRepair"), 1)?;
+    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
+    Ok(())
 }
 
 pub fn delete() {
