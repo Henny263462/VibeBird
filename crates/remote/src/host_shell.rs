@@ -5,6 +5,7 @@ use russh::server::Handle;
 use std::io::{Error, Read, Write};
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use tokio::runtime::Handle as Runtime;
 
@@ -12,11 +13,13 @@ pub struct Terminal {
     master: Box<dyn MasterPty + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
     typing: Sender<Vec<u8>>,
+    visit: Arc<Mutex<Option<Visit>>>,
 }
 
 impl Drop for Terminal {
     fn drop(&mut self) {
         let _ = self.killer.kill();
+        self.visit.lock().unwrap().take();
     }
 }
 
@@ -28,6 +31,8 @@ impl Terminal {
         let mut reader = pair.master.try_clone_reader().map_err(Error::other)?;
         let mut writer = pair.master.take_writer().map_err(Error::other)?;
         let killer = child.clone_killer();
+        let visit = Arc::new(Mutex::new(visit));
+        let ending = visit.clone();
         let (typing, typed) = channel::<Vec<u8>>();
         thread::spawn(move || {
             while let Ok(data) = typed.recv() {
@@ -53,9 +58,9 @@ impl Terminal {
                 let _ = guest.exit_status_request(id, code).await;
                 let _ = guest.close(id).await;
             });
-            drop(visit);
+            ending.lock().unwrap().take();
         });
-        Ok(Self { master: pair.master, killer, typing })
+        Ok(Self { master: pair.master, killer, typing, visit })
     }
 
     pub fn send(&self, data: Vec<u8>) {

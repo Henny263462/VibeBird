@@ -61,7 +61,7 @@ async fn host_knows_when_guests_are_gone() {
     calm(&extra).await;
     let (shell, _output) = Shell::open(&session, 80, 24).await.unwrap();
     assert!(extra.is_busy());
-    shell.send("\x1b[1;1Rexit\r");
+    shell.send(if cfg!(windows) { "\x1b[1;1Rexit\r" } else { "exit\r" });
     calm(&extra).await;
 }
 
