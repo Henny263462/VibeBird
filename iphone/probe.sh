@@ -4,11 +4,17 @@ cd "$(dirname "$0")"
 mkdir -p bau/bilder bau/buehne
 rm -rf bau/ergebnis*
 cargo build --locked --release -p vibebird-phone --example stage
-home="$PWD/bau/buehne/heim"
-mkdir -p "$home/Bilder" "$home/Dokumente" "$home/Downloads"
+home=/Users/Shared/garten
+mkdir -p "$home/Bilder" "$home/Dokumente" "$home/Downloads" "$home/Musik"
 printf 'Milch\nBrot\nKaffee\n' > "$home/Notizen.txt"
 printf 'fn main() {}\n' > "$home/main.rs"
-printf 'a' > "$home/Rechnung.pdf"
+head -c 184000 /dev/urandom > "$home/Beetplan.pdf"
+head -c 2700000 /dev/urandom > "$home/Ernte.jpg"
+head -c 48000000 /dev/zero > "$home/Zeitraffer.mp4"
+cat > "$home/.bash_profile" <<'END'
+export CLICOLOR=1 BASH_SILENCE_DEPRECATION_WARNING=1
+PS1='\[\e[32m\]garten\[\e[0m\]:\[\e[34m\]\w\[\e[0m\]\$ '
+END
 HOME="$home" SHELL=/bin/bash ../target/release/examples/stage buehne/arbeitsplatz.film bau/buehne > bau/buehne.log 2>&1 &
 stage=$!
 trap 'kill $stage' EXIT

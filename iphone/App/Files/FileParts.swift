@@ -74,7 +74,10 @@ struct Crumbs: View {
                 .padding(.horizontal, 14)
             }
             .defaultScrollAnchor(.trailing)
-            .onAppear { reader.scrollTo(crumbs.count - 1, anchor: .trailing) }
+            .task(id: crumbs.count) {
+                try? await Task.sleep(for: .milliseconds(60))
+                reader.scrollTo(crumbs.count - 1, anchor: .trailing)
+            }
         }
     }
 }

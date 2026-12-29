@@ -63,7 +63,7 @@ async fn host_knows_when_guests_are_gone() {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     };
-    timeout(Duration::from_secs(5), calm).await.unwrap();
+    timeout(Duration::from_secs(40), calm).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]

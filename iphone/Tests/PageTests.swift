@@ -71,6 +71,7 @@ final class PageTests: Walk {
         wait(app.buttons["Strg"], 20)
         rest(2)
         app.typeText("echo Hallo $((40+2))\n")
+        app.typeText("ls -lh\n")
         rest(2)
         snap("10-konsole")
         app.buttons["Mehr"].firstMatch.tap()

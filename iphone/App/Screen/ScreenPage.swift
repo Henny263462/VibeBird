@@ -34,7 +34,7 @@ struct ScreenPage: View {
             }
         }
         .background(Color.black.ignoresSafeArea())
-        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)

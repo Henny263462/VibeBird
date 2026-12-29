@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreMedia
+import QuartzCore
 
 final class Feed: @unchecked Sendable {
     let layer = AVSampleBufferDisplayLayer()
@@ -11,6 +12,7 @@ final class Feed: @unchecked Sendable {
     private var format: CMVideoFormatDescription?
     private var hasShown = false
     private var needsKey = true
+    private var asked = 0.0
 
     init() {
         renderer = layer.sampleBufferRenderer
@@ -41,7 +43,11 @@ final class Feed: @unchecked Sendable {
             return (!hasShown, false)
         }
         if calls { first?() }
-        if asks { stuck?() }
+        let now = CACurrentMediaTime()
+        if asks, now - asked > 0.4 {
+            asked = now
+            stuck?()
+        }
     }
 
     static func format(_ sets: [Data], hevc: Bool) -> CMVideoFormatDescription? {
