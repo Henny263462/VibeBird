@@ -33,7 +33,7 @@ struct DeviceView: View {
                 Fact(label: say("Adresse"), text: device.address, mono: true)
                 Fact(label: say("Status"), text: isOnline ? say("Online") : say("Offline"))
                 if isOnline {
-                    Fact(label: say("Antwortzeit"), text: String(format: "%.0f ms", max(1, device.milliseconds)))
+                    PulseFact(address: address)
                 } else {
                     Fact(label: say("Zuletzt online"), text: ago(device.last))
                 }
@@ -98,6 +98,13 @@ struct DeviceView: View {
         }
         .padding(.vertical, 8)
     }
+}
+
+private struct PulseFact: View {
+    let address: String
+    @Environment(Hub.self) private var hub
+
+    var body: some View { Fact(label: say("Antwortzeit"), text: hub.pulse.words(address)) }
 }
 
 private struct Actions: View {

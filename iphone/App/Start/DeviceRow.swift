@@ -12,7 +12,7 @@ struct DeviceRow: View {
                 SystemMark(device: device).opacity(isOnline ? 1 : 0.4)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(device.title).foregroundStyle(isOnline ? .primary : .secondary)
-                    Text(state).font(.footnote).foregroundStyle(.secondary)
+                    DeviceState(device: device, isOnline: isOnline).font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 if isOnline, !device.isPhone {
@@ -27,15 +27,22 @@ struct DeviceRow: View {
         .contextMenu { DeviceActions(device: device) }
     }
 
-    private var state: String {
-        guard isOnline else { return hub.asked.contains(device.id) ? "\(device.systemName) · \(ago(device.last))" : say("Wird gesucht …") }
-        let time = device.milliseconds < 1 ? "< 1 ms" : "\(Int(device.milliseconds.rounded())) ms"
-        return "\(device.systemName) · \(time)"
-    }
-
     private func start() {
         device.hasScreen ? hub.showScreen(device.address) : hub.openTerminal(device.address)
     }
+}
+
+private struct DeviceState: View {
+    let device: Device
+    let isOnline: Bool
+    @Environment(Hub.self) private var hub
+
+    private var words: String {
+        if isOnline { return "\(device.systemName) · \(hub.pulse.words(device.address))" }
+        return hub.asked.contains(device.id) ? "\(device.systemName) · \(ago(device.last))" : say("Wird gesucht …")
+    }
+
+    var body: some View { Text(words) }
 }
 
 struct DeviceActions: View {

@@ -24,7 +24,6 @@ extension Device {
         stage = all.filled("stage", stage)
         system = all.filled("system", system)
         version = all.filled("version", version)
-        milliseconds = all.filled("milliseconds", milliseconds)
         last = all.filled("last", last)
         user = all.filled("user", user)
         identity = all.filled("identity", identity)

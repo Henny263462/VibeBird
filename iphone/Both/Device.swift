@@ -37,7 +37,6 @@ struct Device: Codable, Identifiable, Hashable {
     var stage = false
     var system = ""
     var version = ""
-    var milliseconds = 0.0
     var last: Date?
     var user = ""
     var identity: String?
@@ -84,8 +83,6 @@ struct Device: Codable, Identifiable, Hashable {
         stage = found.stage
         if !found.system.isEmpty { system = found.system }
         if !found.version.isEmpty { version = found.version }
-        milliseconds = Double(found.milliseconds)
-        last = .now
     }
 
     func target(stage wanted: Bool, password: String?, key: String?) -> Target {

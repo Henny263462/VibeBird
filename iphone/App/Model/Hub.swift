@@ -29,6 +29,7 @@ final class Hub {
     let terminals = Terminals()
     let inbox = Inbox()
     let care = Care()
+    let pulse = Pulse()
     @ObservationIgnored private var drawers: [String: Drawer] = [:]
 
     init() {
@@ -112,14 +113,23 @@ final class Hub {
                 group.addTask { (address, try? await VibeBird.look(address: address)) }
             }
             for await (address, found) in group {
-                asked.insert(address)
+                if !asked.contains(address) { asked.insert(address) }
                 if let found, found.kind != .silent {
-                    online.insert(address)
-                    change(address) { $0.learn(found) }
-                } else {
+                    heard(found, from: address)
+                } else if online.contains(address) {
                     online.remove(address)
+                    if let seen = pulse.seen[address] { change(address) { $0.last = seen } }
                 }
             }
+        }
+    }
+
+    private func heard(_ found: Found, from address: String) {
+        pulse.beat(address, Double(found.milliseconds))
+        if !online.contains(address) { online.insert(address) }
+        change(address) { device in
+            device.learn(found)
+            if (device.last ?? .distantPast).timeIntervalSinceNow < -Pulse.keep { device.last = .now }
         }
     }
 
@@ -147,8 +157,8 @@ final class Hub {
                 devices.append(Device(address: peer.address, name: peer.name))
             }
         }
-        saved.devices = devices
-        saved.source = source
+        if saved.devices != devices { saved.devices = devices }
+        if saved.source != source { saved.source = source }
         listed = .now
         return devices.map(\.address).filter { !known.contains($0) }
     }
@@ -161,7 +171,9 @@ final class Hub {
         saved.devices.removeAll { $0.address == address }
         var device = Device(address: address, name: name.isEmpty ? address : name, nick: name, manual: true)
         device.learn(found)
+        device.last = .now
         saved.devices.append(device)
+        pulse.beat(address, Double(found.milliseconds))
         online.insert(address)
         asked.insert(address)
         if device.isOurs { await refresh() }
