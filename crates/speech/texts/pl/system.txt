@@ -63,3 +63,6 @@ NetBird {} startet nicht, {} läuft weiter. = NetBird {} się nie uruchamia, {} 
 Der NetBird-Dienst antwortet nicht. = Usługa NetBird nie odpowiada.
 {} hat keine gültige Signatur. = {} nie ma ważnego podpisu.
 VibeBird für Server\n\n  sudo vibebird-server install --user NAME --from ADRESSE[,ADRESSE]\n  sudo vibebird-server remove\n\n--user  Als dieser Benutzer öffnen sich Konsole und Dateien.\n--from  Nur diese NetBird-Adressen dürfen herein, ohne Passwort. = VibeBird dla serwerów\n\n  sudo vibebird-server install --user NAME --from ADRES[,ADRES]\n  sudo vibebird-server remove\n\n--user  Konsola i pliki otwierają się jako ten użytkownik.\n--from  Tylko te adresy NetBird mają wstęp, bez hasła.
+Der NetBird-Dienst läuft nicht. = Usługa NetBird nie działa.
+Der neue Dienst meldet {} statt {}. = Nowa usługa zgłasza {} zamiast {}.
+{} ist von {} statt von {} signiert. = {}: podpis {} zamiast {}.
