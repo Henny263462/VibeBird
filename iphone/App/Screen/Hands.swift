@@ -30,6 +30,7 @@ struct Hands {
     private var speed = CGVector.zero
     private var before = 0.0
     private var tapped = (time: 0.0, place: CGPoint.zero)
+    private var loose: (speed: CGVector, time: Double)?
 
     init() {}
 
@@ -45,7 +46,7 @@ struct Hands {
     mutating func down(_ places: [CGPoint], at time: Double) -> [Deed] {
         var deeds: [Deed] = []
         if state == .dragging { deeds.append(.drag(down: false, at: last)) }
-        if fingers == 0 { (state, began, most) = (.undecided, time, 0) }
+        if fingers == 0 { (state, began, most, loose) = (.undecided, time, 0, nil) }
         if state == .dragging || state == .held { state = .spent }
         if state == .moving || state == .scrolling { state = fingers == 0 ? state : .undecided }
         rest(places, time)
@@ -115,6 +116,9 @@ struct Hands {
             deeds.append(.drag(down: false, at: last))
             state = .spent
         }
+        if state == .scrolling, time - before < 0.05, hypot(speed.dx, speed.dy) > 120, !(finger && most == 2 && zoomed) {
+            loose = (speed, time)
+        }
         guard left == 0 else {
             if state != .undecided { state = .spent }
             fingers = left
@@ -127,9 +131,7 @@ struct Hands {
         switch was {
         case .undecided where time - began < 0.5: deeds += tap(time)
         case .held: deeds.append(.click(1, at: start))
-        case .scrolling where time - before < 0.05 && hypot(speed.dx, speed.dy) > 120 && !(finger && most == 2 && zoomed):
-            deeds.append(.fling(speed))
-        default: break
+        default: if let loose, time - loose.time < 0.12 { deeds.append(.fling(loose.speed)) }
         }
         return deeds
     }

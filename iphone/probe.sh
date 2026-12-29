@@ -17,13 +17,18 @@ xcrun simctl boot "$phone" 2>/dev/null || true
 xcrun simctl bootstatus "$phone" -b > /dev/null
 xcrun simctl status_bar "$phone" override --time 09:41 --batteryState charged --batteryLevel 100 --wifiBars 3
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+version="$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -1)"
 failed=0
 for look in light dark; do
   xcrun simctl ui "$phone" appearance "$look"
   name=$([ "$look" = light ] && echo hell || echo dunkel)
+  only=""
+  [ "$look" = dark ] && for test in PageTests/testStartAndDevice PageTests/testFiles PageTests/testTerminal PageTests/testSettings; do
+    only="$only -only-testing:VibeBirdTests/$test"
+  done
   TEST_RUNNER_LOOK="$name" xcodebuild -project VibeBird.xcodeproj -scheme VibeBird -destination "platform=iOS Simulator,name=$phone" \
     -derivedDataPath bau/daten -clonedSourcePackagesDirPath bau/pakete -skipPackagePluginValidation -skipMacroValidation \
-    -resultBundlePath "bau/ergebnis-$name.xcresult" test > "bau/probe-$name.log" 2>&1 || failed=1
+    -resultBundlePath "bau/ergebnis-$name.xcresult" MARKETING_VERSION="$version" $only test > "bau/probe-$name.log" 2>&1 || failed=1
   grep -E "error:|Test Case.*(passed|failed)" "bau/probe-$name.log" | sort -u | head -60 || true
   xcrun xcresulttool export attachments --path "bau/ergebnis-$name.xcresult" --output-path "bau/roh-$name" || true
   python3 bilder.py "bau/roh-$name" bau/bilder || true

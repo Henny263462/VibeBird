@@ -93,7 +93,7 @@ final class TerminalSession: Identifiable {
         shell = nil
         isOver = true
         line = "Beendet"
-        view.resignFirstResponder()
+        _ = view.resignFirstResponder()
         gate.leave()
     }
 

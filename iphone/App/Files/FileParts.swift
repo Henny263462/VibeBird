@@ -73,6 +73,7 @@ struct Crumbs: View {
                 .font(.subheadline)
                 .padding(.horizontal, 14)
             }
+            .defaultScrollAnchor(.trailing)
             .onAppear { reader.scrollTo(crumbs.count - 1, anchor: .trailing) }
         }
     }
@@ -110,6 +111,9 @@ struct Questions: ViewModifier {
     @Binding var removing: Item?
     @Binding var making: Bool
     @Binding var name: String
+    @Environment(Hub.self) private var hub
+
+    private var isTop: Bool { hub.path.last == .files(drawer.address, folder) }
 
     func body(content: Content) -> some View {
         content
@@ -136,7 +140,7 @@ struct Questions: ViewModifier {
             } message: { item in
                 Text(item.folder ? "Das geht nur bei leeren Ordnern und lässt sich nicht rückgängig machen." : "Das lässt sich nicht rückgängig machen.")
             }
-            .alert("Das ging nicht", isPresented: isOn(Bindable(drawer).problem)) {
+            .alert("Das ging nicht", isPresented: Binding(get: { isTop && drawer.problem != nil }, set: { if !$0, isTop { drawer.problem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(drawer.problem ?? "")

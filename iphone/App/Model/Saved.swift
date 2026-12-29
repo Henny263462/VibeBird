@@ -27,7 +27,7 @@ enum Touch: String, Codable, CaseIterable, Identifiable {
 
     var id: Self { self }
     var label: String { self == .pad ? "Mauspad" : "Finger" }
-    var symbol: String { self == .pad ? "cursorarrow.motionlines" : "hand.tap" }
+    var symbol: String { self == .pad ? "cursorarrow" : "hand.tap" }
 }
 
 struct ScreenPlan: Codable, Equatable {

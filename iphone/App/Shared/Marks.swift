@@ -13,6 +13,13 @@ struct SystemMark: View {
         }
     }
 
+    private var symbol: String {
+        let name = device.name.lowercased()
+        if device.isPhone { return "iphone" }
+        if name.contains("laptop") || name.contains("notebook") { return "laptopcomputer" }
+        return device.art == .plain || name.contains("server") ? "server.rack" : "desktopcomputer"
+    }
+
     private var color: Color {
         switch device.logo {
         case .windows: Color(hex: scheme == .dark ? 0x4CB0F5 : 0x0078D4)
@@ -29,7 +36,7 @@ struct SystemMark: View {
             if let asset {
                 Image(asset).resizable().scaledToFit()
             } else {
-                Image(systemName: device.isPhone ? "iphone" : "server.rack").resizable().scaledToFit()
+                Image(systemName: symbol).resizable().scaledToFit()
             }
         }
         .foregroundStyle(color)

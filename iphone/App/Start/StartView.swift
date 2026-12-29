@@ -60,6 +60,9 @@ struct StartView: View {
             } footer: {
                 if let source = hub.saved.source.flatMap(hub.device), let listed = hub.listed {
                     Text("Liste von \(source.title), \(ago(listed).lowercased())")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .listRowSeparator(.hidden)
                 }
             }
         }

@@ -132,7 +132,7 @@ final class Pane: UIView, UIKeyInput {
         CATransaction.setDisableActions(true)
         model.feed.layer.frame = fit.frame
         if let arrow {
-            let size = max(fit.scale, 0.42)
+            let size = max(fit.scale, 0.5)
             let tip = fit.point(at: model.spot)
             cursor.frame = CGRect(
                 x: tip.x - CGFloat(arrow.hotX) * size, y: tip.y - CGFloat(arrow.hotY) * size, width: CGFloat(arrow.width) * size,

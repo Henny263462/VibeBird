@@ -55,7 +55,7 @@ final class ScreenTests: Walk {
 
     func testOptions() {
         _ = openScreen()
-        app.buttons["Mehr"].tap()
+        app.buttons["mehr-bild"].firstMatch.tap()
         rest(1)
         snap("23-kuerzel")
         app.buttons["Einstellungen"].firstMatch.tap()
@@ -69,6 +69,12 @@ final class ScreenTests: Walk {
         XCUIDevice.shared.orientation = .landscapeLeft
         rest(3)
         snap("25-quer")
+        app.buttons["Tastatur"].tap()
+        wait(app.buttons["Strg"])
+        rest(1.5)
+        snap("27-quer-tastatur")
+        app.buttons["Tastatur schließen"].tap()
+        wait(app.buttons["Schließen"])
         XCUIDevice.shared.press(.home)
         rest(4)
         app.activate()

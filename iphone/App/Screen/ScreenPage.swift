@@ -15,14 +15,22 @@ struct ScreenPage: View {
 
     var body: some View {
         GeometryReader { space in
-            let wide = space.size.width > space.size.height
+            let whole = CGSize(
+                width: space.size.width + space.safeAreaInsets.leading + space.safeAreaInsets.trailing,
+                height: space.size.height + space.safeAreaInsets.top + space.safeAreaInsets.bottom
+            )
+            let wide = space.size.width > space.size.height && !model.isTyping
+            let beside = wide && (whole.width - whole.height * model.size.width / max(1, model.size.height)) / 2 >= 62
             ZStack {
-                PaneHost(model: model) { if wide, !model.isTyping { hidden = true } }.ignoresSafeArea().opacity(model.hasPicture ? 1 : 0)
+                PaneHost(model: model) { if wide, !beside { hidden = true } }.ignoresSafeArea().opacity(model.hasPicture ? 1 : 0)
                 if !model.hasPicture {
                     GateView(gate: model.gate, text: model.isBack ? "Die Verbindung kommt gleich wieder …" : "Der Bildschirm wird geholt …") { leave() }
                         .padding(.vertical, 20)
                 }
-                if model.hasPicture { controls(wide: wide) }
+                if model.hasPicture {
+                    controls(wide: wide, beside: beside)
+                    if beside { side }
+                }
             }
         }
         .background(Color.black.ignoresSafeArea())
@@ -45,7 +53,24 @@ struct ScreenPage: View {
         }
     }
 
-    private func controls(wide: Bool) -> some View {
+    private var side: some View {
+        HStack {
+            if isleRight { bar(wide: true, tall: true) }
+            Spacer()
+            if !isleRight { bar(wide: true, tall: true) }
+        }
+        .padding(.horizontal, 10)
+        .ignoresSafeArea()
+    }
+
+    private var scene: UIWindowScene? { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first }
+    private var isleRight: Bool { scene?.effectiveGeometry.interfaceOrientation == .landscapeLeft }
+
+    private func bar(wide: Bool, tall: Bool) -> some View {
+        ScreenBar(model: model, tall: tall, options: $options, turn: { turn(wide: wide) }, leave: leave)
+    }
+
+    private func controls(wide: Bool, beside: Bool) -> some View {
         VStack(alignment: wide && hidden ? .trailing : .center, spacing: 10) {
             HStack(alignment: .top) {
                 if model.plan.stats, let values = model.values { Values(values: values) }
@@ -58,6 +83,8 @@ struct ScreenPage: View {
             }
             if model.isTyping {
                 ScreenKeys(model: model)
+            } else if beside {
+                EmptyView()
             } else if wide, hidden {
                 Button("Leiste zeigen", systemImage: "slider.horizontal.3") { hidden = false }
                     .labelStyle(.iconOnly)
@@ -65,7 +92,7 @@ struct ScreenPage: View {
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
             } else {
-                ScreenBar(model: model, wide: wide, options: $options, turn: { turn(wide: wide) }, leave: leave)
+                bar(wide: wide, tall: false)
             }
         }
         .padding(.horizontal, 10)
@@ -88,7 +115,6 @@ struct ScreenPage: View {
     }
 
     private func rotate(_ way: UIInterfaceOrientationMask) {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: way))
     }
 
@@ -118,13 +144,14 @@ struct Values: View {
 
 struct ScreenBar: View {
     @Bindable var model: ScreenModel
-    let wide: Bool
+    let tall: Bool
     @Binding var options: Bool
     let turn: () -> Void
     let leave: () -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
+        let line = tall ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 2))
+        line {
             button("Schließen", "xmark", leave)
             button("Tastatur", "keyboard") { model.isTyping = true }
             button(model.plan.touch.label, model.plan.touch.symbol) { model.plan.touch = model.plan.touch == .pad ? .finger : .pad }
@@ -142,10 +169,11 @@ struct ScreenBar: View {
                 face("ellipsis")
             }
             .accessibilityLabel("Mehr")
+            .accessibilityIdentifier("mehr-bild")
         }
         .padding(5)
         .glassEffect(.regular.interactive(), in: .capsule)
-        .frame(maxWidth: 460)
+        .frame(maxWidth: tall ? 56 : 460)
     }
 
     private var monitors: some View {
