@@ -2,6 +2,7 @@
 
 mod account;
 mod assets;
+mod care;
 mod connect;
 #[cfg(feature = "demo")]
 mod demo;
@@ -10,6 +11,7 @@ mod files;
 mod hub;
 mod language;
 mod notice;
+mod power;
 mod reach;
 mod renew;
 mod saved;

@@ -7,6 +7,9 @@ struct DeviceView: View {
     @State private var renaming = false
     @State private var forgetting = false
     @State private var nick = ""
+    @State private var asked: Deed?
+
+    private var isOnline: Bool { hub.online.contains(address) }
 
     var body: some View {
         if let device = hub.device(address) { page(device) }
@@ -18,12 +21,17 @@ struct DeviceView: View {
             if device.isPhone {
                 Text(say("Handys lassen sich von außen nicht öffnen.")).foregroundStyle(.secondary).listRowSeparator(.hidden)
             } else {
+                if !isOnline, !device.wires.isEmpty { WakeButton(address: address).listRowSeparator(.hidden) }
                 actions(device).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
+            if let problem = hub.care.problems[address] {
+                Text(problem).font(.callout).foregroundStyle(.red).listRowSeparator(.hidden)
+            }
+            if isOnline { RunningSection(address: address) }
             Section(say("Verbindung")) {
                 Fact(label: say("Adresse"), text: device.address, mono: true)
-                Fact(label: say("Status"), text: hub.online.contains(address) ? say("Online") : say("Offline"))
-                if hub.online.contains(address) {
+                Fact(label: say("Status"), text: isOnline ? say("Online") : say("Offline"))
+                if isOnline {
                     Fact(label: say("Antwortzeit"), text: String(format: "%.0f ms", max(1, device.milliseconds)))
                 } else {
                     Fact(label: say("Zuletzt online"), text: ago(device.last))
@@ -37,6 +45,10 @@ struct DeviceView: View {
         }
         .listStyle(.plain)
         .refreshable { await hub.look(at: [address]) }
+        .task(id: isOnline && device.isCurrent && hub.isActive) {
+            if isOnline, device.isCurrent, hub.isActive { await hub.care.watch(address) }
+        }
+        .modifier(PowerQuestion(address: address, asked: $asked))
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) { ForEach(hub.sendings.filter { $0.address == address }) { SendingBar(sending: $0) } }
         }
@@ -44,6 +56,7 @@ struct DeviceView: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             Menu(say("Mehr"), systemImage: "ellipsis") {
+                if isOnline, device.isCurrent, device.hasScreen { PowerMenu(address: address, asked: $asked) }
                 Button(say("Umbenennen"), systemImage: "pencil") {
                     nick = device.title
                     renaming = true
@@ -93,7 +106,7 @@ struct DeviceView: View {
                 }
                 action(say("Konsole"), "terminal", main: !device.hasScreen) { hub.openTerminal(address) }
                 action(say("Dateien"), "folder", main: false) { hub.openFiles(address) }
-                if device.takesPost {
+                if device.isCurrent {
                     SendMenu(address: address) { face(say("Senden"), "paperplane", main: false) }
                         .modifier(Tile(main: false))
                 }

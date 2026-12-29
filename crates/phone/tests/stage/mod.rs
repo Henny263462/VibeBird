@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
-use vibebird_remote::{Came, Extra, HostKey, Mail, Meeting, Packed, Peer, answer};
+use vibebird_remote::{Came, Deed, Extra, HostKey, Lan, Mail, Meeting, Packed, Peer, Power, answer};
 use vibebird_screen::net::packet::{self, Packet, Pong};
 use vibebird_screen::net::split::{Shelf, split};
 use vibebird_screen::sound::{FRAME, opus::Packer};
@@ -56,6 +56,18 @@ impl Mail for Table {
     }
 }
 
+struct Button(Diary);
+
+impl Power for Button {
+    fn lans(&self) -> Vec<Lan> {
+        vec![Lan { mac: [2, 0, 0, 0, 0, 1], address: [192, 0, 2, 11].into(), prefix: 24 }]
+    }
+
+    fn act(&self, deed: Deed) {
+        self.0.lock().unwrap().push(format!("Taste {deed:?}"));
+    }
+}
+
 fn letters(folder: &Path) -> Vec<Packed> {
     let note = folder.join("Packliste.txt");
     std::fs::write(&note, "Zelt\nLampe\n").unwrap();
@@ -67,11 +79,12 @@ fn letters(folder: &Path) -> Vec<Packed> {
 pub async fn open(address: SocketAddr, folder: &Path, film: Film, peers: Vec<Peer>, diary: Diary) -> Result<()> {
     let key = HostKey::load_as(&folder.join("stage.key"), GREETING)?;
     let table = Table { folder: folder.into(), diary: diary.clone(), waiting: Mutex::new(letters(folder)) };
+    let power = Arc::new(Button(diary.clone()));
     let extra = Extra::new(move |meeting| {
         let (film, diary) = (film.clone(), diary.clone());
         tokio::spawn(async move { drop(show(meeting, film, diary).await) });
     });
-    answer(address, key, |_| true, extra.roster(move || peers.clone()).mail(Arc::new(table))).await;
+    answer(address, key, |_| true, extra.roster(move || peers.clone()).mail(Arc::new(table)).power(power)).await;
     Ok(())
 }
 

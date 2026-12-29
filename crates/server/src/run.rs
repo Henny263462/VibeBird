@@ -3,7 +3,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
-use vibebird_remote::{Extra, HOST_PORT, HostKey, answer};
+use vibebird_remote::{Extra, HOST_PORT, HostKey, Shells, answer};
 
 pub fn guests(from: &str) -> Result<Vec<IpAddr>, String> {
     let read = |word: &str| word.trim().parse::<IpAddr>().ok().filter(inside).ok_or(fill("{} ist keine NetBird-Adresse.", &[&word]));
@@ -28,6 +28,7 @@ pub fn run(from: &str) -> Result<(), String> {
     let key = HostKey::load(&folder.join("host.key")).map_err(|error| error.to_string())?;
     let runtime = tokio::runtime::Runtime::new().map_err(|error| error.to_string())?;
     runtime.block_on(async move {
+        let shells = Shells::default();
         loop {
             let Some(own) = own_address() else {
                 tokio::time::sleep(Duration::from_secs(3)).await;
@@ -35,7 +36,7 @@ pub fn run(from: &str) -> Result<(), String> {
             };
             println!("{}", fill("Erreichbar unter {}:{}", &[&own, &HOST_PORT]));
             let allowed = guests.clone();
-            let extra = Extra::default().roster(crate::roster::peers).mail(std::sync::Arc::new(crate::mail::Home));
+            let extra = Extra::default().roster(crate::roster::peers).mail(std::sync::Arc::new(crate::mail::Home)).shells(shells.clone());
             tokio::select! {
                 () = answer(SocketAddr::new(own, HOST_PORT), key.clone(), move |from| allowed.contains(&from), extra) => {}
                 () = moved(own) => {}

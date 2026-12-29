@@ -1,7 +1,7 @@
 use crate::saved::Met;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use vibebird_link::{Device, Network, Overview, Profile, State};
-use vibebird_remote::Kind;
+use vibebird_remote::{Kind, Lan};
 
 const DEVICES: [(&str, &str, bool, bool, f64); 6] = [
     ("Arbeitszimmer", "100.64.0.11", true, false, 4.2),
@@ -60,7 +60,12 @@ pub fn met(name: &str) -> Met {
         "Webserver" => "Ubuntu 24.04",
         _ => return Met::default(),
     };
-    Met { system: system.into(), version: env!("CARGO_PKG_VERSION").into(), last: crate::device::now() - 90_000 }
+    Met { system: system.into(), version: env!("CARGO_PKG_VERSION").into(), last: crate::device::now() - 90_000, lans: lans(name) }
+}
+
+fn lans(name: &str) -> Vec<Lan> {
+    let lan = Lan { mac: [2, 0, 0, 0, 0, 20], address: [203, 0, 113, 20].into(), prefix: 24 };
+    if name == "Wohnzimmer" { vec![lan] } else { Vec::new() }
 }
 
 pub fn kind(name: &str) -> Option<Kind> {

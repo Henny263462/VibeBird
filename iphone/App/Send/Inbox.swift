@@ -37,7 +37,7 @@ final class Inbox {
         #if DEBUG
         if Stage.isOn, !Stage.hasPost { return }
         #endif
-        for device in hub.devices where device.hasScreen && device.takesPost && hub.online.contains(device.id) {
+        for device in hub.devices where device.hasScreen && device.isCurrent && hub.online.contains(device.id) {
             Task { await empty(device) }
         }
     }
@@ -56,6 +56,7 @@ final class Inbox {
         defer { Task { await door.close() } }
         let identity = door.identity()
         hub?.change(device.address) { $0.identity = $0.identity ?? identity }
+        await hub?.care.learn(device.address, from: door)
         guard let post = try? await door.post() else { return }
         let letters = await post.letters()
         waiting.removeAll { $0.device.address == device.address }

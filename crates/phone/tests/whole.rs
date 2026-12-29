@@ -4,7 +4,7 @@ use stage::{Diary, Film, open};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use vibebird_phone::{Arrow, Door, Frame, Kind, Load, News, ScreenWatcher, ShellWatcher, Target, Trouble, Wish, look};
+use vibebird_phone::{Arrow, Deed, Door, Ending, Frame, Kind, Load, News, ScreenWatcher, ShellWatcher, Target, Trouble, Wish, look};
 use vibebird_remote::Peer;
 use vibebird_screen::words::{Codec, mark};
 
@@ -15,6 +15,8 @@ struct Notes {
     shapes: Mutex<Vec<Arrow>>,
     clips: Mutex<Vec<String>>,
     text: Mutex<String>,
+    past: Mutex<String>,
+    ended: Mutex<Option<Ending>>,
 }
 
 impl ScreenWatcher for Notes {
@@ -38,11 +40,18 @@ impl ScreenWatcher for Notes {
 }
 
 impl ShellWatcher for Notes {
+    fn past(&self, columns: u32, _: u32, data: Vec<u8>) {
+        assert_eq!(columns, 90);
+        self.past.lock().unwrap().push_str(&String::from_utf8_lossy(&data));
+    }
+
     fn output(&self, data: Vec<u8>) {
         self.text.lock().unwrap().push_str(&String::from_utf8_lossy(&data));
     }
 
-    fn ended(&self) {}
+    fn ended(&self, how: Ending) {
+        *self.ended.lock().unwrap() = Some(how);
+    }
 }
 
 async fn until(what: &str, ready: impl Fn() -> bool) {
@@ -99,12 +108,33 @@ async fn the_phone_uses_a_whole_device() {
     screen(&door, &diary).await;
     files(&door, folder.path()).await;
     post(&door, folder.path(), &diary).await;
-    let notes = Arc::new(Notes::default());
-    let shell = door.shell(80, 24, notes.clone()).await.unwrap();
-    shell.resize(90, 20);
-    until("Konsole", || !notes.text.lock().unwrap().is_empty()).await;
+    desk(&door, &diary).await;
+    shells(&door).await;
     door.close().await;
     until("zu", || door.is_closed()).await;
+}
+
+async fn desk(door: &Door, diary: &Diary) {
+    let lans = door.lans().await.unwrap();
+    assert_eq!((lans[0].mac.len(), lans[0].address.as_str()), (6, "192.0.2.11"));
+    assert!(!door.wake(lans).await.unwrap());
+    door.power(Deed::Lock).await.unwrap();
+    until("Sperren", || diary.lock().unwrap().iter().any(|line| line == "Taste Lock")).await;
+}
+
+async fn shells(door: &Door) {
+    let (first, second) = (Arc::new(Notes::default()), Arc::new(Notes::default()));
+    let shell = door.shell("eins".into(), 80, 24, first.clone()).await.unwrap();
+    shell.resize(90, 20);
+    until("Konsole", || !first.text.lock().unwrap().is_empty()).await;
+    let running = door.shells().await.unwrap();
+    assert_eq!((running.len(), running[0].id.as_str(), running[0].used), (1, "eins", true));
+    let again = door.shell("eins".into(), 90, 20, second.clone()).await.unwrap();
+    until("Verlauf", || !second.past.lock().unwrap().is_empty()).await;
+    until("Abgelöst", || *first.ended.lock().unwrap() == Some(Ending::Taken)).await;
+    again.finish();
+    until("Schluss", || *second.ended.lock().unwrap() == Some(Ending::Over)).await;
+    assert!(door.shells().await.unwrap().is_empty());
 }
 
 async fn screen(door: &Door, diary: &Diary) {

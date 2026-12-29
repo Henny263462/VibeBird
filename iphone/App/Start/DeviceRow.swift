@@ -60,8 +60,9 @@ extension Hub {
         visit = ScreenVisit(address: address)
     }
 
-    func openTerminal(_ address: String) {
-        let session = terminals.start(address, hub: self)
+    func openTerminal(_ address: String, running: Running? = nil) {
+        let known = terminals.all.first { $0.address == address && $0.name == running?.id }
+        let session = known ?? terminals.start(address, name: running?.id, hub: self)
         path.append(.terminal(address, session.id))
     }
 

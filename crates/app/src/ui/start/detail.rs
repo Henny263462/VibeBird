@@ -13,7 +13,10 @@ impl Start {
     pub(super) fn detail(&self, cx: &mut Context<Self>) -> Div {
         let side = div().w(px(296.)).flex_none().h_full().pt(px(12.)).pb(px(20.)).pl(px(22.)).pr(px(24.));
         match self.current(cx) {
-            Some(item) => side.child(self.who(&item, cx)).child(self.actions(&item, cx)).children(self.sendings(&item, cx)).child(self.facts(&item, cx)),
+            Some(item) => side.child(self.who(&item, cx)).child(self.actions(&item, cx)).children(self.power(&item, cx))
+                .children(self.sendings(&item, cx))
+                .children(self.running(&item, cx))
+                .child(self.facts(&item, cx)),
             None => side,
         }
     }
@@ -52,13 +55,14 @@ impl Start {
         if item.target.is_phone() {
             return space.child(div().text_size(px(13.)).text_color(c.mid).child(say("Handys lassen sich von außen nicht öffnen.")));
         }
-        let main = first(item);
+        let (main, rouses) = (first(item), Self::can_rouse(item));
+        let space = if rouses { space.child(self.rouse(item, cx)) } else { space };
         let lead = if item.target.desktop { Kind::Screen } else { Kind::Terminal };
         let all = [(Kind::Screen, "mon", say("Bildschirm")), (Kind::Terminal, "term", say("Konsole")), (Kind::Files, "folder", say("Dateien"))];
         let shown = all.into_iter().filter(|(kind, ..)| item.target.desktop || *kind != Kind::Screen);
         space.children(shown.map(|(kind, symbol, label)| {
             let target = item.target.clone();
-            let on = kind == lead;
+            let on = kind == lead && !rouses;
             let hover = if on { c.main_hover } else { c.hover };
             let color = if on { gpui::white() } else { c.text.into() };
             div()

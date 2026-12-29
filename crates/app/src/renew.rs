@@ -52,7 +52,7 @@ impl Hub {
                     if asked.is_none_or(|asked| asked.elapsed() > HOUR) {
                         asked = Some(Instant::now());
                         hub.look_for_news(cx);
-                    } else if cx.windows().is_empty() && !hub.reach.is_busy() && !hub.post.is_busy() {
+                    } else if cx.windows().is_empty() && !hub.reach.is_busy() && !hub.reach.has_shells() && !hub.post.is_busy() {
                         hub.renew(false, cx);
                     }
                 });

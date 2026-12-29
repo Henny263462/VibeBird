@@ -94,6 +94,12 @@ impl Tab {
         }
     }
 
+    pub fn finish(&self, cx: &Context<Main>) {
+        if let Self::Console(console, _) = self {
+            console.read(cx).finish();
+        }
+    }
+
     pub fn renew(&self, window: &mut Window, cx: &mut Context<Main>) {
         if self.is_live(cx) {
             return;
@@ -113,7 +119,7 @@ impl Tab {
 impl Main {
     pub(super) fn header(&self, window: &Window, cx: &mut Context<Self>) -> Div {
         let c = colors(cx);
-        let fresh = hub(cx).read(cx).saved.fresh;
+        let fresh = !hub(cx).read(cx).saved.legacy;
         let (home, symbol) = if fresh { (say("Start"), "home") } else { (say("Geräte"), "grid") };
         div()
             .h(px(46.))

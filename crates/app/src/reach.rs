@@ -6,13 +6,14 @@ use std::collections::HashSet;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, RwLock};
 use tokio::task::AbortHandle;
-use vibebird_remote::{Extra, HOST_PORT, HostKey, Meeting, Peer, answer};
+use vibebird_remote::{Extra, HOST_PORT, HostKey, Meeting, Peer, Shells, answer};
 
 #[derive(Default)]
 pub struct Reach {
     open: Option<(String, AbortHandle)>,
     welcome: Arc<RwLock<HashSet<IpAddr>>>,
     guests: Extra,
+    shells: Shells,
     roster: Arc<RwLock<Vec<Peer>>>,
     pub problem: Option<String>,
 }
@@ -26,6 +27,10 @@ impl Drop for Reach {
 impl Reach {
     pub fn is_busy(&self) -> bool {
         self.guests.is_busy()
+    }
+
+    pub fn has_shells(&self) -> bool {
+        !self.shells.is_empty()
     }
 
     pub fn switch(hub: &mut Hub, on: bool, cx: &mut Context<Hub>) {
@@ -59,6 +64,9 @@ impl Reach {
 
     fn set(hub: &mut Hub, on: bool, cx: &mut Context<Hub>) {
         hub.saved.reachable = on;
+        if !on {
+            hub.reach.shells.end_all();
+        }
         hub.saved.store();
         hub.reach.problem = None;
         Self::keep(hub);
@@ -95,6 +103,7 @@ impl Reach {
                 });
                 let roster = hub.reach.roster.clone();
                 let extra = extra.roster(move || roster.read().unwrap().clone()).mail(hub.post.letters.clone());
+                let extra = extra.power(Arc::new(crate::power::Own)).shells(hub.reach.shells.clone());
                 let answering = answer(SocketAddr::new(own, HOST_PORT), key, move |from| welcome.read().unwrap().contains(&from), extra.clone());
                 hub.reach.guests = extra;
                 hub.reach.open = Some((hub.own_address.clone(), hub.runtime.spawn(answering).abort_handle()));

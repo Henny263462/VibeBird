@@ -29,5 +29,6 @@ extension Device {
         user = all.filled("user", user)
         identity = all.filled("identity", identity)
         stageIdentity = all.filled("stageIdentity", stageIdentity)
+        wires = all.filled("wires", wires)
     }
 }

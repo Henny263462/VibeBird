@@ -6,8 +6,10 @@ import UIKit
 final class Terminals {
     var all: [TerminalSession] = []
 
-    func start(_ address: String, hub: Hub) -> TerminalSession {
-        let session = TerminalSession(address: address, hub: hub)
+    @ObservationIgnored private var left: Date?
+
+    func start(_ address: String, name: String?, hub: Hub) -> TerminalSession {
+        let session = TerminalSession(address: address, name: name, hub: hub)
         all.append(session)
         return session
     }
@@ -17,28 +19,45 @@ final class Terminals {
     }
 
     func close(_ id: UUID) {
-        find(id)?.end()
+        find(id)?.finish()
         all.removeAll { $0.id == id }
+    }
+
+    func changed(to active: Bool) {
+        guard active else { return left = .now }
+        let away = left.map { Date.now.timeIntervalSince($0) } ?? 0
+        left = nil
+        for session in all where session.isCut || away > 25 && session.lasts && !session.isOver { session.connect() }
     }
 }
 
 final class ShellEar: ShellWatcher, @unchecked Sendable {
     private weak var session: TerminalSession?
+    private let round: Int
 
-    init(_ session: TerminalSession) {
+    init(_ session: TerminalSession, _ round: Int) {
         self.session = session
+        self.round = round
+    }
+
+    private func tell(_ work: @escaping @MainActor (TerminalSession) -> Void) {
+        DispatchQueue.main.async { [weak session, round] in
+            MainActor.assumeIsolated {
+                if let session, session.round == round { work(session) }
+            }
+        }
+    }
+
+    func past(columns: UInt32, rows: UInt32, data: Data) {
+        tell { $0.replay(Int(columns), Int(rows), data) }
     }
 
     func output(data: Data) {
-        DispatchQueue.main.async { [weak session] in
-            MainActor.assumeIsolated { session?.show(data) }
-        }
+        tell { $0.show(data) }
     }
 
-    func ended() {
-        DispatchQueue.main.async { [weak session] in
-            MainActor.assumeIsolated { session?.closed() }
-        }
+    func ended(how: Ending) {
+        tell { $0.closed(how) }
     }
 }
 
@@ -46,19 +65,29 @@ final class ShellEar: ShellWatcher, @unchecked Sendable {
 final class TerminalSession: Identifiable {
     let id = UUID()
     let address: String
+    let name: String
     let gate: Gate
     var line = say("Läuft")
     var title = ""
     var isOver = false
+    var isCut = false
+    var reason = ""
     var control = false
     @ObservationIgnored let view: TerminalView
     @ObservationIgnored private var shell: Shell?
     @ObservationIgnored private var hands: TerminalHands?
     @ObservationIgnored private var size = (columns: 80, rows: 24)
-    @ObservationIgnored private var round = 0
+    @ObservationIgnored private(set) var round = 0
+    @ObservationIgnored private(set) var isQuiet = false
+    @ObservationIgnored private var begun = Date.now
+    @ObservationIgnored private weak var hub: Hub?
 
-    init(address: String, hub: Hub) {
+    var lasts: Bool { gate.device?.isCurrent ?? false }
+
+    init(address: String, name: String?, hub: Hub) {
         self.address = address
+        self.name = name ?? UUID().uuidString
+        self.hub = hub
         gate = Gate(address: address, hub: hub)
         view = TerminalView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
         view.inputAccessoryView = nil
@@ -73,12 +102,18 @@ final class TerminalSession: Identifiable {
     }
 
     func connect() {
-        isOver = false
+        (isOver, isCut, shell) = (false, false, nil)
         line = say("Verbindet …")
         round += 1
+        gate.leave()
+        let round = round
         gate.pass { [weak self] door in
             guard let self else { return }
-            shell = try await door.shell(columns: UInt32(size.columns), rows: UInt32(size.rows), watcher: ShellEar(self))
+            let known = lasts ? name : ""
+            let opened = try await door.shell(id: known, columns: UInt32(size.columns), rows: UInt32(size.rows), watcher: ShellEar(self, round))
+            guard self.round == round, !isOver else { return }
+            shell = opened
+            begun = .now
             line = say("Läuft")
             shell?.resize(columns: UInt32(size.columns), rows: UInt32(size.rows))
         }
@@ -88,18 +123,39 @@ final class TerminalSession: Identifiable {
         view.feed(byteArray: ArraySlice(data))
     }
 
-    func closed() {
-        guard shell != nil else { return }
+    func replay(_ columns: Int, _ rows: Int, _ data: Data) {
+        isQuiet = true
+        defer { isQuiet = false }
+        let terminal = view.getTerminal()
+        terminal.resize(cols: columns, rows: rows)
+        terminal.resetToInitialState()
+        view.feed(byteArray: ArraySlice(data))
+        terminal.resize(cols: size.columns, rows: size.rows)
+        view.feed(byteArray: [])
+    }
+
+    func closed(_ how: Ending) {
+        if how == .cut, lasts, begun.timeIntervalSinceNow < -5 {
+            guard hub?.isActive == true else { return isCut = true }
+            return connect()
+        }
         shell = nil
         isOver = true
         line = say("Beendet")
+        reason = how == .taken && lasts ? say("Diese Konsole ist jetzt auf einem anderen Gerät offen.") : say("Die Verbindung ist zu Ende.")
         _ = view.resignFirstResponder()
         gate.leave()
     }
 
-    func end() {
-        shell = nil
-        gate.leave()
+    func finish() {
+        round += 1
+        guard let shell else { return gate.leave() }
+        shell.finish()
+        self.shell = nil
+        Task { [gate] in
+            try? await Task.sleep(for: .milliseconds(600))
+            gate.leave()
+        }
     }
 
     func resized(_ columns: Int, _ rows: Int) {
@@ -108,6 +164,7 @@ final class TerminalSession: Identifiable {
     }
 
     func send(_ data: ArraySlice<UInt8>) {
+        guard !isQuiet else { return }
         shell?.send(data: Data(data))
         if control != view.controlModifier { control = view.controlModifier }
     }
@@ -189,11 +246,11 @@ final class TerminalHands: TerminalViewDelegate {
     }
 
     func bell(source: TerminalView) {
-        MainActor.assumeIsolated { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+        tell { if !$0.isQuiet { UIImpactFeedbackGenerator(style: .soft).impactOccurred() } }
     }
 
     func clipboardCopy(source: TerminalView, content: Data) {
-        UIPasteboard.general.string = String(data: content, encoding: .utf8)
+        tell { if !$0.isQuiet { UIPasteboard.general.string = String(data: content, encoding: .utf8) } }
     }
 
     func clipboardRead(source: TerminalView) -> Data? { nil }

@@ -14,12 +14,12 @@ async fn main() {
     let place = Place::remote(&session).await.unwrap();
     let start = place.start().await.unwrap();
     println!("{start}: {} Einträge, /etc: {}", place.list(&start).await.unwrap().len(), place.list("/etc").await.unwrap().len());
-    let (shell, mut output) = Shell::open(&session, 100, 30).await.unwrap();
+    let (shell, mut output) = Shell::open(&session, "", 100, 30).await.unwrap();
     shell.send("echo $((40+2)) $TERM; exit\n");
     let mut text = String::new();
     let _ = timeout(Duration::from_secs(10), async {
         while let Some(data) = output.recv().await {
-            text += &String::from_utf8_lossy(&data);
+            text += &String::from_utf8_lossy(data.data());
         }
     })
     .await;

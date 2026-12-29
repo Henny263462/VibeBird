@@ -44,7 +44,7 @@ impl Main {
     fn follow(&mut self, hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) {
         let now = hub.read(cx);
         let (signed_in, off, rounds) = (now.is_home(), now.phase == Phase::Off, now.rounds);
-        if self.offered != now.news || self.signed_in != signed_in || now.saved.fresh {
+        if self.offered != now.news || self.signed_in != signed_in || !now.saved.legacy {
             self.offered = now.news.clone();
             cx.notify();
         }
@@ -83,7 +83,7 @@ impl Main {
     }
 
     pub fn close(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
-        self.tabs.remove(index);
+        self.tabs.remove(index).finish(cx);
         let next = match self.active {
             Some(active) if active > index => Some(active - 1),
             Some(active) if active == index => index.checked_sub(1),
@@ -122,7 +122,7 @@ impl Render for Main {
         let content = match self.active.and_then(|index| self.tabs.get(index)) {
             _ if !self.signed_in => self.login.clone().into_any_element(),
             Some(tab) => tab.view(),
-            None if hub(cx).read(cx).saved.fresh => self.start.clone().into_any_element(),
+            None if !hub(cx).read(cx).saved.legacy => self.start.clone().into_any_element(),
             None => self.devices.clone().into_any_element(),
         };
         div()

@@ -1,13 +1,16 @@
+use crate::desk::DESK;
+use crate::host_desk::{Power, attend};
 use crate::host_files::Shelf;
 use crate::host_mail::{Mail, hand_out, receive};
-use crate::host_shell::Terminal;
+use crate::kept::{Seated, Shells};
 use crate::roster::{Peer, tell};
 use crate::send::{FETCH, GIVE};
+use crate::shell::NAME;
 use crate::{HOST_USER, Result};
 use russh::keys::ssh_key::rand_core::UnwrapErr;
 use russh::keys::{Algorithm, PrivateKey, load_secret_key};
 use russh::server::{Auth, ChannelOpenHandle, Config, Handler, Msg, Session};
-use russh::{Channel, ChannelId, ChannelStream, MethodKind, MethodSet, Pty, SshId};
+use russh::{Channel, ChannelId, ChannelStream, MethodKind, MethodSet, Pty, Sig, SshId};
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::path::Path;
@@ -29,6 +32,8 @@ pub struct Extra {
     only_screen: bool,
     roster: Option<Arc<dyn Fn() -> Vec<Peer> + Send + Sync>>,
     mail: Option<Arc<dyn Mail>>,
+    pub(crate) power: Option<Arc<dyn Power>>,
+    pub(crate) shells: Shells,
     visits: Arc<AtomicUsize>,
 }
 
@@ -47,6 +52,14 @@ impl Extra {
 
     pub fn mail(self, mail: Arc<dyn Mail>) -> Self {
         Self { mail: Some(mail), ..self }
+    }
+
+    pub fn power(self, power: Arc<dyn Power>) -> Self {
+        Self { power: Some(power), ..self }
+    }
+
+    pub fn shells(self, shells: Shells) -> Self {
+        Self { shells, ..self }
     }
 
     pub fn is_busy(&self) -> bool {
@@ -120,7 +133,8 @@ struct Guest {
     channels: HashMap<ChannelId, Channel<Msg>>,
     visits: HashMap<ChannelId, Visit>,
     sizes: HashMap<ChannelId, (u16, u16)>,
-    terminals: HashMap<ChannelId, Terminal>,
+    names: HashMap<ChannelId, String>,
+    terminals: HashMap<ChannelId, Seated>,
     ends: Option<(IpAddr, IpAddr)>,
     extra: Extra,
 }
@@ -159,14 +173,28 @@ impl Handler for Guest {
         session.channel_success(channel)
     }
 
+    async fn env_request(&mut self, channel: ChannelId, name: &str, value: &str, _: &mut Session) -> std::result::Result<(), Self::Error> {
+        let good = (1..=64).contains(&value.len()) && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+        if name == NAME && good {
+            self.names.insert(channel, value.to_string());
+        }
+        Ok(())
+    }
+
+    async fn signal(&mut self, channel: ChannelId, _: Sig, _: &mut Session) -> std::result::Result<(), Self::Error> {
+        self.terminals.get(&channel).into_iter().for_each(|seat| seat.terminal.end());
+        Ok(())
+    }
+
     async fn shell_request(&mut self, channel: ChannelId, session: &mut Session) -> std::result::Result<(), Self::Error> {
         if self.extra.only_screen {
             return session.channel_failure(channel);
         }
         let size = self.sizes.get(&channel).copied().unwrap_or((80, 24));
-        match Terminal::open(size, channel, session.handle(), self.visits.remove(&channel)) {
-            Ok(terminal) => {
-                self.terminals.insert(channel, terminal);
+        let (id, visit) = (self.names.remove(&channel), self.visits.remove(&channel));
+        match self.extra.shells.join(id, size, channel, visit, session) {
+            Ok(seat) => {
+                self.terminals.insert(channel, seat);
                 session.channel_success(channel)
             }
             Err(_) => session.channel_failure(channel),
@@ -192,6 +220,11 @@ impl Handler for Guest {
                 }
                 None => session.channel_failure(channel),
             },
+            Some(open) if name == DESK && !self.extra.only_screen => {
+                session.channel_success(channel)?;
+                tokio::spawn(attend(open.into_stream(), self.extra.clone()));
+                Ok(())
+            }
             Some(open) if name == GIVE || name == FETCH => match (&self.extra.mail, self.ends) {
                 (Some(mail), Some((_, peer))) if !self.extra.only_screen => {
                     session.channel_success(channel)?;
@@ -215,8 +248,8 @@ impl Handler for Guest {
     }
 
     async fn data(&mut self, channel: ChannelId, data: &[u8], _: &mut Session) -> std::result::Result<(), Self::Error> {
-        if let Some(terminal) = self.terminals.get(&channel) {
-            terminal.send(data.to_vec());
+        if let Some(seat) = self.terminals.get(&channel) {
+            seat.terminal.send(data.to_vec());
         }
         Ok(())
     }
@@ -230,8 +263,8 @@ impl Handler for Guest {
         _: u32,
         _: &mut Session,
     ) -> std::result::Result<(), Self::Error> {
-        if let Some(terminal) = self.terminals.get(&channel) {
-            terminal.resize((small(columns), small(rows)));
+        if let Some(seat) = self.terminals.get(&channel) {
+            seat.terminal.resize((small(columns), small(rows)));
         }
         Ok(())
     }

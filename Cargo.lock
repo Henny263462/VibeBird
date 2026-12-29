@@ -7444,6 +7444,7 @@ version = "0.8.0"
 dependencies = [
  "dirs",
  "getrandom 0.4.4",
+ "if-addrs",
  "portable-pty",
  "russh",
  "russh-sftp",
@@ -7452,6 +7453,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.27",
  "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

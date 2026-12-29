@@ -31,7 +31,7 @@ for look in $looks; do
   name=$([ "$look" = light ] && echo hell || echo dunkel)
   only=""
   [ "$look" = dark ] && for test in PageTests/testStartAndDevice PageTests/testFiles PageTests/testTerminal PageTests/testSettings \
-    PostTests/testShareMenu PostTests/testClipboard PostTests/testArrived; do
+    PostTests/testShareMenu PostTests/testClipboard PostTests/testArrived CareTests/testLastingConsole; do
     only="$only -only-testing:VibeBirdTests/$test"
   done
   TEST_RUNNER_LOOK="$name" xcodebuild -project VibeBird.xcodeproj -scheme VibeBird -destination "platform=iOS Simulator,name=$phone" \

@@ -16,23 +16,11 @@ impl Settings {
         let (reachable, stay, ready) = (hub.saved.reachable, !hub.saved.drop_on_quit, hub.phase == Phase::Ready);
         let (stage, trouble) = (system::has_stage(), hub.reach.problem.clone());
         let account = format!("{} · {} · {}", hub.own_name, hub.own_address, hub.server.trim_start_matches("https://"));
-        let (autostart, updates, fresh) = (self.autostart, !hub.saved.manual_updates, hub.saved.fresh);
+        let (autostart, updates, legacy) = (self.autostart, !hub.saved.manual_updates, hub.saved.legacy);
         div()
             .child(title("VibeBird", c))
             .child(line(say("Farben"), say("Wie Windows, immer dunkel oder immer hell."), self.looks(c, cx), c))
             .child(self.language(c, cx))
-            .child(line(
-                say("Neues Design (Vorschau)"),
-                say("Eine aufgeräumte Startseite, und NetBird lässt sich oben rechts trennen und verbinden."),
-                switch("fresh", fresh, c).on_click(cx.listener(move |settings, _, _, cx| {
-                    settings.hub.update(cx, |hub, cx| {
-                        hub.saved.fresh = !fresh;
-                        hub.saved.store();
-                        cx.notify();
-                    });
-                })),
-                c,
-            ))
             .child(line(
                 say("Für deine Geräte erreichbar"),
                 say("Geräte in deinem NetBird dürfen hier Bildschirm, Konsole und Dateien öffnen, ohne dass du zustimmst."),
@@ -66,6 +54,18 @@ impl Settings {
                 switch("updates", updates, c).on_click(cx.listener(move |settings, _, _, cx| {
                     settings.hub.update(cx, |hub, cx| {
                         hub.saved.manual_updates = updates;
+                        hub.saved.store();
+                        cx.notify();
+                    });
+                })),
+                c,
+            ))
+            .child(line(
+                say("Altes Design verwenden"),
+                say("Zeigt wieder die frühere Startseite mit den großen Kacheln."),
+                switch("legacy", legacy, c).on_click(cx.listener(move |settings, _, _, cx| {
+                    settings.hub.update(cx, |hub, cx| {
+                        hub.saved.legacy = !legacy;
                         hub.saved.store();
                         cx.notify();
                     });

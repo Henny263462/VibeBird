@@ -1,5 +1,6 @@
 mod detail;
 mod power;
+mod rest;
 
 pub use power::{Cover, Menu};
 
@@ -17,6 +18,8 @@ pub struct Start {
     hub: Entity<Hub>,
     chosen: Option<String>,
     copied: bool,
+    more: bool,
+    sure: Option<vibebird_remote::Deed>,
     search: Entity<InputState>,
     _watch: Vec<Subscription>,
 }
@@ -73,7 +76,7 @@ impl Start {
                 _ => {}
             }),
         ];
-        Self { hub, chosen: None, copied: false, search, _watch: watch }
+        Self { hub, chosen: None, copied: false, more: false, sure: None, search, _watch: watch }
     }
 
     fn shown(&self, cx: &Context<Self>) -> Vec<Item> {
@@ -140,7 +143,7 @@ impl Start {
             .when(item.linked, |row| row.child(div().min_w(px(54.)).text_right().text_size(px(13.)).text_color(c.ok).child(item.state())))
             .on_click(cx.listener(move |start, event: &ClickEvent, _, cx| {
                 start.chosen = Some(address.clone());
-                start.copied = false;
+                (start.copied, start.more, start.sure) = (false, false, None);
                 if let (2, Some(kind)) = (event.click_count(), kind) {
                     cx.emit(Open(target.clone(), kind));
                 }

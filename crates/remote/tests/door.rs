@@ -29,7 +29,7 @@ async fn door_greets_refuses_strangers_and_cuts_when_closed() {
     assert!(!about.system.is_empty() && !about.version.is_empty());
     assert_eq!(kind, if cfg!(windows) { Kind::Desktop } else { Kind::Server });
     let session = enter().await.unwrap();
-    let (_shell, mut output) = Shell::open(&session, 80, 24).await.unwrap();
+    let (_shell, mut output) = Shell::open(&session, "", 80, 24).await.unwrap();
     assert!(timeout(Duration::from_secs(20), output.recv()).await.unwrap().is_some());
     open.abort();
     timeout(Duration::from_secs(5), async { while output.recv().await.is_some() {} }).await.unwrap();

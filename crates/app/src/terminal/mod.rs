@@ -2,6 +2,7 @@ mod boxes;
 mod find;
 mod foot;
 mod keys;
+mod lasting;
 mod links;
 mod mouse;
 mod paint;
@@ -24,8 +25,10 @@ use gpui::{
 use screen::{Screen, Size};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc::Receiver;
-use vibebird_remote::{Session, Shell};
+use vibebird_remote::{Output, Session, Shell};
 use vibebird_speech::heard;
+
+pub use lasting::is_open;
 
 const BATCH: usize = 256 * 1024;
 
@@ -51,6 +54,7 @@ pub struct Console {
     last_cell: (usize, usize),
     turned: f32,
     round: u64,
+    name: lasting::Name,
 }
 
 impl EventEmitter<Open> for Console {}
@@ -79,6 +83,7 @@ impl Console {
             last_cell: (0, 0),
             turned: 0.,
             round: 0,
+            name: lasting::Name::new(hub(cx).update(cx, |hub, _| hub.resume.take())),
         };
         console.knock(window, cx);
         console
@@ -108,7 +113,8 @@ impl Console {
         let hub = hub.read(cx);
         self.user = hub.saved.known.get(&self.target.address).map(|known| known.user.clone()).unwrap_or_default();
         let size = self.screen.size;
-        let opening = hub.runtime.spawn(async move { Shell::open(&session, size.columns as u32, size.rows as u32).await });
+        let id = if self.target.vibebird { self.name.0.clone() } else { String::new() };
+        let opening = hub.runtime.spawn(async move { Shell::open(&session, &id, size.columns as u32, size.rows as u32).await });
         cx.spawn_in(window, async move |this, cx| {
             let opened = opening.await;
             let _ = this.update_in(cx, |console, window, cx| {
@@ -118,7 +124,7 @@ impl Console {
                         shell.resize(console.screen.size.columns as u32, console.screen.size.rows as u32);
                         console.shell = Some(shell);
                         window.focus(&console.focus, cx);
-                        console.listen(output, cx);
+                        console.listen(output, window, cx);
                     }
                     Ok(Err(error)) => console.say(&heard(&error.to_string())),
                     Err(error) => console.say(&heard(&error.to_string())),
@@ -129,15 +135,28 @@ impl Console {
         .detach();
     }
 
-    fn listen(&mut self, mut output: Receiver<Vec<u8>>, cx: &mut Context<Self>) {
+    fn listen(&mut self, mut output: Receiver<Output>, window: &mut Window, cx: &mut Context<Self>) {
         self.round += 1;
         let round = self.round;
-        cx.spawn(async move |this, cx| {
-            while let Some(mut data) = output.recv().await {
-                while data.len() < BATCH
-                    && let Ok(more) = output.try_recv()
-                {
-                    data.extend(more);
+        cx.spawn_in(window, async move |this, cx| {
+            let mut next = None;
+            while let Some(shown) = match next.take() {
+                Some(shown) => Some(shown),
+                None => output.recv().await,
+            } {
+                let mut data = match shown {
+                    Output::Fresh(data) => data,
+                    Output::Past { columns, rows, data } => {
+                        let _ = this.update(cx, |console, cx| if console.round == round { console.replay(columns, rows, &data, cx) });
+                        continue;
+                    }
+                };
+                while data.len() < BATCH && next.is_none() {
+                    match output.try_recv() {
+                        Ok(Output::Fresh(more)) => data.extend(more),
+                        Ok(past) => next = Some(past),
+                        Err(_) => break,
+                    }
                 }
                 let shown = this.update(cx, |console, cx| {
                     let current = console.round == round;
@@ -151,10 +170,9 @@ impl Console {
                 }
                 cx.background_executor().timer(Duration::from_millis(1)).await;
             }
-            let _ = this.update(cx, |console, cx| {
+            let _ = this.update_in(cx, |console, window, cx| {
                 if console.round == round {
-                    console.shell = None;
-                    cx.notify();
+                    console.ended(window, cx);
                 }
             });
         })

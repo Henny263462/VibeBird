@@ -26,6 +26,7 @@ pub struct Met {
     pub system: String,
     pub version: String,
     pub last: u64,
+    pub lans: Vec<vibebird_remote::Lan>,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -69,7 +70,7 @@ pub struct Saved {
     pub manual_updates: bool,
     pub known: BTreeMap<String, Known>,
     pub recent: Vec<String>,
-    pub fresh: bool,
+    pub legacy: bool,
     pub met: BTreeMap<String, Met>,
     pub pen: Pen,
     pub hidden_files: bool,

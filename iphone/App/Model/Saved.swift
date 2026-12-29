@@ -77,7 +77,7 @@ struct Saved: Codable {
     func store() {
         try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
         try? JSONEncoder().encode(self).write(to: Self.file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        Card(devices: devices.filter(\.takesPost), language: Speech.code).store()
+        Card(devices: devices.filter(\.isCurrent), language: Speech.code).store()
     }
 }
 

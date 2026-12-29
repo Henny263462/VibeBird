@@ -51,6 +51,8 @@ pub struct Hub {
     pub(crate) flow: Option<Task<()>>,
     pub(crate) seen: HashMap<String, Seen>,
     pub(crate) comeback: Option<Instant>,
+    pub(crate) cares: crate::care::Cares,
+    pub resume: Option<String>,
     pub rounds: u64,
     networks: Option<u64>,
     lost: Option<Instant>,
@@ -103,6 +105,8 @@ impl Hub {
                 flow: None,
                 seen: HashMap::new(),
                 comeback: None,
+                cares: HashMap::new(),
+                resume: None,
                 rounds: 0,
                 networks: None,
                 lost: None,
@@ -133,6 +137,7 @@ impl Hub {
                     Reach::keep(hub);
                     if visible && hub.phase == Phase::Ready {
                         hub.scout(cx);
+                        hub.care(cx);
                     }
                     changed.then(|| hub.ask(|net| async move { Ok((net.networks().await?, net.config().await?)) }))
                 });
@@ -199,8 +204,8 @@ impl Hub {
     pub fn is_home(&self) -> bool {
         match self.phase {
             Phase::Ready => true,
-            Phase::Off => self.saved.fresh,
-            Phase::Starting => self.saved.fresh && !self.own_address.is_empty(),
+            Phase::Off => !self.saved.legacy,
+            Phase::Starting => !self.saved.legacy && !self.own_address.is_empty(),
             _ => false,
         }
     }
@@ -222,6 +227,7 @@ impl Hub {
             self.rounds += 1;
         } else {
             self.sessions.clear();
+            self.cares.clear();
             self.networks = None;
         }
         crate::notice::tell(self, &phase, cx);

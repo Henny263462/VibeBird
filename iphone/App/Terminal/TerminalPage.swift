@@ -60,7 +60,7 @@ struct TerminalStage: View {
     @ViewBuilder private var foot: some View {
         if session.isOver {
             HStack {
-                Text(say("Die Verbindung ist zu Ende.")).font(.callout)
+                Text(session.reason).font(.callout)
                 Spacer()
                 Button(say("Neu verbinden")) { session.connect() }.buttonStyle(.glassProminent)
             }

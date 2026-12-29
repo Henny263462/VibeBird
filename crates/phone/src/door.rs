@@ -114,8 +114,8 @@ impl Door {
         Ok(all.into_iter().map(|peer| Peer { name: peer.name, address: peer.address, linked: peer.linked, own: peer.own }).collect())
     }
 
-    pub async fn shell(&self, columns: u32, rows: u32, watcher: Arc<dyn ShellWatcher>) -> Result<Arc<Shell>, Trouble> {
-        Shell::open(&self.session, columns, rows, watcher).await
+    pub async fn shell(&self, id: String, columns: u32, rows: u32, watcher: Arc<dyn ShellWatcher>) -> Result<Arc<Shell>, Trouble> {
+        Shell::open(&self.session, &id, (columns, rows), watcher).await
     }
 
     pub async fn files(&self) -> Result<Arc<Files>, Trouble> {

@@ -18,13 +18,13 @@ fn guest() -> Access {
 async fn terminal_answers_and_resizes() {
     let folder = tempfile::tempdir().unwrap();
     let session = join(folder.path(), guest()).await.unwrap();
-    let (shell, mut output) = Shell::open(&session, 80, 24).await.unwrap();
+    let (shell, mut output) = Shell::open(&session, "", 80, 24).await.unwrap();
     shell.resize(100, 30);
     shell.send("echo vibe$((20+22))bird\r");
     let mut text = String::new();
     let found = timeout(Duration::from_secs(30), async {
         while let Some(data) = output.recv().await {
-            text.push_str(&String::from_utf8_lossy(&data));
+            text.push_str(&String::from_utf8_lossy(data.data()));
             if text.contains("\x1b[6n") {
                 shell.send("\x1b[1;1R");
                 text = text.replace("\x1b[6n", "");
@@ -51,7 +51,7 @@ async fn host_knows_when_guests_are_gone() {
     tokio::spawn(async move { serve(far, &key, None, shared).await });
     let session = Session::open(near, &guest()).await.unwrap();
     assert!(!extra.is_busy());
-    let shell = Shell::open(&session, 80, 24).await.unwrap();
+    let shell = Shell::open(&session, "", 80, 24).await.unwrap();
     let files = Place::remote(&session).await.unwrap();
     assert!(extra.is_busy());
     drop(shell);
@@ -59,7 +59,7 @@ async fn host_knows_when_guests_are_gone() {
     assert!(extra.is_busy());
     drop(files);
     calm(&extra).await;
-    let (shell, _output) = Shell::open(&session, 80, 24).await.unwrap();
+    let (shell, _output) = Shell::open(&session, "", 80, 24).await.unwrap();
     assert!(extra.is_busy());
     shell.send(if cfg!(windows) { "\x1b[1;1Rexit\r" } else { "exit\r" });
     calm(&extra).await;

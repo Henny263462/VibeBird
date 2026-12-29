@@ -22,10 +22,13 @@ final class Hub {
     var ownAddress: String?
     var isLooking = false
     var listed: Date?
-    var isActive = true
+    var isActive = true {
+        didSet { if isActive != oldValue { terminals.changed(to: isActive) } }
+    }
     var sendings: [Sending] = []
     let terminals = Terminals()
     let inbox = Inbox()
+    let care = Care()
     @ObservationIgnored private var drawers: [String: Drawer] = [:]
 
     init() {
@@ -37,6 +40,7 @@ final class Hub {
         saved.store()
         ownAddress = Hub.address()
         inbox.hub = self
+        care.hub = self
         Drawer.sweep()
     }
 

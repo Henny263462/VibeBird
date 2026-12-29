@@ -22,6 +22,12 @@ enum Art: String, Codable {
     }
 }
 
+struct Wire: Codable, Hashable {
+    var mac: [UInt8]
+    var address: String
+    var prefix: UInt8
+}
+
 struct Device: Codable, Identifiable, Hashable {
     var address: String
     var name: String
@@ -36,13 +42,14 @@ struct Device: Codable, Identifiable, Hashable {
     var user = ""
     var identity: String?
     var stageIdentity: String?
+    var wires: [Wire] = []
 
     var id: String { address }
     var title: String { nick.isEmpty ? name : nick }
     var isOurs: Bool { art == .desktop || art == .server }
     var hasScreen: Bool { art == .desktop }
 
-    var takesPost: Bool {
+    var isCurrent: Bool {
         let parts = version.split(separator: ".").map { Int($0) ?? 0 } + [0, 0]
         return isOurs && (parts[0], parts[1]) >= (0, 9)
     }

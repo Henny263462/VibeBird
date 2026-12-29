@@ -99,7 +99,7 @@ impl Seen {
     pub fn learned(&self, met: &Met) -> Option<Met> {
         let now = now();
         let fresh = !self.about.system.is_empty() && (self.about.system != met.system || self.about.version != met.version);
-        let met = if fresh { Met { system: self.about.system.clone(), version: self.about.version.clone(), last: met.last } } else { met.clone() };
+        let met = if fresh { Met { system: self.about.system.clone(), version: self.about.version.clone(), ..met.clone() } } else { met.clone() };
         (self.alive && (fresh || now > met.last + 300)).then_some(Met { last: now, ..met })
     }
 
