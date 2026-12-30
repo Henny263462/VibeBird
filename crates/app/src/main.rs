@@ -82,13 +82,6 @@ fn main() {
         send::install(cx);
         cx.set_quit_mode(QuitMode::Explicit);
         Hub::install(handle, cx);
-        cx.on_window_closed(|cx, _| {
-            let needed = hub(cx).read(cx).saved.reachable || hub(cx).read(cx).post.is_busy();
-            if cx.windows().is_empty() && !needed {
-                leave(cx);
-            }
-        })
-        .detach();
         tray::install(calls, cx);
         listen(called, cx);
         if sending {

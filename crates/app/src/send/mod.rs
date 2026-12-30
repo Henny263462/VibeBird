@@ -182,9 +182,6 @@ impl Hub {
             })
             .detach();
         }
-        if cx.windows().is_empty() && !self.saved.reachable && !self.post.is_busy() {
-            cx.defer(crate::leave);
-        }
     }
 
     pub fn forget(&mut self, id: &str, cx: &mut Context<Self>) {
