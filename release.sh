@@ -17,5 +17,6 @@ python licenses/collect.py > "$out/licenses.txt"
 command -v cygpath > /dev/null && key="$(cygpath -m "$key")"
 cargo run -q -p vibebird-update --example release -- sign "$key" "$version" "$out/update.txt" \
   "$out/VibeBird-Setup.exe" "$out/vibebird-service.exe" "$out/vibebird-server"
+gh release download --pattern sidestore.json --dir "$out"
 git push origin HEAD
 gh release create "v$version" "$out"/* --target "$(git rev-parse HEAD)" --title "VibeBird $version" --notes-file notes.md
