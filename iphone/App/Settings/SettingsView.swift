@@ -36,8 +36,8 @@ struct SettingsView: View {
                 }
                 Section(say("Über VibeBird")) {
                     Fact(label: say("Version"), text: version)
-                    Link(say("Quelltext auf GitHub"), destination: URL(string: "https://github.com/Henny263462/VibeBird")!)
-                    Link(say("Lizenz AGPL-3.0"), destination: URL(string: "https://github.com/Henny263462/VibeBird/blob/main/LICENSE")!)
+                    Link(say("Quelltext auf GitHub"), destination: URL(string: "https://github.com/henny-apps/VibeBird")!)
+                    Link(say("Lizenz AGPL-3.0"), destination: URL(string: "https://github.com/henny-apps/VibeBird/blob/main/LICENSE")!)
                     NavigationLink(say("Verwendete Software")) { Licences().navigationTitle(say("Verwendete Software")).ignoresSafeArea(edges: .bottom) }
                 }
             }

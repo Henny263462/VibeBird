@@ -3,8 +3,8 @@
   <h1>VibeBird</h1>
   <p>Bildschirm, Konsole und Dateien aller deiner Geräte in einem Fenster,<br>über dein eigenes <a href="https://netbird.io">NetBird</a>-Netz.</p>
   <p>
-    <a href="https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe"><b>Für Windows laden</b></a> ·
-    <a href="https://henny263462.github.io/VibeBird/">Webseite</a> ·
+    <a href="https://github.com/henny-apps/VibeBird/releases/latest/download/VibeBird-Setup.exe"><b>Für Windows laden</b></a> ·
+    <a href="https://henny-apps.github.io/VibeBird/">Webseite</a> ·
     <a href="README.md">English</a>
   </p>
 </div>
@@ -41,12 +41,12 @@ VibeBird ist von null an in Rust geschrieben, ohne eingebauten Browser.
 
 ## Installieren
 
-**Windows 10 und 11:** [VibeBird-Setup.exe](https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe) laden und starten. Das Setup hat kein gekauftes Zertifikat, deshalb kann Windows beim ersten Mal warnen.
+**Windows 10 und 11:** [VibeBird-Setup.exe](https://github.com/henny-apps/VibeBird/releases/latest/download/VibeBird-Setup.exe) laden und starten. Das Setup hat kein gekauftes Zertifikat, deshalb kann Windows beim ersten Mal warnen.
 
 **Linux-Server (x86-64, systemd):** NetBird muss dort schon laufen.
 
 ```sh
-curl -fLO https://github.com/Henny263462/VibeBird/releases/latest/download/vibebird-server
+curl -fLO https://github.com/henny-apps/VibeBird/releases/latest/download/vibebird-server
 chmod +x vibebird-server
 sudo ./vibebird-server install --user NAME --from ADRESSE,ADRESSE
 ```
@@ -56,7 +56,7 @@ Als `NAME` öffnen sich Konsole und Dateien. `--from` nennt die NetBird-Adressen
 **iPhone (iOS 26):** Diese Quelle in [SideStore](https://sidestore.io) oder AltStore eintragen und VibeBird von dort installieren. Die NetBird-App muss auf dem iPhone verbunden sein.
 
 ```
-https://github.com/Henny263462/VibeBird/releases/latest/download/sidestore.json
+https://github.com/henny-apps/VibeBird/releases/latest/download/sidestore.json
 ```
 
 Danach trägst du die Adresse eines Geräts ein. Die Liste der anderen holt VibeBird von dort. Das iPhone öffnet nur andere Geräte, selbst lässt es niemanden herein.
