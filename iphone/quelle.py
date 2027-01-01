@@ -5,8 +5,8 @@ import plistlib
 import sys
 import zipfile
 
-PLACE = "https://github.com/Henny263462/VibeBird"
-RAW = "https://raw.githubusercontent.com/Henny263462/VibeBird/main/docs/bilder"
+PLACE = "https://github.com/henny-apps/VibeBird"
+RAW = "https://raw.githubusercontent.com/henny-apps/VibeBird/main/docs/bilder"
 SHOTS = ["iphone-start.png", "iphone-bildschirm.png", "iphone-konsole.png", "iphone-dateien.png"]
 
 package, notes, goal = map(pathlib.Path, sys.argv[1:4])
@@ -48,7 +48,7 @@ source = {
     "name": "VibeBird",
     "identifier": "dev.henny.vibebird.quelle",
     "sourceURL": f"{PLACE}/releases/latest/download/sidestore.json",
-    "website": "https://henny263462.github.io/VibeBird/",
+    "website": "https://henny-apps.github.io/VibeBird/",
     "tintColor": "D9501C",
     "apps": [app],
     "news": [],

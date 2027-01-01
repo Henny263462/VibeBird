@@ -3,8 +3,8 @@
   <h1>VibeBird</h1>
   <p>Screen, console and files of all your devices in one window,<br>over your own <a href="https://netbird.io">NetBird</a> network.</p>
   <p>
-    <a href="https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe"><b>Download for Windows</b></a> ·
-    <a href="https://henny263462.github.io/VibeBird/">Website</a> ·
+    <a href="https://github.com/henny-apps/VibeBird/releases/latest/download/VibeBird-Setup.exe"><b>Download for Windows</b></a> ·
+    <a href="https://henny-apps.github.io/VibeBird/">Website</a> ·
     <a href="README.de.md">Deutsch</a>
   </p>
 </div>
@@ -41,12 +41,12 @@ VibeBird is written from scratch in Rust, without a web view.
 
 ## Install
 
-**Windows 10 and 11:** download [VibeBird-Setup.exe](https://github.com/Henny263462/VibeBird/releases/latest/download/VibeBird-Setup.exe) and start it. The setup is not signed with a paid certificate, so Windows may warn you the first time.
+**Windows 10 and 11:** download [VibeBird-Setup.exe](https://github.com/henny-apps/VibeBird/releases/latest/download/VibeBird-Setup.exe) and start it. The setup is not signed with a paid certificate, so Windows may warn you the first time.
 
 **Linux server (x86-64, systemd):** NetBird has to run there already.
 
 ```sh
-curl -fLO https://github.com/Henny263462/VibeBird/releases/latest/download/vibebird-server
+curl -fLO https://github.com/henny-apps/VibeBird/releases/latest/download/vibebird-server
 chmod +x vibebird-server
 sudo ./vibebird-server install --user NAME --from ADDRESS,ADDRESS
 ```
@@ -56,7 +56,7 @@ sudo ./vibebird-server install --user NAME --from ADDRESS,ADDRESS
 **iPhone (iOS 26):** add this source in [SideStore](https://sidestore.io) or AltStore and install VibeBird from there. The NetBird app has to be connected on the iPhone.
 
 ```
-https://github.com/Henny263462/VibeBird/releases/latest/download/sidestore.json
+https://github.com/henny-apps/VibeBird/releases/latest/download/sidestore.json
 ```
 
 Then enter the address of one of your devices. VibeBird gets the list of the others from there. The iPhone only opens other devices, nobody can open the iPhone.

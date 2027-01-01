@@ -8,7 +8,7 @@ pub const SERVICE: &str = "vibebird-service.exe";
 pub const SERVER: &str = "vibebird-server";
 pub const LIST: &str = "update.txt";
 
-const PLACE: &str = "https://github.com/Henny263462/VibeBird/releases";
+const PLACE: &str = "https://github.com/henny-apps/VibeBird/releases";
 const KEY: &[u8] = include_bytes!("../release.pub");
 
 pub type Done<T = ()> = Result<T, String>;

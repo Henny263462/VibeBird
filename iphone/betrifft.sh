@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")/.."
-list=https://github.com/Henny263462/VibeBird/releases/latest/download/sidestore.json
+list=https://github.com/henny-apps/VibeBird/releases/latest/download/sidestore.json
 last="$(curl -fsSL "$list" | sed -n 's/^ *"version": "\(.*\)",*$/\1/p' | sort -u)"
 [ -n "$last" ]
 set -- iphone crates/phone crates/remote crates/speech/src crates/screen \
