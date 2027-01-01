@@ -1,5 +1,6 @@
 pub mod join;
 pub mod packet;
+pub mod queue;
 pub mod rate;
 pub mod split;
 

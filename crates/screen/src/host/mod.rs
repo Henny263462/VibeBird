@@ -9,6 +9,8 @@ pub mod press;
 #[cfg(feature = "trial")]
 pub mod proof;
 #[cfg(test)]
+mod strain;
+#[cfg(test)]
 mod typing;
 
 use crate::net::packet::Pong;
@@ -38,6 +40,21 @@ pub(crate) struct Line {
 }
 
 impl Line {
+    pub fn new(socket: UdpSocket, most: u32) -> Self {
+        Self {
+            socket,
+            shelf: Mutex::default(),
+            rate: Mutex::new(Rate::new(most)),
+            monitor: Mutex::default(),
+            heard: Mutex::new(Instant::now()),
+            newest: AtomicU32::new(0),
+            done: AtomicU32::new(0),
+            encode: AtomicU16::new(0),
+            fresh: AtomicBool::new(false),
+            stop: AtomicBool::new(false),
+        }
+    }
+
     pub fn stopped(&self) -> bool {
         self.stop.load(Ordering::Relaxed)
     }
@@ -72,18 +89,7 @@ where
     socket.connect((peer, port))?;
     let monitors = crate::video::grab::outputs().into_iter().map(|output| output.about).collect();
     say(&mut writer, &Tell::Welcome { port: socket.local_addr()?.port(), monitors }).await?;
-    let line = Arc::new(Line {
-        socket,
-        shelf: Mutex::default(),
-        rate: Mutex::new(Rate::new(wish.most_kilobits())),
-        monitor: Mutex::default(),
-        heard: Mutex::new(Instant::now()),
-        newest: AtomicU32::new(0),
-        done: AtomicU32::new(0),
-        encode: AtomicU16::new(0),
-        fresh: AtomicBool::new(false),
-        stop: AtomicBool::new(false),
-    });
+    let line = Arc::new(Line::new(socket, wish.most_kilobits()));
     let _ending = Ending(line.clone());
     let (tell, mut tells) = tokio::sync::mpsc::unbounded_channel();
     let (order, orders) = mpsc::channel();

@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 const CALM: Duration = Duration::from_millis(3);
+const SILENCE: Duration = Duration::from_millis(25);
 
 pub struct Whole {
     pub frame: u32,
@@ -16,6 +17,8 @@ struct Partial {
     pieces: Vec<Option<Vec<u8>>>,
     have: usize,
     since: Instant,
+    last: Instant,
+    top: usize,
     asked: Option<Instant>,
     done: Option<Vec<u8>>,
     lost: u32,
@@ -23,10 +26,12 @@ struct Partial {
 
 impl Partial {
     fn new(now: Instant) -> Self {
-        Self { head: None, pieces: Vec::new(), have: 0, since: now, asked: None, done: None, lost: 0 }
+        Self { head: None, pieces: Vec::new(), have: 0, since: now, last: now, top: 0, asked: None, done: None, lost: 0 }
     }
 
-    fn put(&mut self, head: Head, body: &[u8]) {
+    fn put(&mut self, head: Head, body: &[u8], now: Instant) {
+        self.last = now;
+        self.top = self.top.max(usize::from(head.index));
         if self.head.is_none() {
             self.head = Some(head);
             self.pieces = vec![None; usize::from(head.pieces) + usize::from(head.spare)];
@@ -53,7 +58,7 @@ impl Partial {
                 pieces.iter().enumerate().filter_map(|(index, piece)| Some((index, piece.clone()?))).collect()
             };
             let restored = reed_solomon_simd::decode(count, usize::from(head.spare), known(first), known(extra)).ok()?;
-            self.lost += if self.asked.is_none() { restored.len() as u32 } else { 0 };
+            self.lost = self.lost.max(restored.len() as u32);
             for (index, piece) in restored {
                 self.pieces[index] = Some(piece);
             }
@@ -63,10 +68,18 @@ impl Partial {
         Some(data)
     }
 
-    fn missing(&self) -> Vec<u16> {
+    fn missing(&self, over: bool) -> Vec<u16> {
         let count = self.head.map_or(0, |head| usize::from(head.pieces));
+        let count = if over { count } else { count.min(self.top) };
         self.pieces.iter().take(count).enumerate().filter(|(_, piece)| piece.is_none()).map(|(index, _)| index as u16).collect()
     }
+}
+
+fn tally<'a>(partials: impl Iterator<Item = &'a Partial>) -> (u32, u32) {
+    partials.filter(|partial| partial.done.is_none()).fold((0, 0), |(came, lost), partial| {
+        let missing = partial.head.map_or(1, |head| usize::from(head.pieces).saturating_sub(partial.have));
+        (came + partial.have as u32, lost + missing as u32)
+    })
 }
 
 #[derive(Default)]
@@ -74,6 +87,7 @@ pub struct Join {
     frames: BTreeMap<u32, Partial>,
     next: u32,
     newest: u32,
+    seen: u32,
     need_key: bool,
     pub lost: u32,
     pub expected: u32,
@@ -94,7 +108,8 @@ impl Join {
             return;
         }
         self.reach(head.frame, now);
-        self.frames.entry(head.frame).or_insert_with(|| Partial::new(now)).put(head, body);
+        self.seen = self.seen.max(head.frame);
+        self.frames.entry(head.frame).or_insert_with(|| Partial::new(now)).put(head, body, now);
     }
 
     pub fn reach(&mut self, frame: u32, now: Instant) {
@@ -110,12 +125,20 @@ impl Join {
         self.newest = frame;
     }
 
+    fn drop(&mut self, gone: BTreeMap<u32, Partial>) {
+        let (came, lost) = tally(gone.values());
+        self.expected += came;
+        self.lost += lost;
+    }
+
     pub fn take(&mut self) -> Option<Whole> {
         let key = self.frames.iter().rev().find(|(_, partial)| partial.done.is_some() && partial.head.is_some_and(|head| head.key));
         if let Some((&frame, _)) = key
             && (self.need_key || frame > self.next)
         {
-            self.frames = self.frames.split_off(&frame);
+            let rest = self.frames.split_off(&frame);
+            let gone = std::mem::replace(&mut self.frames, rest);
+            self.drop(gone);
             self.next = frame;
             self.need_key = false;
         }
@@ -136,28 +159,35 @@ impl Join {
 
     pub fn needs(&mut self, trip: Duration, now: Instant) -> Vec<Need> {
         if self.need_key {
-            self.frames.retain(|_, partial| partial.since + Duration::from_secs(1) > now);
-            return Vec::new();
+            let old = self.frames.extract_if(.., |_, partial| partial.since + Duration::from_secs(1) < now).collect();
+            self.drop(old);
         }
-        let patience = (trip * 3).max(Duration::from_millis(150));
-        let again = trip + trip / 4 + Duration::from_millis(6);
+        let patience = (trip * 3).max(Duration::from_millis(250));
+        let again = trip + trip / 2 + Duration::from_millis(10);
         let mut needs = Vec::new();
         for (&frame, partial) in &mut self.frames {
-            if partial.done.is_some() {
+            if partial.done.is_some() || self.need_key && partial.head.is_none_or(|head| !head.key) {
                 continue;
             }
-            if now.duration_since(partial.since) > patience {
+            let quiet = now.duration_since(partial.last);
+            if quiet > patience && !self.need_key {
                 self.need_key = true;
                 return vec![Need::Fresh];
             }
-            let settled = frame < self.newest && now.duration_since(partial.since) > CALM || now.duration_since(partial.since) > CALM * 5;
-            if settled && partial.asked.is_none_or(|asked| now.duration_since(asked) > again) {
-                let missing = partial.missing();
-                if partial.asked.replace(now).is_none() {
-                    partial.lost += missing.len().max(1) as u32;
-                }
-                needs.push(Need::Pieces(frame, missing));
+            let passed = frame < self.seen && quiet > CALM;
+            let over = passed || quiet > SILENCE + trip / 4;
+            if partial.asked.is_some_and(|asked| now.duration_since(asked) <= again) {
+                continue;
             }
+            let missing = partial.missing(over);
+            if missing.is_empty() && !(over && partial.head.is_none()) {
+                continue;
+            }
+            if passed || !over {
+                partial.lost = partial.lost.max(missing.len().max(1) as u32);
+            }
+            partial.asked = Some(now);
+            needs.push(Need::Pieces(frame, missing));
         }
         needs
     }

@@ -1,7 +1,9 @@
 use super::codec::{bytes, picture_type};
 use super::convert::{Mill, Way, whole};
 use super::gpu::{Gpu, size};
+use super::knobs::{set, tune};
 use super::pick::Choice;
+use super::quality::{Kind, Quality};
 use crate::words::{Codec, Mode};
 use anyhow::{Context, Result, bail};
 use std::mem::ManuallyDrop;
@@ -11,11 +13,10 @@ use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_NV12, DXGI_MODE_ROTATION};
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Variant::VARIANT;
-use windows::core::{GUID, Interface};
+use windows::core::Interface;
 
 const RING: usize = 4;
 const PATIENCE: Duration = Duration::from_millis(700);
-const ENDLESS: u32 = 1 << 24;
 
 pub struct Encoded {
     pub data: Vec<u8>,
@@ -37,6 +38,7 @@ pub struct Encoder {
     count: i64,
     frames: u32,
     kilobits: u32,
+    quality: Option<Quality>,
     header: Vec<u8>,
     begun: bool,
     hungry: u32,
@@ -95,13 +97,19 @@ impl Encoder {
             count: 0,
             frames: plan.frames,
             kilobits: plan.kilobits,
+            quality: (!choice.hardware).then(|| Quality::new(plan.size.0 * plan.size.1)),
             header: Vec::new(),
             begun: false,
             hungry: 0,
         })
     }
 
-    pub fn steer(&mut self, kilobits: u32) {
+    pub fn steer(&mut self, kilobits: u32, pace: u32) {
+        if self.quality.is_some() {
+            self.kilobits = kilobits;
+            return;
+        }
+        let kilobits = kilobits * self.frames / pace.clamp(1, self.frames);
         let change = kilobits.abs_diff(self.kilobits) as f32 / self.kilobits as f32;
         if change < 0.1 {
             return;
@@ -117,12 +125,17 @@ impl Encoder {
         self.kilobits * 1000 / self.frames * 4
     }
 
-    pub fn encode(&mut self, picture: &ID3D11Texture2D, key: bool) -> Result<Encoded> {
+    pub fn encode(&mut self, picture: &ID3D11Texture2D, kind: Kind) -> Result<Encoded> {
         let target = self.ring[self.turn].clone();
         self.turn = (self.turn + 1) % RING;
         let part: RECT = whole(size(picture));
         self.mill.run((picture, 0), &target, part, whole(self.size))?;
-        if (key || !self.begun)
+        let kind = if self.begun { kind } else { Kind::Key };
+        if let (Some(quality), Some(knobs)) = (&mut self.quality, &self.knobs) {
+            let step = u64::from(quality.choose(self.kilobits, kind, Instant::now()));
+            set(knobs, &CODECAPI_AVEncVideoEncodeQP, VARIANT::from(step | step << 16 | step << 32));
+        }
+        if kind == Kind::Key
             && let Some(knobs) = &self.knobs
         {
             set(knobs, &CODECAPI_AVEncVideoForceKeyFrame, VARIANT::from(1u32));
@@ -146,6 +159,9 @@ impl Encoder {
                 while !self.wait(limit)? {}
             }
             if let Some(coded) = self.collect()? {
+                if let Some(quality) = &mut self.quality {
+                    quality.learn(coded.data.len());
+                }
                 return Ok(coded);
             }
             if self.events.is_none() {
@@ -248,28 +264,6 @@ impl Encoder {
             let _ = kind.GetBlob(&MF_MT_MPEG_SEQUENCE_HEADER, &mut self.header, None);
         }
     }
-}
-
-fn set(knobs: &ICodecAPI, what: &GUID, value: VARIANT) {
-    let _ = unsafe { knobs.SetValue(what, &value) };
-}
-
-fn tune(knobs: &ICodecAPI, plan: &Plan, hardware: bool) {
-    let rate = if hardware { eAVEncCommonRateControlMode_CBR } else { eAVEncCommonRateControlMode_LowDelayVBR };
-    let bits = plan.kilobits * 1000;
-    set(knobs, &CODECAPI_AVLowLatencyMode, VARIANT::from(true));
-    set(knobs, &CODECAPI_AVEncCommonRateControlMode, VARIANT::from(rate.0 as u32));
-    set(knobs, &CODECAPI_AVEncCommonMeanBitRate, VARIANT::from(bits));
-    set(knobs, &CODECAPI_AVEncCommonMaxBitRate, VARIANT::from(bits));
-    set(knobs, &CODECAPI_AVEncCommonBufferSize, VARIANT::from(bits / plan.frames * 4));
-    set(knobs, &CODECAPI_AVEncMPVGOPSize, VARIANT::from(ENDLESS));
-    set(knobs, &CODECAPI_AVEncMPVDefaultBPictureCount, VARIANT::from(0u32));
-    let quality = match (hardware, plan.mode) {
-        (false, _) => 20u32,
-        (true, Mode::Work) => 70,
-        (true, Mode::Game) => 33,
-    };
-    set(knobs, &CODECAPI_AVEncCommonQualityVsSpeed, VARIANT::from(quality));
 }
 
 fn load(gpu: &Gpu, staging: &ID3D11Texture2D, (width, height): (u32, u32)) -> Result<IMFMediaBuffer> {

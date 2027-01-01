@@ -1,16 +1,17 @@
 use super::awake::Awake;
 use super::desk::Desk;
-use super::{Line, Teller, post};
-use crate::net::split::split;
+use super::post::Mail;
+use super::{Line, Teller};
 use crate::video::codec;
 use crate::video::encoder::{Encoder, Plan};
 use crate::video::grab::{Grab, News, Output, outputs};
+use crate::video::quality::Kind;
 use crate::video::{gpu, pick};
-use crate::words::{Ask, Codec, Tell, Wish, mark};
+use crate::words::{Ask, Codec, Mode, Tell, Wish, mark};
 use anyhow::{Context, Result};
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
-use std::sync::mpsc::{Receiver, Sender, TryRecvError};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
@@ -28,9 +29,7 @@ pub struct Film {
     codecs: Vec<Codec>,
     wish: Wish,
     monitor: u32,
-    frame: u32,
-    begun: Instant,
-    post: Sender<Vec<Vec<u8>>>,
+    mail: Mail,
 }
 
 enum End {
@@ -40,8 +39,7 @@ enum End {
 
 impl Film {
     pub fn new(line: Arc<Line>, tell: Teller, codecs: Vec<Codec>, wish: Wish, monitor: u32) -> Self {
-        let post = post::open(line.clone());
-        Self { line, tell, codecs, wish, monitor, frame: 0, begun: Instant::now(), post }
+        Self { mail: Mail::new(line.clone()), line, tell, codecs, wish, monitor }
     }
 
     pub fn run(mut self, orders: &Receiver<Ask>) {
@@ -89,7 +87,6 @@ impl Film {
         let (codec, (width, height)) = (encoder.codec, encoder.size);
         let _ = self.tell.send(Tell::Trouble(None));
         let _ = self.tell.send(Tell::Picture { codec, width, height, monitor: index as u32, encoder: encoder.name.clone() });
-        let gap = Duration::from_secs(1) / u32::from(self.wish.frames.clamp(5, 240));
         let (mut dirty, mut key, mut polish, mut due, mut last) = (true, true, POLISH, Instant::now(), Instant::now());
         loop {
             if self.line.stopped() {
@@ -114,16 +111,30 @@ impl Film {
                 continue;
             }
             let now = Instant::now();
+            let kind = match (std::mem::take(&mut key), dirty) {
+                (true, _) => Kind::Key,
+                (_, true) => Kind::Moving,
+                _ => Kind::Still,
+            };
+            let kilobits = self.line.rate.lock().unwrap().kilobits();
+            let pace = self.pace(kilobits, width * height);
+            let gap = Duration::from_secs(1) / pace;
             if !dirty {
                 polish = polish.saturating_sub(1);
             }
             (dirty, last, due) = (false, now, (due + gap).max(now));
-            encoder.steer(self.line.rate.lock().unwrap().kilobits());
-            let coded = encoder.encode(&grab.picture, std::mem::take(&mut key))?;
+            encoder.steer(kilobits, pace);
+            let coded = encoder.encode(&grab.picture, kind)?;
             self.line.encode.store((now.elapsed().as_micros() / 100) as u16, Ordering::Relaxed);
             let data = [&mark(encoder.codec, encoder.size)[..], &coded.data].concat();
-            self.send(&data, coded.key);
+            self.mail.send(&data, coded.key);
         }
+    }
+
+    fn pace(&self, kilobits: u32, pixels: u32) -> u32 {
+        let most = u32::from(self.wish.frames.clamp(5, 240));
+        let (bits, least) = if self.wish.mode == Mode::Game { (0.01, 30) } else { (0.02, 15) };
+        ((kilobits as f32 * 1000. / (pixels as f32 * bits)) as u32).clamp(least.min(most), most)
     }
 
     fn obey(&mut self, orders: &Receiver<Ask>) -> Option<End> {
@@ -178,7 +189,7 @@ impl Film {
                 turned: grab.turn,
             };
             let opened = Encoder::open(&choice, &grab.gpu, raw, &plan).and_then(|mut encoder| {
-                encoder.encode(&grab.picture, true)?;
+                encoder.encode(&grab.picture, Kind::Key)?;
                 Ok(encoder)
             });
             match opened {
@@ -191,15 +202,5 @@ impl Film {
         }
         BROKEN.lock().unwrap().clear();
         Err(problem.unwrap_or_else(|| anyhow::anyhow!("Dieser PC kann kein Video erzeugen.")))
-    }
-
-    fn send(&mut self, data: &[u8], key: bool) {
-        self.frame += 1;
-        let spare = self.line.rate.lock().unwrap().spare();
-        let stamp = (self.begun.elapsed().as_micros() / 100) as u32;
-        let packets = split(self.frame, key, stamp, data, spare);
-        self.line.shelf.lock().unwrap().keep(self.frame, packets.clone());
-        self.line.newest.store(self.frame, Ordering::Relaxed);
-        let _ = self.post.send(packets);
     }
 }

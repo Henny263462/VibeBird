@@ -38,8 +38,13 @@ pub fn run(line: &Line) {
                 let _ = line.socket.send(&packet::pong(&line.pong(report.stamp)));
             }
             Some(Packet::Miss(frame, pieces)) => {
-                for packet in line.shelf.lock().unwrap().find(frame, &pieces) {
-                    let _ = line.socket.send(packet);
+                let (now, mut bytes) = (Instant::now(), 0);
+                if line.rate.lock().unwrap().has_room(now) {
+                    for packet in line.shelf.lock().unwrap().find(frame, &pieces) {
+                        let _ = line.socket.send(packet);
+                        bytes += packet.len();
+                    }
+                    line.rate.lock().unwrap().sent(bytes, now);
                 }
             }
             Some(Packet::Fresh) => line.fresh.store(true, Ordering::Relaxed),

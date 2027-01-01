@@ -1,32 +1,12 @@
 use super::wire::{Event, Stats, Wire};
 use crate::net::join::{Join, Need, Whole};
 use crate::net::packet::{self, Packet, Report};
-use std::collections::VecDeque;
+use crate::net::queue::Queue;
 use std::io::ErrorKind;
 use std::time::{Duration, Instant};
 
 const REPORT: Duration = Duration::from_millis(50);
 const STATS: Duration = Duration::from_millis(500);
-const WINDOW: usize = 600;
-
-#[derive(Default)]
-struct Queue(VecDeque<i64>);
-
-impl Queue {
-    fn add(&mut self, delay: i64) {
-        self.0.push_back(delay);
-        if self.0.len() > WINDOW {
-            self.0.pop_front();
-        }
-    }
-
-    fn now(&self) -> f32 {
-        let least = self.0.iter().min().copied().unwrap_or(0);
-        let mut last: Vec<i64> = self.0.iter().rev().take(5).copied().collect();
-        last.sort_unstable();
-        last.get(last.len() / 2).map_or(0., |delay| (delay - least) as f32 / 10.)
-    }
-}
 
 pub trait Eyes {
     fn frame(&mut self, whole: Whole);
@@ -66,7 +46,7 @@ pub fn run(wire: &Wire, eyes: &mut impl Eyes) {
                 match packet::read(&buffer[..length]) {
                     Some(Packet::Video(head, piece)) => {
                         if head.index == 0 {
-                            queue.add(clock(now) - i64::from(head.stamp));
+                            queue.add(clock(now) - i64::from(head.stamp), now);
                         }
                         join.put(head, piece, now);
                         while let Some(whole) = join.take() {
@@ -78,7 +58,7 @@ pub fn run(wire: &Wire, eyes: &mut impl Eyes) {
                     Some(Packet::Pong(pong)) => {
                         if pong.stamp > 0 {
                             let took = Duration::from_micros((clock(now) - i64::from(pong.stamp)).max(0) as u64 * 100);
-                            trip = (trip * 7 + took) / 8;
+                            trip = took.max((trip * 7 + took) / 8);
                         }
                         stats.encode = f32::from(pong.encode) / 10.;
                         join.reach(pong.newest, now);
@@ -96,7 +76,7 @@ pub fn run(wire: &Wire, eyes: &mut impl Eyes) {
                 let _ = wire.socket.send(&packet::miss(frame, &pieces));
             }
         }
-        if join.is_blind() && now.duration_since(begged) > (trip * 2).max(Duration::from_millis(200)) {
+        if join.is_blind() && now.duration_since(begged) > (trip * 2).max(Duration::from_millis(400)) {
             begged = now;
             let _ = wire.socket.send(&packet::fresh());
         }
@@ -109,10 +89,10 @@ pub fn run(wire: &Wire, eyes: &mut impl Eyes) {
             let part = if join.expected > 0 { join.lost as f32 / (join.expected + join.lost) as f32 } else { 0. };
             loss = loss * 0.9 + part * 0.1;
             (join.lost, join.expected) = (0, 0);
-            stats.queue = queue.now();
+            stats.queue = queue.felt(now);
             let kilobits = (std::mem::take(&mut bytes) * 8) as f32 / since.as_millis().max(1) as f32;
-            let report =
-                Report { stamp: clock(now).max(1) as u32, loss: (part * 1000.) as u16, queue: stats.queue as u16, kilobits: kilobits as u32 };
+            let standing = queue.standing(now) as u16;
+            let report = Report { stamp: clock(now).max(1) as u32, loss: (part * 1000.) as u16, queue: standing, kilobits: kilobits as u32 };
             let _ = wire.socket.send(&packet::report(&report));
         }
         let since = now.duration_since(told);

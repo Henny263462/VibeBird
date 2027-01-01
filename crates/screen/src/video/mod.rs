@@ -4,5 +4,7 @@ pub mod decoder;
 pub mod encoder;
 pub mod gpu;
 pub mod grab;
+mod knobs;
 pub mod pick;
 pub mod pointer;
+pub mod quality;

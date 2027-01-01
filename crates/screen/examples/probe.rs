@@ -6,6 +6,7 @@ use vibebird_screen::video::encoder::{Encoder, Plan};
 use vibebird_screen::video::gpu::{Gpu, size};
 use vibebird_screen::video::grab::{Grab, outputs};
 use vibebird_screen::video::pick;
+use vibebird_screen::video::quality::Kind;
 use vibebird_screen::words::{Codec, Mode};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_MODE_ROTATION_IDENTITY};
@@ -65,7 +66,7 @@ fn main() -> anyhow::Result<()> {
         let (mut encoding, mut decoding, mut sizes, mut held) = (Vec::new(), Vec::new(), Vec::new(), 0);
         for index in 0..60 {
             let begun = Instant::now();
-            let coded = match encoder.encode(&grab.picture, index == 30) {
+            let coded = match encoder.encode(&grab.picture, if index == 30 { Kind::Key } else { Kind::Moving }) {
                 Ok(coded) => coded,
                 Err(error) => {
                     println!("  Bild {index}: {error:#}");

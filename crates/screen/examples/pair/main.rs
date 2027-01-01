@@ -46,11 +46,14 @@ fn main() -> anyhow::Result<()> {
     let wish = Wish { mode, sound: number("SOUND", 0) == 1, clipboard: false, frames: number("FRAMES", 60) as u16, ..Default::default() };
     let (viewer, mut events) = runtime.block_on(open(near, here, wish, 0))?;
     let begun = Instant::now();
-    let style = WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN;
+    let shown = if number("HIDE", 0) == 0 { WS_VISIBLE } else { WINDOW_STYLE(0) };
+    let style = WS_POPUP | shown | WS_CLIPCHILDREN;
     let window =
         unsafe { CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE, w!("STATIC"), w!("pair"), style, 2020, 100, 1280, 720, None, None, None, None)? };
     let pane = Pane::new(window.0 as isize, &viewer).unwrap();
-    pane.place(0, 0, 1280, 720, 0);
+    if number("HIDE", 0) == 0 {
+        pane.place(0, 0, 1280, 720, 0);
+    }
     let mut touched = number("TOUCH", 0) == 0;
     while begun.elapsed() < Duration::from_secs(number("SECONDS", 8).into()) {
         let mut message = MSG::default();

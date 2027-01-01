@@ -1,1 +1,3 @@
-- **Bleibt neben der Uhr:** VibeBird läuft weiter, wenn du das Fenster schließt. Bisher hat es sich ganz beendet, solange „Für deine Geräte erreichbar“ aus war. Beenden geht über das Symbol unten rechts.
+- **Scharfes Bild auch bei Bewegung:** Das Bild wird nicht mehr zu Matsch, sobald sich viel bewegt. Nach einem Einbruch ist es in Sekunden wieder scharf, bisher blieb es schlecht.
+- **Unterwegs schneller:** VibeBird verwechselt schwankendes WLAN oder Mobilfunk nicht mehr mit einer vollen Leitung und nutzt, was die Verbindung wirklich hergibt.
+- **Langsame Leitungen:** Wenn wirklich wenig geht, kommen lieber weniger, aber klarere Bilder.
